@@ -269,6 +269,7 @@ def areas():
     """the staged areas of areas.json for the picker: key, short name, label, articles, publishers, whether the cache window is built"""
     out = []
     for a in _areas_json():
+        if a.get("hidden"): continue   # owner D56 (L3029): u1 and ce1 stay on disk, not in the picker
         m = _area_meta(a.get("key"))
         if m and os.path.exists(os.path.join(AREA_SRC, m["key"], "trace", "chain.jsonl")): out.append({**m, "built": os.path.exists(os.path.join(area_dir(m["key"]), "trace", "slow_consolidate", "knowledge.json"))})
     return out
@@ -316,6 +317,12 @@ def developments(src="window", cut=None):
     import developments_v0 as DV
     wd, td = resolve_window(src); w = _load_window(wd, td); r = DV.build(td, w["info"].get("area") or w["info"].get("name"), cut)
     if r.get("exists"): r["source"] = w["info"]; r["across"] = developments_across(td, w["info"].get("area") or w["info"].get("name"))
+    return r
+def ladder(src="window", cut=None):
+    """ladder v0 (PROVISIONAL, projects/world-state/ladder_v0.py): the window's articles on one ladder, IPTC level 1 -> Area -> development; +N = articles after the cut. Read only, no network, no model."""
+    import ladder_v0 as LD
+    wd, td = resolve_window(src); w = _load_window(wd, td); r = LD.build(td, cut)
+    if r.get("exists"): r["source"] = w["info"]
     return r
 _ACROSS = {}
 def developments_across(td, area=None, cuts=4):

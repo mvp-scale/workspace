@@ -43,13 +43,24 @@ def window(docs, with_evidence):
             for k, e in enumerate(d["ents"]): edges["e%d|%s" % (k, d["id"])] = {"subject": e, "object": None, "fragments": [{"art": d["id"], "sent": ""}]}
     return {"K": {"edges": edges}}, arts
 
+def nn_median(bases):
+    """median over articles of the highest pair similarity to any other article (round B3 try 2, L3040 follow-up)"""
+    import math, statistics
+    n = int((1 + math.sqrt(1 + 8 * len(bases))) / 2); best = [0.0] * n; k = 0
+    for i in range(n):
+        for j in range(i):
+            v = bases[k]; k += 1; best[i] = max(best[i], v); best[j] = max(best[j], v)
+    return statistics.median(best)
+MW = {}   # mean pair similarity per window (round B3, L3040)
 def sim_matrix(docs, with_evidence):
     """the similarity matrix developments_v0._group builds (captured from its _agglo call; thr is irrelevant to it)"""
-    D, arts = window(docs, with_evidence); cap = {}; orig = DV._agglo
+    D, arts = window(docs, with_evidence); cap = {}; orig = DV._agglo; origT = DV.thr_eff
     def spy(n, S, thr): cap["S"] = S; return orig(n, S, thr)
-    DV._agglo = spy
+    def spyT(P, decs, bases=None): cap["m"] = (nn_median(bases) if "--rule-nn" in args else sum(bases) / len(bases)) if bases else None; return origT(P, decs, bases)
+    DV._agglo = spy; DV.thr_eff = spyT
     try: DV._group(D, arts, dict(DV.PARAMS))
-    finally: DV._agglo = orig
+    finally: DV._agglo = orig; DV.thr_eff = origT
+    MW[len(docs), with_evidence] = cap.get("m")
     return cap["S"]
 
 def avg(S, thr): return DV._agglo(len(S), S, thr)
@@ -85,9 +96,12 @@ S = {(s, w): sim_matrix(split[s], w) for s in split for w in (True, False)}
 print("similarity matrices built %.0f s" % (time.time() - T0), flush=True)
 def score(s, w, thr, link=avg):
     g = link(S[(s, w)], thr); d = split[s]; return {"clusters": len(g), "pooled": prf(g, d), "within_topic": prf(g, d, True), "purity": purity(g, d)}
-FZ = DV.PARAMS["thr"]
+FZ = DV.thr_eff(dict(DV.PARAMS, rule="decay"), [1.0]) if "--rule" in args else DV.PARAMS["thr"]   # B2 (L3024): undated docs, every decay factor is 1.0
 R["frozen_thr"] = FZ
-R["test_developments_frozen"] = score("test", True, FZ); R["test_headline_frozen"] = score("test", False, FZ); R["test_single_link_frozen"] = score("test", True, FZ, single)
+FZD = DV.PARAMS["thr"] * MW[len(split["test"]), True] / DV.RULE_REF["nn" if "--rule-nn" in args else "similarity"] if ("--rule-sim" in args or "--rule-nn" in args) else FZ   # B3 (L3040): developments at the similarity-scale rule, headline-only stays at its production thr
+R["rule_thr_test"] = FZD; R["m_win_test"] = MW[len(split["test"]), True]; R["m_win_train"] = MW[len(split["train"]), True]
+R["train_developments_at_rule"] = score("train", True, DV.PARAMS["thr"] * MW[len(split["train"]), True] / DV.RULE_REF["nn" if "--rule-nn" in args else "similarity"]) if ("--rule-sim" in args or "--rule-nn" in args) else None
+R["test_developments_frozen"] = score("test", True, FZD); R["test_headline_frozen"] = score("test", False, FZ); R["test_single_link_frozen"] = score("test", True, FZ, single)
 sw = {}
 for w in (True, False):
     sw[w] = {thr: score("train", w, thr)["pooled"]["f1"] for thr in SWEEP}
@@ -100,6 +114,6 @@ diff = round(f("test_developments_frozen") - f("test_headline_frozen"), 4); gap 
 R["bar"] = {"a_diff_vs_headline_at_frozen_thr": diff, "a_pass": diff >= 0.05, "b_gap": gap, "b_pass": abs(gap) <= 0.05, "within_topic_diff": round(f("test_developments_frozen", "within_topic") - f("test_headline_frozen", "within_topic"), 4), "seconds": round(time.time() - T0)}
 if "--json" in args: print(json.dumps(R, indent=1))
 else:
-    for k in ("split", "test_developments_frozen", "test_headline_frozen", "test_single_link_frozen", "test_developments_tuned", "test_headline_tuned", "tuned_thr", "bar"): print(k, json.dumps(R[k]))
+    for k in ("split", "test_developments_frozen", "test_headline_frozen", "test_single_link_frozen", "test_developments_tuned", "test_headline_tuned", "tuned_thr", "rule_thr_test", "m_win_test", "m_win_train", "train_developments_at_rule", "bar"): print(k, json.dumps(R[k]))
     print("%s (a) frozen-thr F1 difference %+0.4f (bar >= +0.05); %s (b) gap %+0.4f (bar |gap| <= 0.05)" % ("PASS" if R["bar"]["a_pass"] else "FAIL", diff, "PASS" if R["bar"]["b_pass"] else "FAIL", gap))
 sys.exit(0 if R["bar"]["a_pass"] and R["bar"]["b_pass"] else 1)

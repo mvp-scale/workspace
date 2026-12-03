@@ -24,7 +24,11 @@ The knowledge pipeline viewer (http://localhost:18766) is derived from the ledge
 
 1. Ledger viewer, Engine tab: the record. 2. Reading gates (:8100): the working view with the loop map and the lap. Both are kept current and checked at every loop tick with `python3 kit/live/monitor_pages.py` (OK, STALE or DOWN per page). Change the Engine card first, then rebuild the gates page (`python3 projects/world-state/gates_heads.py`).
 
-## Knowledge pages (playbook 00.1, current work 2026-11-24)
+## Knowledge pages (playbook 00.1, current work 2026-12-03)
+
+Pipeline simulation (pick one of 230 articles, see the pipeline breakdown): http://localhost:8100/docs/notes/sim/index.html (console route to the bench on :18770; start the bench first).
+
+Update 2026-12-03 (loop on HOLD, D57 L3037): the Developments tab now shows the ladder (IPTC level 1 > Area > developments) when a window has 5+ domains; picker = Fiona and Gulf (u1 and ce1 hidden, D56). Deep links: add `?src=trace:/workspace/demo/mockups/structure-live/runs-e2e-101` (historical, 464 articles) or `runs-e2e-102` (live, 904). Bench :18770 runs the 11-26 code. Plan page (local file): `_remove/knowledge-viz-plan/plan.html`. Current URL list with live status: `/workspace/SERVICES.md`.
 
 | Page | URL | What it shows | Built by | Data |
 |---|---|---|---|---|

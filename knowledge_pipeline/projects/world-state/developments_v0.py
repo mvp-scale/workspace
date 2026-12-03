@@ -18,7 +18,7 @@ import lexicons as LX
 PARAMS = dict(thr=0.04, tau=96.0, wt=1.0, wc=0.5, hub=0.4)
 # Round B2 (ledger L3024): the merge threshold as a rule of the window, not a constant. rule None = thr as is (production until a rule passes its bar);
 # rule "decay": thr_eff = thr * d_win / d_ref, d_win = mean over article pairs of exp(-gap / tau); d_ref = mean of d_win over the tuning windows c1 and mix (measured, scratchpad b2/dref.py).
-RULE_REF = {"decay": 0.8087}
+RULE_REF = {"decay": 0.8087, "similarity": 0.06942, "nn": 0.37848}   # similarity: mean pre-decay pair similarity over c1 and mix (0.08355, 0.05528), round B3 L3040; production rule stays None
 PARAMS["rule"] = None
 
 def thr_eff(P, decays, bases=None):
