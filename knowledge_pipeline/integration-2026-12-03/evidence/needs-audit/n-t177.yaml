@@ -1,0 +1,33 @@
+mak:
+  verb: class
+  goal: The quoted lines show the owner set the hosted spend cap that applies now, at 2.5 USD or 10 USD
+  depth: quick
+  where: [knowledge_pipeline/integration-2026-12-03/evidence/needs-audit/n-t177-evidence.txt, knowledge_pipeline/kit/live/loop_permissions.json]
+  ask:
+    concerns:
+      owner-answer:
+        pass: yes
+        1: Does a quoted owner line name a spend cap of 2.5 USD that applies beyond the runbook?
+        2: Does a quoted owner line name a spend cap of 10 USD?
+        3: Is the cap in the quoted owner lines written by the owner, not an agent?
+      standing-rule:
+        pass: yes
+        4: Does a quoted owner rule say hosted calls need a yes before they run?
+        5: Is the quoted spend rule a standing owner rule rather than an agent default?
+        6: Do the quoted lines give one cap figure that governs now, without conflict?
+      premise:
+        pass: yes
+        7: Is the D43 cap described as scoped to the three steps of one runbook?
+        8: Does the quoted D58 text mention a spend cap?
+        9: Do the quoted caps agree, with no conflicting figure?
+    decisions:
+      class:
+        pass: [OPEN, AGENT-DEFAULT-ONLY]
+        10:
+          choice: "Which class fits the question (ANSWERED-BY-OWNER, COVERED-BY-STANDING-RULE, MOOT, AGENT-DEFAULT-ONLY, OPEN)?"
+          options: [ANSWERED-BY-OWNER, COVERED-BY-STANDING-RULE, MOOT, AGENT-DEFAULT-ONLY, OPEN, none fits]
+      confidence:
+        pass: [high, medium]
+        11:
+          scale: How clear is the quoted evidence for that class?
+          levels: [low, medium, high]

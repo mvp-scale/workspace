@@ -1,0 +1,45 @@
+mak:
+  goal: "Component card file covers every component and keeps card state apart from component status"
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/projects/world-state/specs/build_component_cards.py
+    - knowledge_pipeline/integration-2026-12-03/evidence/conversion-monitor/i1c-output.txt
+  ask:
+    concerns:
+      correct:
+        family: correctness
+        pass: yes
+        1: "Does the script write card_state and component_status as separate fields?"
+        2: "Does the script take component_status from components.yaml?"
+        3: "Does a path fixed by the script carry a corrected note?"
+      done:
+        family: done
+        pass: yes
+        4: "Does the output show 15 of 15 components with a card?"
+        5: "Does the output show 3 of 3 filled cards complete?"
+        6: "Does the output show both the id check and the lint passing?"
+      risk:
+        family: design-risk
+        pass: no
+        7: "Does the script write a measure value that no card supplies?"
+        8: "Does the script modify the card files or components.yaml?"
+        9: "Does the output present a draft status as confirmed by the owner?"
+    decisions:
+      risk-level:
+        pass: [none, low]
+        10:
+          scale: How risky is relying on this merged file as a draft?
+          levels: [none, low, medium, high, critical]
+      readiness:
+        pass: [ready]
+        11:
+          choice: Is the merged file ready to use as a working draft?
+          options: [ready, revise, blocked, none-fits]
+mdl:
+  why: validate
+  area: data
+  uses: [container:world-pipeline, component:round-I1c]
+  stage: build
+  risk: low
+  problem: "Check merged component cards, agreement with local Clef not accuracy"

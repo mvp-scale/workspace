@@ -1,0 +1,44 @@
+mak:
+  goal: "The drafted bridge note states only what it cites"
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-03/evidence/conversion-monitor/c0013-draft.md
+  ask:
+    concerns:
+      correct:
+        family: correctness
+        pass: yes
+        1: "Does each percentage in the note carry an L-number citation?"
+        2: "Does the note say L2442 was withdrawn by L2446?"
+        3: "Does the note say the figures are agreement with Clef?"
+      done:
+        family: done
+        pass: yes
+        4: "Does the note say the router does not pass?"
+        5: "Does the note name which ledger the L-numbers belong to?"
+        6: "Does the note say it does not resolve C-0013?"
+      risk:
+        family: design-risk
+        pass: no
+        7: "Does the note claim an engine output is proven accurate?"
+        8: "Does the note present a withdrawn question as open?"
+        9: "Does the note claim the CPU reader is ready to replace Clef?"
+    decisions:
+      risk-level:
+        pass: [none, low]
+        10:
+          scale: How risky is recording this result as written?
+          levels: [none, low, medium, high, critical]
+      readiness:
+        pass: [ready]
+        11:
+          choice: Is this ready to record?
+          options: [ready, revise, blocked, none-fits]
+mdl:
+  why: validate
+  area: data
+  uses: [container:world-pipeline, component:probe-c0013]
+  stage: build
+  risk: low
+  problem: "Check a plan round output, agreement with local Clef not accuracy"

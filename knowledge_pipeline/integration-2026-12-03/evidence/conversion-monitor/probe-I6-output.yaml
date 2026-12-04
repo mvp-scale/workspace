@@ -1,0 +1,45 @@
+mak:
+  goal: "Repeat census counts repeats at three levels on two sealed windows with honest denominators"
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/projects/world-state/repeat_census.py
+    - knowledge_pipeline/integration-2026-12-03/evidence/conversion-monitor/i6-output.txt
+  ask:
+    concerns:
+      correct:
+        family: correctness
+        pass: yes
+        1: "Is an anchor counted as repeated only when its fragments come from two or more distinct articles?"
+        2: "Is every reported rate given with its numerator and its denominator?"
+        3: "Is story repeat taken from the journal duplicate kind of each article?"
+      done:
+        family: done
+        pass: yes
+        4: "Are rates reported for both window 101 and window 102?"
+        5: "Are story, anchor and fact slot rates all reported?"
+        6: "Is the published date span of each window reported?"
+      risk:
+        family: design-risk
+        pass: no
+        7: "Does the script write into a sealed window folder?"
+        8: "Could the same-anchor story share count an article as sharing with itself only?"
+        9: "Does the output call any repeat rate accuracy?"
+    decisions:
+      risk-level:
+        pass: [none, low]
+        10:
+          scale: How risky is quoting these rates?
+          levels: [none, low, medium, high, critical]
+      readiness:
+        pass: [ready]
+        11:
+          choice: Are the rates ready to record, with range misses recorded as misses?
+          options: [ready, revise, blocked, none-fits]
+mdl:
+  why: validate
+  area: data
+  uses: [container:world-pipeline, component:round-I6]
+  stage: build
+  risk: low
+  problem: "Check repeat census, agreement with local Clef not accuracy"

@@ -1,0 +1,45 @@
+mak:
+  goal: "The contract draft test shows the old record replays and a broken draft is refused"
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-03/evidence/conversion-monitor/i1a-output.txt
+    - knowledge_pipeline/integration-2026-12-03/evidence/conversion-monitor/i1a_run.py
+  ask:
+    concerns:
+      correct:
+        family: correctness
+        pass: yes
+        1: "Does the script run the test only on copies of the ledger folder?"
+        2: "Does the negative copy remove domain D08 from the draft?"
+        3: "Does the script compare v1.0 ids against ids in the draft?"
+      done:
+        family: done
+        pass: yes
+        4: "Does the output show the ledger replaying under the draft?"
+        5: "Does the output show the copy without D08 being refused?"
+        6: "Does the output show 27 of 27 ids present?"
+      risk:
+        family: design-risk
+        pass: no
+        7: "Does the script release a contract inside the real ledger folder?"
+        8: "Does the script delete any file?"
+        9: "Does the output claim the north star is approved by the owner?"
+    decisions:
+      risk-level:
+        pass: [none, low]
+        10:
+          scale: How risky is recording this result as written?
+          levels: [none, low, medium, high, critical]
+      readiness:
+        pass: [ready]
+        11:
+          choice: Is this ready to record?
+          options: [ready, revise, blocked, none-fits]
+mdl:
+  why: validate
+  area: data
+  uses: [container:world-pipeline, component:probe-i1a-out]
+  stage: build
+  risk: low
+  problem: "Check a plan round output, agreement with local Clef not accuracy"

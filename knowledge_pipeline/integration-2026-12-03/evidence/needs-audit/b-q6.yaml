@@ -1,0 +1,33 @@
+mak:
+  verb: class
+  goal: The two sentences marked OWNER WORDS in L3092 are the owner's, and the AGENT READING is not (item E6 in b-items-evidence.txt)
+  depth: quick
+  where: [knowledge_pipeline/integration-2026-12-03/evidence/needs-audit/b-items-evidence.txt]
+  ask:
+    concerns:
+      owner-voice:
+        pass: yes
+        1: Is the sentence "Why are we saying go with these two" labelled OWNER WORDS in E6?
+        2: Is the AGENT READING part of L3092 labelled as not the owner's words?
+        3: Is the L3092 quote labelled verbatim?
+      reading-separated:
+        pass: yes
+        4: Does E6 separate the owner's sentences from the agent's interpretation?
+        5: Does E6 say the agent reading is an interpretation rather than a quote?
+        6: Does E6 say decisions 1, 2, 3 and 5 are not answered?
+      agent-only:
+        pass: no
+        7: Is the only support for the answer an agent consensus or recommendation?
+        8: Does any quoted line show an owner decision on this question?
+        9: Does any quoted line say the question needs owner action?
+    decisions:
+      settles:
+        pass: [separated]
+        10:
+          choice: Are the owner's quoted words kept apart from the agent's reading in E6?
+          options: [separated, mixed, unclear]
+      directness:
+        pass: [direct]
+        11:
+          scale: How clearly does E6 separate owner words from agent reading?
+          levels: [none, partial, direct]

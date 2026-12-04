@@ -1,0 +1,33 @@
+mak:
+  verb: class
+  goal: The quoted lines show the owner approved the T178 world-state weights or named changes to them
+  depth: quick
+  where: [knowledge_pipeline/integration-2026-12-03/evidence/needs-audit/n-t178-evidence.txt, knowledge_pipeline/projects/world-state/ledger_split.py:1-6]
+  ask:
+    concerns:
+      owner-answer:
+        pass: yes
+        1: Does a quoted owner line approve the world-state weights?
+        2: Does a quoted owner line name changes to the weight constants?
+        3: Is the owner yes at L2744 about the weights rather than a teacher test?
+      standing-rule:
+        pass: yes
+        4: Does a quoted owner rule let a code comment citing an owner yes count as approval?
+        5: Is the quoted approval rule a standing owner rule rather than an agent default?
+        6: Does the quoted code citation match the text of the cited ledger line?
+      premise:
+        pass: yes
+        7: Is the approval cited in ledger_split.py line 3 the same as the line the digest calls a teacher-test yes?
+        8: Does the quoted D57 line leave the weights for the owner?
+        9: Does the quoted D58 text mention weights?
+    decisions:
+      class:
+        pass: [OPEN, AGENT-DEFAULT-ONLY]
+        10:
+          choice: "Which class fits the question (ANSWERED-BY-OWNER, COVERED-BY-STANDING-RULE, MOOT, AGENT-DEFAULT-ONLY, OPEN)?"
+          options: [ANSWERED-BY-OWNER, COVERED-BY-STANDING-RULE, MOOT, AGENT-DEFAULT-ONLY, OPEN, none fits]
+      confidence:
+        pass: [high, medium]
+        11:
+          scale: How clear is the quoted evidence for that class?
+          levels: [low, medium, high]

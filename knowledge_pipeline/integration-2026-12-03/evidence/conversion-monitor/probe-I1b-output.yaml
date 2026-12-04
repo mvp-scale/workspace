@@ -1,0 +1,45 @@
+mak:
+  goal: "Round I1b output: a complete field crosswalk with a check that fails honestly"
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-03/evidence/conversion-monitor/i1b-output.txt
+    - knowledge_pipeline/projects/world-state/specs/K01_check.py
+  ask:
+    concerns:
+      correct:
+        family: correctness
+        pass: yes
+        1: "Does the check require exactly 329 rows?"
+        2: "Does the check require the rules value to be rules_v2?"
+        3: "Does the check reject a row that has an empty cell?"
+      done:
+        family: done
+        pass: yes
+        4: "Does the output show the share of rows with neither tool nor head?"
+        5: "Does the check exit non-zero when that share is above 0.50?"
+        6: "Does the output show the 148-row control being rejected?"
+      risk:
+        family: design-risk
+        pass: no
+        7: "Does the output report the real crosswalk as passing the 0.50 floor?"
+        8: "Does the check write to any file?"
+        9: "Does the check count teacher-only rows as having a CPU tool?"
+    decisions:
+      risk-level:
+        pass: [none, low]
+        10:
+          scale: How risky is relying on this check as written?
+          levels: [none, low, medium, high, critical]
+      readiness:
+        pass: [ready]
+        11:
+          choice: Is the output ready to be recorded as built, with the floor result reported as a fail?
+          options: [ready, revise, blocked, none-fits]
+mdl:
+  why: validate
+  area: data
+  uses: [container:world-pipeline, component:round-I1b]
+  stage: build
+  risk: low
+  problem: "Check crosswalk round output, agreement with local Clef not accuracy"

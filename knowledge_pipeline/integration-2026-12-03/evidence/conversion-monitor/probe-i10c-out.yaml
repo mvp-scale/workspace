@@ -1,0 +1,45 @@
+mak:
+  goal: "The weight grid shows hits move more than the one unit bar"
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/projects/world-state/weight_grid.py
+    - knowledge_pipeline/integration-2026-12-03/evidence/conversion-monitor/i10c-output.txt
+  ask:
+    concerns:
+      correct:
+        family: correctness
+        pass: yes
+        1: "Does the script override the weights only in a child process?"
+        2: "Does the script write snapshots to a temporary folder?"
+        3: "Does the script compare each cell with the default cell?"
+      done:
+        family: done
+        pass: yes
+        4: "Does the output report a default of 25 hits?"
+        5: "Does the output report the largest move as 4?"
+        6: "Does the output report 27 cells?"
+      risk:
+        family: design-risk
+        pass: no
+        7: "Does the script overwrite the saved snapshot file?"
+        8: "Does the output call the best cell a better setting?"
+        9: "Does the output claim the weights are not load-bearing?"
+    decisions:
+      risk-level:
+        pass: [none, low]
+        10:
+          scale: How risky is recording this result as written?
+          levels: [none, low, medium, high, critical]
+      readiness:
+        pass: [ready]
+        11:
+          choice: Is this ready to record?
+          options: [ready, revise, blocked, none-fits]
+mdl:
+  why: validate
+  area: data
+  uses: [container:world-pipeline, component:probe-i10c-out]
+  stage: build
+  risk: low
+  problem: "Check a plan round output, agreement with local Clef not accuracy"

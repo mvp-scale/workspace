@@ -1,0 +1,33 @@
+mak:
+  verb: class
+  goal: The quoted lines show the owner chose the resource seed for T171, not an agent
+  depth: quick
+  where: [knowledge_pipeline/integration-2026-12-03/evidence/needs-audit/n-t171-evidence.txt, probes/persona/rules_v2/resources.csv]
+  ask:
+    concerns:
+      owner-answer:
+        pass: yes
+        1: Does a quoted line name one of the seed options (a), (b) or (c) as the owner's pick?
+        2: Is that pick written by the owner, not by an agent or a consensus?
+        3: Is there a quoted owner line dated after the question, L2824?
+      standing-rule:
+        pass: yes
+        4: Does a quoted owner rule allow a step to run on PROVISIONAL output before the owner picks?
+        5: Does that quoted owner rule name the 26-row list specifically?
+        6: Is the quoted owner rule a standing rule, not an agent plan?
+      premise:
+        pass: yes
+        7: Does resources.csv in where hold 26 data rows, each marked guess?
+        8: Is every quoted D57 or digest line attributed to an agent or consensus, not the owner?
+        9: Does the question's claim that step 3 runs on the 26 rows match the quoted lines?
+    decisions:
+      class:
+        pass: [OPEN, AGENT-DEFAULT-ONLY, COVERED-BY-STANDING-RULE]
+        10:
+          choice: "Which class fits the question (ANSWERED-BY-OWNER, COVERED-BY-STANDING-RULE, MOOT, AGENT-DEFAULT-ONLY, OPEN)?"
+          options: [ANSWERED-BY-OWNER, COVERED-BY-STANDING-RULE, MOOT, AGENT-DEFAULT-ONLY, OPEN, none fits]
+      confidence:
+        pass: [high, medium]
+        11:
+          scale: How clear is the quoted evidence for that class?
+          levels: [low, medium, high]

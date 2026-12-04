@@ -1,0 +1,35 @@
+mak:
+  verb: class
+  goal: The quoted lines show the owner decided to enforce no-acceptance and no-steps
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-03/evidence/needs-audit/n-rule-no-steps-no-acceptance-evidence.txt
+    - knowledge_pipeline/.ledger/engine.mjs:130-170
+  ask:
+    concerns:
+      owner-answer:
+        pass: yes
+        1: Does a quoted owner decision name no-steps as enforced?
+        2: Does a quoted owner decision name no-acceptance as enforced?
+        3: Is any enforcement decision in the quoted lines written by the owner, not an agent?
+      standing-rule:
+        pass: yes
+        4: Does a quoted contract rule say a decision line turns a warning rule to enforce?
+        5: Does the quoted owner decision D45 cover no-steps or no-acceptance?
+        6: Is the quoted contract promotion rule an owner rule rather than an agent plan?
+      premise:
+        pass: yes
+        7: Do the quoted decision numbers D63 and D64 exist in the ledger?
+        8: Is the quoted val-H1 claim that decision lines stop at D57 still true?
+        9: Does the quoted D58 text mention these rules?
+    decisions:
+      class:
+        pass: [OPEN, AGENT-DEFAULT-ONLY]
+        10:
+          choice: "Which class fits the question (ANSWERED-BY-OWNER, COVERED-BY-STANDING-RULE, MOOT, AGENT-DEFAULT-ONLY, OPEN)?"
+          options: [ANSWERED-BY-OWNER, COVERED-BY-STANDING-RULE, MOOT, AGENT-DEFAULT-ONLY, OPEN, none fits]
+      confidence:
+        pass: [high, medium]
+        11:
+          scale: How clear is the quoted evidence for that class?
+          levels: [low, medium, high]

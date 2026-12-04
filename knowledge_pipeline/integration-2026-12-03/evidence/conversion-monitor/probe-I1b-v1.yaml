@@ -1,0 +1,45 @@
+mak:
+  goal: "Corrected field crosswalk cites no truth source that does not score the row"
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/projects/world-state/specs/gen_crosswalk_v1.py:96-151
+    - knowledge_pipeline/integration-2026-12-03/evidence/conversion-monitor/i1b-v1-output.txt
+  ask:
+    concerns:
+      correct:
+        family: correctness
+        pass: yes
+        1: "Do change-lexicon rows without a head get the truth source none-PROVISIONAL?"
+        2: "Does the evidence string for a row with no head say head: none?"
+        3: "Does the genre caveat say the CheckThat score was measured on a different head?"
+      done:
+        family: done
+        pass: yes
+        4: "Does the output show zero tool or head cells changed from v0?"
+        5: "Does the output show zero rows with an outside-gold truth source?"
+        6: "Does the output still report the 0.50 floor as FAIL?"
+      risk:
+        family: design-risk
+        pass: no
+        7: "Does the generator name SENTiVENT as the truth source of any row?"
+        8: "Does any row with no outside set get a source that reads as accuracy?"
+        9: "Does the output describe Clef agreement as accuracy?"
+    decisions:
+      risk-level:
+        pass: [none, low]
+        10:
+          scale: How risky is using v1 in place of v0?
+          levels: [none, low, medium, high, critical]
+      readiness:
+        pass: [ready]
+        11:
+          choice: Is v1 ready to replace v0 as the working draft?
+          options: [ready, revise, blocked, none-fits]
+mdl:
+  why: validate
+  area: data
+  uses: [container:world-pipeline, component:round-I1b]
+  stage: build
+  risk: low
+  problem: "Check corrected crosswalk citations, agreement with local Clef not accuracy"

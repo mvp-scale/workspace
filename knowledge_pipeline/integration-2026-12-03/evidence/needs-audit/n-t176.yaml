@@ -1,0 +1,33 @@
+mak:
+  verb: class
+  goal: The quoted lines show the owner approved the R7 wording or the READINGS text for T176
+  depth: quick
+  where: [knowledge_pipeline/integration-2026-12-03/evidence/needs-audit/n-t176-evidence.txt]
+  ask:
+    concerns:
+      owner-answer:
+        pass: yes
+        1: Does a quoted owner line approve the R7 wording?
+        2: Does a quoted owner line approve the ledger_split READINGS text?
+        3: Is any approval in the quoted lines written by the owner, not an agent?
+      standing-rule:
+        pass: yes
+        4: Does a quoted owner rule let agent consensus stand in for an owner decision?
+        5: Does a quoted owner rule require a full brief before an owner decision?
+        6: Is the quoted owner rule a standing rule rather than an agent plan?
+      premise:
+        pass: yes
+        7: Does a quoted line show task T176 closed as done?
+        8: Does the quoted D57 line leave R7 approval for the owner?
+        9: Does the quoted D58 text mention R7 or READINGS?
+    decisions:
+      class:
+        pass: [OPEN, COVERED-BY-STANDING-RULE]
+        10:
+          choice: "Which class fits the question (ANSWERED-BY-OWNER, COVERED-BY-STANDING-RULE, MOOT, AGENT-DEFAULT-ONLY, OPEN)?"
+          options: [ANSWERED-BY-OWNER, COVERED-BY-STANDING-RULE, MOOT, AGENT-DEFAULT-ONLY, OPEN, none fits]
+      confidence:
+        pass: [high, medium]
+        11:
+          scale: How clear is the quoted evidence for that class?
+          levels: [low, medium, high]

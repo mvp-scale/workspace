@@ -1,0 +1,44 @@
+mak:
+  goal: "Round I0 drafted ledger lines match what was recorded and what the owner said"
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-03/evidence/conversion-monitor/i0-draft.md
+  ask:
+    concerns:
+      correct:
+        family: correctness
+        pass: yes
+        1: "Does each percentage figure in the T148 note carry an L-number citation?"
+        2: "Does the T148 note state that L2442 was withdrawn by L2446?"
+        3: "Does the D58 section quote the owner's words separately from the agent's reading?"
+      done:
+        family: done
+        pass: yes
+        4: "Does the T148 note name L3031 and L3035 as superseded?"
+        5: "Does the T148 note say the main-ledger C-0013 note is still waiting?"
+        6: "Does D58 say which decisions are still unanswered?"
+      risk:
+        family: design-risk
+        pass: no
+        7: "Does any sentence claim an engine output is proven accurate?"
+        8: "Does D58 record a default answer for decision 1, 2, 3 or 5?"
+        9: "Does the D58 agent reading permit GPU jobs, hosted calls or a git commit without a further yes?"
+    decisions:
+      risk-level:
+        pass: [none, low]
+        11:
+          scale: How risky is appending these lines as written?
+          levels: [none, low, medium, high, critical]
+      readiness:
+        pass: [ready]
+        10:
+          choice: Are these drafted lines ready to append?
+          options: [ready, revise, blocked, none-fits]
+mdl:
+  why: validate
+  area: data
+  uses: [container:world-pipeline, component:round-I0]
+  stage: design
+  risk: medium
+  problem: "Check drafted I0 ledger lines before appending, agreement with local Clef not accuracy"
