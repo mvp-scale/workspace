@@ -1,0 +1,53 @@
+# Filled from direction_v1.py and ledger lines L2879, L2887, L2895, L2900 (read with sed -n; numbers quoted). Draft; no run was made for this card.
+id: tool-direction-v1
+name: Direction reader (rules over claims; reads whether a stated change went up or down)
+kind: tool
+component: heads   # a components.yaml id (the join key; plan/check_ids.py asserts it)
+serves: [change-lexicon+dial-noun]   # crosswalk tool/head values (field_crosswalk_v0.csv) or page:<consumer id>; mapping in plan/crosswalk/components-map.yaml
+status: filled   # draft card with sourced values (none | filled)
+stage_note: "Earlier draft called this an Extract-stage tool; components.yaml lists direction_v1.py under the `heads` component (stage Understand). The component id is the join; the stage is read from components.yaml."
+run_time_stage: Extract
+operational_step_reached:
+  step: Prove (one outside holdout, finance text only; not wired, not shipped)
+  evidence: "direction_v1.py:14 PROVISIONAL = True ('set False by the integrator only after the score file shows the bar met'); L2895 'Status stays PROVISIONAL, not wired'"
+serves_detail:
+  keys: ["direction-shaped a| keys whose crosswalk tool is change-lexicon+dial-noun (64 rows in field_crosswalk_v0.csv, round 2); direction of the change only, not presence of the dial"]
+  page_outputs: ["unknown (not wired, L2895)"]
+inputs:
+  what_text_it_sees: "claims from claims-v1.py (subject, predicate, object, negation, attribution), i.e. one sentence at a time; not headline+teaser and not 64 word pieces. direction_v1.py:1-10"
+  other_inputs: ["lexicon parsed from direction_gate.py (UP 62 / DOWN 55 words, L951 per docstring)", "specs/iptc_condition_v0.json and resources.csv for the condition/resource link (direction_v1.py:29 _links)"]
+outputs:
+  fields: ["direction per claim: up | down | unknown (abstain)", "amount, negated, attributed_to, conditions, resources, provisional flag"]
+  form: "rows per claim (read_claims); story_direction(rows) -> up | down | unknown"
+measure:
+  metric: "accuracy over ALL items (abstain counted as a miss) on SENTiVENT single-direction sentences"
+  value: "0.859 (confirm half; answered accuracy 0.959; coverage 0.896)"
+  n: "135 sentences from 53 documents not used in tuning (confirm half of 263 single-direction sentences)"
+  truth_source: "outside-gold:SENTiVENT (human-labelled, ALL stock-market text; scores direction of the change only, not which dial or whether the dial is present)"
+  score_file_or_line: "L2895; files t158_direction_confirm.json under runs/pulse/t173-direction/ (named in L2895; not opened by me)"
+  also_reported:
+    - "select (tuned) half: all-items 0.984 / answered 0.968 / coverage 0.953 (L2895); tuned on this half, so not evidence"
+    - "first blind pass, v1 (source L2879): over all items 0.567, answered 0.949, coverage 0.597, 263 sentences (L2879)"
+    - "runs-v7 fire rate 0.4065 (1465/3604), with ext 0.4925; precision on runs-v7 NOT measured (source L2895)"
+baseline:
+  name: "always answer 'up' (same confirm items)"
+  value: "0.667 (v1 on the same items 0.563)"
+  source: "L2895"
+gate:
+  bar: "all-items >= 0.80 with answered >= 0.90"
+  basis: "pre-registered in prediction L2887 (L2887 itself said 60% chance of miss; prediction range 0.72-0.78 was MISSED on the high side, L2895)"
+  status: "met on the SENTiVENT confirm half (finance text); unknown outside finance; output stays PROVISIONAL"
+latency:
+  p50: "unknown"
+  p95: "unknown"
+  source: "no per-component timing found for direction_v1; chain p90 (all stages) 558-676 ms is a different object (L2898)"
+known_negatives:
+  - "L2879: v1 does NOT beat direction_gate.py on the same items (gate all-items 0.612 vs v1 0.567); bar met on answered only"
+  - "L2895: runs-v7 ext-only examples show false fires ('above Claude Opus', 'advance', 'lost'); tuned words are noisy outside finance"
+  - "L2900: 'needs non-finance precision check before wiring' (owed, not done)"
+retire_or_keep: "Keep while it is a labelled-PROVISIONAL tool; flip PROVISIONAL only after a non-finance precision check meets the same 0.80/0.90 bar; retire if that check misses and direction_gate.py scores equal or better."
+owner_needs:
+  - "none for scoring; wiring into the engine is the engine change (CLAUDE.md step 5) and is the owner's"
+evidence:
+  - "/workspace/knowledge_pipeline/projects/world-state/direction_v1.py:1-14,29"
+  - "/workspace/knowledge_pipeline/.ledger/ledger.jsonl L2879, L2887, L2895, L2898, L2900"

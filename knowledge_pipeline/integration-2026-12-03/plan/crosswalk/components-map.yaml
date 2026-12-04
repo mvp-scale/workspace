@@ -1,0 +1,15 @@
+# Map from the crosswalk's `tool` and `head` column values (field_crosswalk_v0.csv; written by gen_crosswalk.py) to a component id in
+# ../contract-v2.0-draft/components.yaml. This is the join between the three id spaces (component ids, card ids, crosswalk values).
+# "none" is not a value to map: it means no tool / no head answers the key. The mapping is (mine): each line cites the file that decides it.
+# plan/check_ids.py asserts: every crosswalk tool/head value except none is a key here, and every target is a components.yaml id.
+tool:
+  change-lexicon+dial-noun: heads            # direction_v1.py is listed under `heads` (components.yaml implementation); card cards/card-tool-direction-v1.yaml
+  validator: evidence-record                 # amount / date checks over spans: span_rules.py, facts_lib.py (components.yaml evidence-record)
+  story-type-map: heads                      # engine G|happened/announced -> fact/opinion/forecast; the v6b story-type head is its head arm (expert1_runtime.py)
+  date-arith: source-intake                  # published vs read_at come from the trace line the intake writes (chain.jsonl fields)
+  place-linker: evidence-record              # structure_pack.link_place is listed under evidence-record
+head:
+  t105-dial-head: heads                      # runs/pulse/t105/t105_engine_heads.json; card cards/card-head-t105-dial.yaml
+  v6b-story-type: heads                      # expert1_runtime.py
+page_outputs:                                # `serves` entries of the form page:<consumer id>; the consumer must be a components.yaml consumers id
+  knowledge-page: [developments, ladder, concepts, resource-state, pointers]    # components.yaml consumers.knowledge-page.reads

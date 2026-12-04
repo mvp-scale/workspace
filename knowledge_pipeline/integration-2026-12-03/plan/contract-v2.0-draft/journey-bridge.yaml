@@ -1,0 +1,89 @@
+# DRAFT v2.0: how the two sides of ONE pipeline connect. Operational side = journey.yaml (build and certify). Run-time side = components.yaml (read articles, keep knowledge).
+# A mapping table, not a new stage list: a ledger task keeps `stage` = the operational stage; the new optional `component` names the run-time component it works on.
+operational_to_runtime:
+  - {stage: frame, certifies: "the target, budget caps and stop rule for a component's output", record: "task card + owner decision line (D01)", runtime_components: [field-crosswalk, sighting-store]}
+  - {stage: define, certifies: "what a correct answer is for a field: guideline, frozen gold from outside datasets, the gate (D02)", record: "gold files with shas, gate per output", runtime_components: [heads, evidence-record, identity-join, developments]}
+  - {stage: teach, certifies: "a labelled pool from qualified teachers, with provenance, only for fields tools and heads leave open (D03, D04)", record: "label store rows with teacher, prompt version, date, text sha", runtime_components: [heads, router-decider]}
+  - {stage: train, certifies: "a student is trained and exported under a selection rule fixed before any test score (D05)", record: "dataset export, run seeds, model files", runtime_components: [heads]}
+  - {stage: prove, certifies: "each output and each run-time component has a verdict against its gate on its named truth source (D06; gates Q25-Q27, K01-K04)", record: "gate report, SCORE note with prediction line, measures[] on done and verdict lines", runtime_components: [all]}
+  - {stage: ship, certifies: "the model file or component is released with its card, a clean-environment test and drift watch (D07)", record: "model card, clean-env run, drift checks", runtime_components: [heads, router-decider, source-intake]}
+  - {stage: learn, certifies: "the plan, kit and lessons change from what the phase measured (D08)", record: "phase review, lessons, contract amendments", runtime_components: [all]}
+runtime_to_operational:
+  # for each run-time stage: which operational stages gate it, and what its output feeds back to
+  - stage: read
+    gated_by: [define, prove, ship]
+    feeds_back: "misses and unreadable sources become label-checkers and item-pool filters (D03)"
+  - stage: understand
+    gated_by: [frame, define, teach, train, prove, ship]
+    feeds_back: "tool bundles and router disagreements become head features and labelling functions (playbook 15 rules 1-4)"
+  - stage: extract
+    gated_by: [define, prove]
+    feeds_back: "extracted spans, triples and entities become head features and labelling functions; their gaps list which fields still need a teacher"
+  - stage: connect
+    gated_by: [define, prove]
+    feeds_back: "repeats and merges give the teacher cases to relabel (disagreements between sources) and label-checkers (a merge that outside truth refuses)"
+  - stage: knowledge
+    gated_by: [frame, prove, learn]
+    feeds_back: "repeats stored as depth give the sighting counts used as weak labels for presence heads; contested claims go to the teacher queue (novelty is a routing signal, 00 section 18.7)"
+  - stage: world-state
+    gated_by: [define, prove]
+    feeds_back: "resource state against outside truth gives label-checkers for condition heads"
+  - stage: decision
+    gated_by: [prove, ship]
+    feeds_back: "decisions an outside check refuses become exceptions on the router; accepted ones become gold candidates only if the truth source is outside-gold (never agreement alone, L192)"
+feedback_rules:   # playbook 15 rules 1-4: not quoted here, referenced; the owner or a reviewer reads them there
+  reference: "playbook/15 rules 1-4; playbook 00 section 13"
+  summary_mine: "(mine) run-time outputs may become features, labelling functions or label-checkers; they never replace outside truth as a measure"
+vocabulary_crosswalk:
+  # one concept per row; the same thing under each source's name. "unmapped: owner decision 2" = the owner has not said which name is canonical.
+  - concept: "one step in the build of a model"
+    kit_stage_names: "S1-S8 of the agentic stage machine regrouped as frame, define, teach, train, prove, ship, learn"
+    playbook_00_s8: null
+    owner_words: "operational side"
+    page_terms: null
+    engine_terms: null
+    canonical: "stage (operational), journey.yaml"
+  - concept: "a statement a source made, immutable, with provenance"
+    kit_stage_names: null
+    playbook_00_s8: observation
+    owner_words: "evidence"
+    page_terms: "sighting"
+    engine_terms: null
+    canonical: "unmapped: owner decision 2"
+  - concept: "a claim supported by one or more observations, with attribution, time and polarity"
+    kit_stage_names: null
+    playbook_00_s8: assertion
+    owner_words: "knowledge-relations"
+    page_terms: "development (a grouping of assertions that changed)"
+    engine_terms: null
+    canonical: "unmapped: owner decision 2"
+  - concept: "a reusable idea independent of any one actor"
+    kit_stage_names: null
+    playbook_00_s8: "ontology concept"
+    owner_words: "semantic"
+    page_terms: "concept (concepts_v0)"
+    engine_terms: "attribute (a row in dial_attributes.csv) is a narrower thing; mapping unproven"
+    canonical: "unmapped: owner decision 2"
+  - concept: "a grouping from the broad topic down to what happened"
+    kit_stage_names: null
+    playbook_00_s8: "Domain > Area > Capability (section 9)"
+    owner_words: null
+    page_terms: "ladder (IPTC level 1 > Area > developments)"
+    engine_terms: null
+    canonical: "unmapped: owner decision 2"
+  - concept: "a slow-moving quantity the world engine tracks, with a direction"
+    kit_stage_names: null
+    playbook_00_s8: "condition head with direction (00 section 18.6)"
+    owner_words: null
+    page_terms: "resource cell"
+    engine_terms: "dial (39 rows, dials.csv); attribute (157 + 2 rows); key (a|dial|dir|i|0 or |1, 328 in all)"
+    canonical: "unmapped: owner decision 2"
+  - concept: "a small trained CPU classifier for one field"
+    kit_stage_names: "student (D05)"
+    playbook_00_s8: null
+    owner_words: "head"
+    page_terms: null
+    engine_terms: "expert head"
+    canonical: "head (components.yaml)"
+owner_decides: "Which name is canonical in each vocabulary_crosswalk row is the owner's (decision 2); the table is a draft mapping, not a decision."
+not_verified: "The playbook 15 rules 1-4 are referenced, not quoted; the feedback paths are designs, not built, and no round has run them."

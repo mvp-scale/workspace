@@ -1,0 +1,53 @@
+# Filled from runs/pulse/t105/t105_engine_heads.json (opened and quoted), t105_engine_heads.py:1-25, ledger L1819, L1884, L1997. Draft; nothing re-run.
+id: head-t105-dial
+name: Per-dial presence and direction heads (small CPU text classifiers trained on Clef's stored readings)
+kind: head
+component: heads   # a components.yaml id (the join key; plan/check_ids.py asserts it)
+serves: [t105-dial-head]   # crosswalk tool/head values (field_crosswalk_v0.csv) or page:<consumer id>; mapping in plan/crosswalk/components-map.yaml
+status: filled   # draft card with sourced values (none | filled)
+run_time_stage: Understand
+operational_step_reached:
+  step: "Train (5-fold out-of-fold on 1,736 stories); Prove NOT reached: no outside truth, the reference is Clef"
+  evidence: "t105_engine_heads.json note: 'Reference is Clef's stored reading, so these are agreement figures for the engine goal, not accuracy'; L2000 'T105 completed'"
+serves_detail:
+  keys: ["a| keys of the 11 t105 dials (92 rows, head column t105-dial-head in field_crosswalk_v0.csv)"]
+  page_outputs: ["unknown"]
+inputs:
+  what_text_it_sees: "two views. headline_teaser = story title + first two sentences (t105_engine_heads.py short()); first_1200_words = first 1,200 words. TF-IDF word and character n-grams into a sparse logistic regression (t105_engine_heads.py:8-25). Not 64 word pieces."
+  other_inputs: []
+outputs:
+  fields: ["presence (story has at least one dial reading)", "direction (up vs down)", "one presence head for each of 11 dials: biodiversity_loss, land_degradation, public_service_quality, prices, social_division, war_terror, civil_liberties, tech_adoption, civil_unrest, energy_fuel, trust_institutions"]
+  form: probability
+measure:
+  metric: "presence AUROC, out-of-fold (area under the ROC curve; 0.5 = coin flip, 1.0 = perfect)"
+  value: "headline_teaser 0.7936 (accuracy 0.7114, F1 at 0.5 0.6998); first_1200_words 0.8556 (accuracy 0.7569, F1 0.7482)"
+  n: "1,736 stories (5-fold CV); direction heads 812 stories"
+  truth_source: "agreement:clef-q4km (Clef Q4_K_M stored reading; agreement, NOT accuracy)"
+  score_file_or_line: "/workspace/knowledge_pipeline/projects/world-state/runs/pulse/t105/t105_engine_heads.json; L1997"
+  also_reported:
+    - "direction AUROC headline_teaser 0.7221, first_1200_words 0.7902 (n 812) (source: t105_engine_heads.json direction blocks)"
+    - "per-dial AUROC headline_teaser from 0.8411 (trust_institutions) to 0.9866 (civil_unrest); first_1200_words 0.8867 to 0.9952 (source: t105_engine_heads.json dials blocks)"
+    - "per-dial F1 at 0.5, headline_teaser: biodiversity_loss 0.1613, tech_adoption 0.1449, social_division 0.2794, civil_unrest 0.8777 (source: t105_engine_heads.json dials blocks)"
+baseline:
+  name: "always answer yes (presence F1) / majority class (accuracy)"
+  value: "always-yes F1 0.649, majority accuracy 0.5196 (presence, both views); direction majority accuracy 0.6712 in the json (0.685 in L1818 from t100)"
+  source: "runs/pulse/t105/t105_engine_heads.json presence and direction blocks; L1818, L1819"
+gate:
+  bar: "unknown (no bar for the heads is stated in the file; the direction prediction L1818 expected 0.70-0.82 accuracy)"
+  basis: "L1818 (prediction), L1819 (score)"
+  status: "direction head: MISSED (L1819); presence and dial heads: not set"
+latency:
+  p50: "unknown"
+  p95: "unknown"
+  source: "L1819 gives total run time 1567 s for the training run, not per-story latency"
+known_negatives:
+  - "L1819: direction accuracy 0.692 vs always-the-more-common 0.685: +0.007, noise floor 0.02, NO GAIN (prediction 0.70-0.82 MISSED)"
+  - "L1884: students trained on queue labels reach 0.658 on the same task, 0.035 WORSE than this head"
+  - "headline_teaser direction F1 0.778 is below always-up F1 0.8032 in the same json (my reading of the file)"
+  - "per-dial F1 for rare dials is low (biodiversity_loss 0.1613, tech_adoption 0.1449) even where AUROC is 0.89 (my reading)"
+retire_or_keep: "Keep a dial head only for a key where the crosswalk says no tool covers it and the head beats its always-yes baseline on outside truth; retire any head that cannot beat majority by the 0.02 noise floor (as direction did, L1819)."
+owner_needs: ["none known; outside truth for conditions does not exist (fable-migration-plan.md section 2 part F), so any Prove step needs an owner decision on truth"]
+evidence:
+  - "/workspace/knowledge_pipeline/projects/world-state/runs/pulse/t105/t105_engine_heads.json"
+  - "/workspace/knowledge_pipeline/projects/world-state/t105_engine_heads.py:1-25"
+  - "/workspace/knowledge_pipeline/.ledger/ledger.jsonl L1818, L1819, L1884, L1997, L2000"

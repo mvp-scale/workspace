@@ -1,0 +1,696 @@
+# Ledger task list for the integration plan (PLAN ONLY: nothing here is on any ledger; HOLD D57 L3037 stands).
+# Written 2026-12-03 by Helper E [S?] (Sonnet, effort inherited, level unknown: settings.json has no effortLevel).
+#
+# How to read. Evidence: L#### = line of /workspace/knowledge_pipeline/.ledger/ledger.jsonl (sed -n 'NNNNp'); F-0020 / C-0013 / D-0004 = main-ledger
+# items (node /workspace/tools/ledger.mjs show <id>); file:line = a file opened. (mine) = my reading. (guess) = a number I made up.
+# "provisional" on a bar = the threshold has no measured basis yet; it guides work and is not evidence of readiness
+# (.ledger/AGENTS.md "Writing acceptance criteria"). Every measured criterion names its denominator.
+#
+# Changes against validation plan section 3 (revised because the evidence says so):
+#   + I-pre (new): record owner decisions 1-5 as D-lines. Plan edge 19 / val-opus-review section 3 item 7: I0-I2 write ledger lines while GO.md line 1 says wait.
+#   + I1c (new): builds the component cards (every component in components.yaml gets a card or a stub with status none); review G section 2.2 found no task built them.
+#   Id rule (one rule): I-pre records owner decisions as D58-D62; the enforce decisions are therefore D63 (no-acceptance) and D64 (no-steps), computed by carry_apply.py at run time
+#       from the target ledger's highest id, and the carry list is REGENERATED after I-pre (python3 -I plan/carry-over/gen_carry_list.py).
+#   I1 split into I1a (contract v2.0 draft folder + components.yaml) and I1b (crosswalk file + K01 check): different files, different checks, different truth.
+#   I3 split into I3a (kit changes: component field, who rule, unknown-component, loud /data), I3b (LEDGER_PROJECT in the 33 path files; shape B only),
+#       I3c (code-level freeze guard; shape B only), I3d (whole cut-over dry run, quiesce list, rollback test). The plan's "34 files" is 40 by grep; 33 are real path readers
+#       (7 are config/data or name matches; see cut-over-runbook.md 8.3).
+#   I11 split into I11a (release + cut-over, owner's word) and I11b (post-cut-over verification and resume).
+#   I10 stays one line but is three rounds (M4, M5, M10 of fable-migration-plan.md section 3): listed as I10a, I10b, I10c so each has one prediction.
+#
+# Shape switch (owner decision 1): tasks that differ carry shape_A: and shape_B: blocks. A = release v2.0 in place inside .ledger (ids continue: next D58, T182).
+# B = new sibling .ledger-v2 on v2.0, v1 frozen, carried by script, new ids start above v1's highest (D58+, T182+).
+#
+# Tier rule (memory feedback_cheapest_tier): builders Sonnet (S), checks Haiku (H) + local MM3 (Clef :8018, 0 USD), Opus (O) only for the final review.
+# All tasks: usd 0, no GPU, <= 60 cpu minutes unattended with a PID-verified stop, prediction before and score after (kit/live/run_round.py card fields:
+# id, task, part, field, question, one_change, baseline{model,file,key}, prediction{metric,file_key,low,high,why}, command, result{file,key}, cap_minutes, who, smoke).
+
+common_known_numbers:
+  stories_step1: 880                        # Step 1 stories (L2566 data file p0a_router_tolerance_d.json)
+  router_inside_share: "66.7% inside (d), median ratio 0.73, max ratio 1.50, at 65.1% answered (L2457, L2568)"
+  clef_vs_clef: "81.1% inside, median 1.00, max 1.71 (L2566)"
+  no_only: "100% inside (d) at 39.1% of cells answered, max ratio 0.814 (L2457)"
+  t105_heads: "macro F1 0.54, macro AUROC 0.95, presence AUROC 0.856, direction accuracy 0.740 vs always-up 0.671 (runs/pulse/t105/t105_engine_heads.json, 1,736 Clef-read stories)"
+  ledger: "3,066 lines, 166 tasks, 69 warnings; kinds note 2062, step 350, start 168, task 166, done 135, warning 69, decision 57, block 28, drop 16, verdict 13, focus 2"
+  path_files: "40 files name .ledger by grep; 33 hard-code the path (10 absolute, 20 relative to __file__, 3 relative to cwd); 1 accepts --project (cp.mjs); 2 config/data; 4 name matches"
+  highest_ids: "D57 (L3037), T181 (L3056)"
+  engine_keys: "328 under rules_v2 (157+2 attribute rows x2 + g 4 + s 3 + x 3), country asked separately (classify.py:12-23, :40-58)"
+
+tasks:
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+- id: I-pre
+  title: "Record owner decisions 1-5 as D-lines"
+  stage: frame
+  component: contract
+  acceptance:
+    - "Each of the 5 owner decisions (shape, north star, engine consumption and pass rule, HOLD scope and log path, two-ledger rule) is recorded as one D-line quoting the owner's chat words, so 5 of 5 decisions have a line (denominator: the 5 in plan section 6; basis: GO.md line 1 says wait, so a record write needs a recorded yes, plan edge 19)."
+    - "Every D-line cites the plan section it answers and none restates a withdrawn line (L2442) as open, so 0 of 5 cite a voided line (denominator: the 5 D-lines; basis: L2446 withdrew L2442, L3059 voided L3031/L3035)."
+    - "A decision the owner has not answered stays unrecorded and no default is written for it, so unanswered decisions produce 0 lines (basis: owner rule 'if you say nothing, nothing moves', plan 2.4)."
+  steps:
+    - "Owner answers decisions in chat, each quoted"
+    - "One D-line per answered decision appended"
+    - "Ledger replays with 0 refusals after the lines"
+  owner_needs: "none to start (this task IS the signing); needs the owner's chat answers; nothing downstream starts before it"
+  model_tier: "H1: mechanical write of owner-quoted text, check by Haiku + local MM3 'quote matches chat'; no judgment so no Sonnet"
+  pre_registered_test:
+    data: "the 5 decisions in plan section 6 and the owner's chat answers (5 items)"
+    metric: "share of answered decisions with a D-line whose text contains the owner's words verbatim (string check)"
+    baseline: "none: no D-line for any of the 5 exists today (highest D57, L3037); baseline 0 of 5"
+    bar: "5 of 5 answered decisions recorded; derivation: a decision with no line is unrecorded, so the bar is all (provisional only in that unanswered ones are excluded)"
+    noise_floor: "0 (a string match, no sampling)"
+  cpu_minutes: 2
+  usd: 0
+  abandon_rule: "Stop if the owner's chat words cannot be quoted exactly; record the question as an open ask instead of paraphrasing."
+  reversal: "Append a superseding D-line naming the first (supersedes in text; append-only, nothing deleted)."
+  writes: "ledger lines only (research ledger .ledger/ledger.jsonl: 1-5 decision lines)"
+  hold_status: "needs decision 4 (a ledger write while GO.md line 1 says wait); decision 4's own line is the first one written"
+  evidence: "GO.md:1; L3037 (D57); fable-integration-validation-plan.md:151 (edge 19), :178-184 (decisions); val-opus-review.md section 3 item 7"
+  shape_A: {note: "D-lines get D58..D62 in .ledger; ids continue"}
+  shape_B: {note: "same lines first written in v1 (.ledger) so the carry can read them, then re-recorded in .ledger-v2 with the old ids and 'v1:L####' evidence; new v2 ids start above D62"}
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+- id: I0
+  title: "Record bridge notes: one-stack reading, voids, P0a"
+  stage: learn
+  component: ledger-kit
+  acceptance:
+    - "A note on T148 (research) and a note on C-0013 (main ledger) record that L2442 was withdrawn by L2446, so 2 of 2 notes exist and each cites L2446 (denominator: the 2 target items; basis: plan 3 row I0)."
+    - "The P0a numbers in the notes equal the cited lines: router 66.7% (L2568), Clef-vs-Clef 81.1% (L2566), no-only 100% at 39.1% answered (L2457), so 4 of 4 quoted numbers match their line (denominator: 4 quoted figures; basis: string check against sed -n of each line)."
+    - "The void notes name L2442/L2446 and L3031/L3035/L3036/L3059 so a reader cannot cite a voided line as live: 2 of 2 void pairs named (denominator: the 2 known pairs, plan edge 6)."
+  steps:
+    - "Draft notes quoting the lines"
+    - "Number check against the cited lines"
+    - "Notes appended on T148 and C-0013"
+  owner_needs: "decision 4 (a ledger write under HOLD); decision 5 for the main-ledger note (the two-ledger rule: SERVICES.md:6-18 keeps them apart; a cross-reference note, not a merge)"
+  model_tier: "H1 write, H2 check with local MM3 (class verb on the note text); Sonnet not needed: no design judgment"
+  pre_registered_test:
+    data: "L2442, L2446, L2457, L2566, L2568, L3031, L3035, L3036, L3059 (9 lines)"
+    metric: "quoted figures matching their source line (count of 4)"
+    baseline: "L3058 (a NEEDS YOU that re-asked the withdrawn question: the failure this prevents)"
+    bar: "4 of 4 figures match; derivation: a record round with a typo recreates the L3058 error"
+    noise_floor: "0 (string check)"
+  cpu_minutes: 3
+  usd: 0
+  abandon_rule: "If a quoted line cannot be located, drop that figure and record 'not verified' instead."
+  reversal: "A superseding note citing the first; append-only."
+  writes: "ledger lines only (T148 note in .ledger; C-0013 note in /workspace/ledger via tools/ledger.mjs)"
+  hold_status: "needs decision 4 (and decision 5 for the C-0013 note)"
+  evidence: "fable-migration-plan.md M0; L2446; L3059; fable-integration-validation-plan.md:75, :133 (edge 6)"
+  shape_A: {note: "notes appended in .ledger on T148; they stay first-class"}
+  shape_B: {note: "notes appended in v1 BEFORE the freeze (I3c) and carried (they are 'withdraws:' lines in v2)"}
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+- id: I1a
+  title: "Draft contract v2.0 folder and components list"
+  stage: define
+  component: contract
+  acceptance:
+    - "The draft folder keeps all 7 lifecycle stages, 8 domains D01-D08 and 12 capabilities of v1.0 verbatim, so 27 of 27 v1.0 ids are present (denominator: the ids in v1.0 journey.yaml plus 12 capability files; basis: a v2.0 missing D08 refuses at line 1188, plan 2.3)."
+    - "Every one of the 3,066 old lines replays under the draft on a copy with 0 refusals AND the content lint (python3 -I plan/lint/lint.py plan/contract-v2.0-draft) finds every quality gate with a truth_source and every component in components.yaml with a card file in plan/crosswalk/cards/ or a card stub with status none, so 0 gates and 0 components fail the lint (denominator: all gates in quality.yaml and all components in components.yaml, 15 today; basis: V1 cannot fail on a superset, val-opus-review section 4, hence the lint)."
+    - "The north-star text is marked DRAFT until the owner signs decision 2, and 0 rules of the folder claim a threshold without a basis (denominator: the rules in rules/ledger.yaml; basis: AGENTS.md rule 2, the owner writes the words)."
+  steps:
+    - "v1.0 ids copied verbatim into the draft"
+    - "components.yaml and truth_source fields written"
+    - "Draft replays the old ledger on a copy"
+    - "Content lint (plan/lint/lint.py) run and printed; plan/check_ids.py run and printed"
+  owner_needs: "none to draft (a file under plan/); decision 2 before it can be released (I11a)"
+  model_tier: "S3: drafting a contract needs judgment; checks H1 + local MM3 loop (design) and the lint script; Opus only in I11a final review"
+  pre_registered_test:
+    data: "copy of .ledger (3,066 lines) + the draft folder; the v1.0 id list (27 ids)"
+    metric: "refusals on replay (count) and lint failures (count)"
+    baseline: "V2 negative control: a v2.0 missing D08 refused at line 1188 (scratchpad ledger-copy-broken); and the structural stand-in (v1.0 copied as v2.0) passes the replay, so replay alone proves nothing"
+    bar: "0 refusals and 0 lint failures; derivation: replay is an exact property (an id either exists or not); the lint can fail because a stub fails it"
+    noise_floor: "0 (exact)"
+  cpu_minutes: 5
+  usd: 0
+  abandon_rule: "If the draft needs an edit after release, do not edit it: write v2.1 (a released version is never edited, cp.mjs:59)."
+  reversal: "Delete the draft folder (it is not released; literal path under plan/); nothing else reads it."
+  writes: "NEW files under plan/contract-v2.0-draft/ only; shape A later copies it to .ledger/contract/v2.0/, shape B to .ledger-v2/contract/v2.0/"
+  hold_status: "free_to_run (a draft file; loop_permissions.json lists reading and local files); the prediction line needs decision 4"
+  evidence: "fable-integration-validation-plan.md:37-44 (2.3), :164-165 (V1, V2); val-opus-review.md section 4; cp.mjs:56-64; contract/v1.0/rules/ledger.yaml"
+  shape_A: {note: "draft stays compatible with in-place release; v1:L#### refs NOT required (rules.changes.R4)"}
+  shape_B: {note: "draft requires v1:L#### refs and supersedes/withdraws fields (rules.changes.R3, R4)"}
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+- id: I1b
+  title: "Crosswalk file: one row per engine key plus country"
+  stage: define
+  component: field-crosswalk
+  acceptance:
+    - "The crosswalk has one row for each of the 328 rules_v2 engine keys plus country (329 rows), each with tool, head and truth filled or the word none, so 329 of 329 rows are complete (denominator: keys counted from the rules_v2 csvs at check time, 157+2 attribute rows x2 + 10; basis: classify.py:12-23, unset rules give 148 not 328)."
+    - "The share of rows whose tool, head and truth are all none is printed, and the check fails when it is above 50% (denominator: 329 rows; the 50% floor is provisional: owner picks, because an all-none crosswalk is complete but empty, val-opus-review section 4)."
+    - "The check asserts rules=rules_v2 and fails a crosswalk built from the 148-key list: 1 of 1 negative controls (a 148-key file) is rejected."
+  steps:
+    - "Crosswalk generated from the csvs by script"
+    - "K01 check prints complete and none shares"
+    - "Negative control with 148 keys rejected"
+  owner_needs: "none to run (a data file; no engine change). Row content that names an absent-key policy is decision 3's engine change and stays 'none (owner)'"
+  model_tier: "S2 for the generator; check H1 + local MM3 class on the generator; no Opus"
+  pre_registered_test:
+    data: "probes/persona/rules_v2/{dial_attributes.csv (157), dial_attributes_extra.csv (2), dials.csv (39), resources.csv (26)}, iptc_condition_v0.json (39 rows), t105_engine_heads.json heads"
+    metric: "complete rows / 329; share of all-none rows"
+    baseline: "no crosswalk exists today (routing numbers live in 3 files with no agreement check: rust_decider/fields.json, runs/pulse/field_table.json, decider.py); baseline 0 of 329 rows"
+    bar: "329 of 329 complete AND all-none share <= 50% (provisional, owner picks); derivation: completeness is exact; the 50% floor is a guess to make a mostly-empty file fail"
+    noise_floor: "0 for completeness (a count); the all-none share has no sampling noise"
+  cpu_minutes: 3
+  usd: 0
+  abandon_rule: "If a key's truth set cannot be named, write none and count it; do not invent a source."
+  reversal: "Delete the new file (literal path under projects/world-state/specs/); nothing reads it yet."
+  writes: "NEW files: projects/world-state/specs/field_crosswalk_v0.json (and .csv) and its check script; no ledger line except the prediction/score notes"
+  hold_status: "free_to_run (data file, CPU read of frozen files); score notes need decision 4"
+  evidence: "fable-migration-plan.md M1; val-H5-consumer-edges-crosswalk.md; classify.py:12-23, :40-58; plan/crosswalk/K01_check.py; fable-integration-validation-plan.md:168 (V5)"
+  shape_A: {note: "score note lands in .ledger"}
+  shape_B: {note: "crosswalk and check are shape independent; the score note lands in .ledger-v2 after cut-over, or in v1 before"}
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+- id: I1c
+  title: "Build the component cards: one card or stub per component"
+  stage: define
+  component: contract
+  acceptance:
+    - "Every component in components.yaml has a card file in plan/crosswalk/cards/ (a card with sourced values or a stub with status none), so 15 of 15 components have one (denominator: the component ids in components.yaml at check time, 13 run-time + contract + ledger-kit; basis: framing.md done #3 and the join named in review G section 2.2)."
+    - "Every card names its component with a components.yaml id and lists what it serves as crosswalk tool/head values, page:<consumer> or unknown, so 0 cards fail plan/check_ids.py (denominator: the card files; basis: three id spaces, review G P1-4)."
+    - "Every card that is not a stub names a measure with n, a truth source and a score file or ledger line, and its known negatives, so 0 of the filled cards lack one of the three (denominator: the cards with status filled; today 3: head-t105-dial, tool-direction-v1, lexicon-resource-keymap)."
+  steps:
+    - "A stub card exists for each component without one"
+    - "Each stub filled from its cited evidence, or left a stub"
+    - "check_ids.py and the lint pass on the card folder"
+  owner_needs: "none to draft (files under plan/); a card's status or step is a (mine) reading until the owner or a ceremony confirms it"
+  model_tier: "S2 fills the cards from cited lines; checks H1 (check_ids.py, lint) + local MM3 class on two sampled cards; no Opus"
+  pre_registered_test:
+    data: "components.yaml (15 ids), plan/crosswalk/cards/*.yaml (16 files today), components-map.yaml, field_crosswalk_v0.csv"
+    metric: "components with a card / 15; cards failing check_ids.py (count); filled cards missing n, truth source or negatives (count)"
+    baseline: "before this task 3 of 13 run-time components had a card (review G section 2.2); today 16 files for 15 components (13 are stubs, 3 filled)"
+    bar: "15 of 15 and 0 failing and 0 missing; derivation: each is an exact property; a stub is allowed because an unmeasured component has no number to invent"
+    noise_floor: "0 (counts)"
+  cpu_minutes: 5
+  usd: 0
+  abandon_rule: "If a card value cannot be sourced to a file:line or L####, write unknown, never a guess; a stub stays a stub."
+  reversal: "Delete the new card files (literal paths under plan/crosswalk/cards/); nothing reads them yet except the lint and check_ids.py."
+  writes: "NEW files under plan/crosswalk/cards/ only (the shipped location is decision-dependent: projects/world-state/specs/component_cards.json is the framing.md name for the merged file)"
+  hold_status: "free_to_run (draft files); score notes need decision 4"
+  evidence: "framing.md:42, :60; review G section 2.1-2.3; plan/crosswalk/components-map.yaml; plan/check_ids.py; plan/lint/lint.py"
+  shape_A: {note: "cards ship with the contract folder or beside it; independent of the ledger"}
+  shape_B: {note: "same"}
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+- id: I2
+  title: "Carry-over or drop-and-refile dry run on a copy"
+  stage: prove
+  component: ledger-kit
+  acceptance:
+    - "shape A: the seven stepless open tasks (T148 in progress, T171, T173, T175, T176, T177, T178 blocked; list printed as stepless_open_tasks by gen_carry_list.py) each get one drop line and one refiled task with acceptance and steps, so 7 of 7 are dropped and refiled, and `carry_apply.py --shape A --with-enforce --refile all --verify` prints verify A PASSED (denominator: the 7 tasks; basis: H1 Part 1 lists six, warnings L2823-L2844; T148 is the seventh, carry-over-spec.md section 5)."
+    - "shape B: a carry list generated by script from v1 (every decision, every note containing SCORE/FAIL/PASS/WITHDRAWN/supersed/PROVISIONAL/NOT decided/MISS/MISSED, every verdict line (a failed verdict is a negative), every open block, every engine card, measures line and rule-mode line) is present in the copy 100% (denominator: the generated list count printed by the script), and every carried line has a v1:L#### ref."
+    - "Status words survive verbatim: 0 of the carried FAIL, MISS, MISSED, WITHDRAWN, PROVISIONAL, NOT decided lines lose their word, and no FAIL reads as pass (denominator: the carried lines containing those words; basis: edge 15)."
+    - "Replay of the copy ends with 0 refusals and 0 new warnings against the 69 baseline, and in shape B the first new id is above v1's highest (D58, T182)."
+  steps:
+    - "Carry list or drop list generated by script (regenerated after I-pre: a list that does not hash to its source ledger is refused)"
+    - "Applied to a scratchpad copy only"
+    - "String check of status words passes"
+    - "Replay on the copy shows 0 refusals"
+  owner_needs: "decision 1 (shape) to know which half runs; decision 4 for the prediction/score notes"
+  model_tier: "S3 builds the script (correctness-sensitive), checks H1 + local MM3 class on the carry script; the list is generated, not hand-written (review P1 item 5)"
+  pre_registered_test:
+    data: "copy of .ledger (3,066 lines); generated list (counts printed; plan/carry-over/carry_list.json exists at writing)"
+    metric: "carried or refiled items present / list count; status-word survivals / carried status lines"
+    baseline: "the three copy tests of the plan run (ledger-copy, ledger-copy-broken, ledger-fresh); the pilot D57 carry lost its NOT decided clause (val-opus-review section 3 item 3), baseline = that pilot, 0 of the status words checked"
+    bar: "100% present and 100% status words kept; derivation: a carry that drops one negative reads it as neutral history, the failure review edge 15 names, so the bar is all"
+    noise_floor: "0 (exact string and count checks)"
+  cpu_minutes: 5
+  usd: 0
+  abandon_rule: "If any carried FAIL reads as pass, stop, fix the script, redo on a fresh copy (max 2 redos), then record the miss as a block on I2 naming both shapes; the shape stays the owner's decision 1."
+  reversal: "Delete the scratch copy (it is a copy; the real ledger is never touched)."
+  writes: "scratchpad copy only; ledger lines only for the prediction and score notes"
+  hold_status: "free_to_run for the copy run; the notes need decision 4; the real apply is I11a"
+  evidence: "val-H1-ledger-items-governance.md Part 1; val-opus-review.md section 4 (V4); L2823-L2844; engine.mjs:221-223 (settled), :67-72 (imported); plan/carry-over/gen_carry_list.py"
+  shape_A: {acceptance_used: "criteria 1, 3 (void markers), 4", note: "the 15 field markers (withdraws:/supersedes: + by:) written by carry_apply --shape A via append_marker.mjs, the ONE void-marker mechanism; drop-and-refile of the 7 stepless tasks incl. T148; ids continue; the enforce decisions are computed at run time as the highest decision id in the target + 1 and + 2, so D63 (no-acceptance) and D64 (no-steps) after I-pre writes D58-D62"}
+  shape_B: {acceptance_used: "criteria 2, 3, 4", note: "carry_apply.py from plan/carry-over/; carries first, then new ids above v1's highest; imported:true is NOT used (it bypasses rules, engine.mjs:69)"}
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+- id: I3a
+  title: "Kit changes: component field, who rule, loud viewer"
+  stage: ship
+  component: ledger-kit
+  acceptance:
+    - "A task line accepts a component field and the check warns unknown-component for a value outside components.yaml: 1 of 1 unknown values warns, and every id listed in components.yaml passes, 15 of 15 today (13 run-time + contract + ledger-kit; the script prints the count; denominator: the ids in components.yaml at check time; basis: AGENTS.md 'Add a field to a line' and 'Add a rule in warn mode')."
+    - "The who rule accepts [HSOF][1-5?] or owner and every one of the 3,066 existing lines passes it, so 0 of 3,066 existing who values are refused (denominator: all lines; basis: 1,116 lines carry S?, ~/.claude/CLAUDE.md allows level unknown)."
+    - "The viewer /data answers with an error text when any of its four side files (../runs-live, ../runs-history.jsonl, ../projects/world-state/phases.json, ../training/training.json) is missing, so 4 of 4 missing-file cases fail loudly instead of returning empty tabs (denominator: the 4 side paths; basis: cp.mjs:251, :258, :266 read a missing path as empty)."
+    - "npm test passes in .ledger/ (existing tests plus one per new rule)."
+  steps:
+    - "component field and unknown-component soft rule added"
+    - "who rule and tests added"
+    - "Missing-side-file errors made loud"
+    - "npm test passes on the kit"
+  owner_needs: "decision 1 not needed for the kit (both shapes need it); a kit change is a code write: needs the owner's yes under HOLD (decision 4) and the contract v2.0 text that names the rule"
+  model_tier: "S3 builds; H1 + local MM3 class on the diff; Opus not needed"
+  pre_registered_test:
+    data: "kit tests plus a copy of .ledger (3,066 lines) and a scratch project with a missing side file"
+    metric: "npm test failures; refusals of old lines under the new who rule; loud errors / 4 missing cases"
+    baseline: "today: npm test passes (count to be read from the run before the change); old lines 0 refused (no who rule yet); missing side files return empty with no error (cp.mjs:251, :258, :266)"
+    bar: "0 test failures, 0 of 3,066 refused, 4 of 4 loud; derivation: the first two are exact properties, the third is the stated fix for edge 17"
+    noise_floor: "0 (exact)"
+  cpu_minutes: 10
+  usd: 0
+  abandon_rule: "If the who rule refuses any existing line, relax the rule (it allowed S? for that reason); never rewrite old lines."
+  reversal: "git revert of the kit commit (commit only when the owner asks, CLAUDE.md), or restore the files from the P5 backup."
+  writes: "cp.mjs, engine.mjs, test/engine.test.mjs in .ledger/ (kit code); the contract's rules/ledger.yaml names the rules"
+  hold_status: "needs HOLD lift by name: 'ledger kit change (I3a)' (a code change in the pipeline's record tool); the tests run is free_to_run"
+  evidence: "fable-integration-validation-plan.md:44, :149 (edge 17), :152 (edge 20); AGENTS.md 'Extending the kit'; cp.mjs:251, :258, :266; val-opus-review.md section 6 item 7"
+  shape_A: {note: "kit change applies to .ledger in place; contract v2.0 rules name it"}
+  shape_B: {note: "kit stays in .ledger/ and is shared by .ledger-v2 through --project (one kit, no copy)"}
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+- id: I3b
+  title: "LEDGER_PROJECT read in the 33 path-reading files"
+  stage: ship
+  component: ledger-kit
+  acceptance:
+    - "Each of the 33 files that hard-code the ledger path reads LEDGER_PROJECT with the current path as default, so 33 of 33 files run unchanged with the variable unset (denominator: the 33 by the script classification in cut-over-runbook.md 8.3; basis: 0 of 40 read the variable today)."
+    - "With LEDGER_PROJECT pointed at a scratch copy, the read-only scripts (health.py, session_start.py, contract_check.py, pipeline_check.py, ledger_pairs.py, needs_you_audit.py) print results computed from the copy: 6 of 6 print the copy's line count and 0 files under the real .ledger change (denominator: the 6 read-only scripts; basis: V9 of the plan)."
+    - "The file list is regenerated by grep at the time of the change and equals the changed files, so 0 files naming the path are left unchanged (denominator: grep hits at the time; basis: the plan said 34, the grep found 40, review found ~36)."
+  steps:
+    - "File list regenerated by grep and classified"
+    - "Env read added in each file with the old default"
+    - "Read-only scripts run against a copy"
+    - "Real .ledger sha list unchanged"
+  owner_needs: "decision 1 = B (this task is only needed under shape B); decision 4 for the code write; HOLD lift by name 'path changes in kit/live and projects/world-state scripts'"
+  model_tier: "S2 builds (mechanical but 33 files), checks H1 (grep, unset-variable run) + local MM3 class on two sampled diffs"
+  pre_registered_test:
+    data: "the 33 files; a scratch copy of .ledger (3,066 lines); real .ledger sha list (262 files)"
+    metric: "files that run with the variable unset / 33; read-only scripts that use the copy / 6; changed files under real .ledger / 0"
+    baseline: "today 0 of 40 read LEDGER_PROJECT; only cp.mjs accepts --project (cp.mjs:298-299); health.py in a copied layout already follows the copy (dry run section 4)"
+    bar: "33 of 33, 6 of 6, 0 changed; derivation: each is an exact property; any miss writes to the wrong ledger"
+    noise_floor: "0 (exact)"
+  cpu_minutes: 15
+  usd: 0
+  abandon_rule: "If a file's default cannot be kept (it mixes the path with other roots), leave it, list it, and the cut-over keeps the old default for it; record the file as a known gap."
+  reversal: "git revert of the path commit; or unset the variable (the default is the old path)."
+  writes: "the 33 scripts (code); no ledger line except notes"
+  hold_status: "needs HOLD lift by name (touches kit/live and projects/world-state scripts); also decision 1 = B"
+  evidence: "scratchpad/ledger-path-files.txt (40 files); cut-over-runbook.md 8.3; fable-integration-validation-plan.md:78 (I3), :172 (V9); cp.mjs:298-299"
+  shape_A: {note: "NOT NEEDED (0 path changes; plan 2.4 table 'Tooling')"}
+  shape_B: {note: "required before the cut-over; env set where each long-lived process starts"}
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+- id: I3c
+  title: "Code-level freeze guard for the v1 ledger"
+  stage: ship
+  component: ledger-kit
+  acceptance:
+    - "When <project>/frozen.yaml exists, append() refuses every writing verb, so 13 of 13 line verbs (add, start, step, note, done, engine, measure, block, drop, verdict, exception, focus, decision) are refused on a frozen scratch project (denominator: LINE_VERBS at cp.mjs:229, counted at check time; basis: a note is not a freeze, edge 14)."
+    - "Read verbs (check, view, brief, ready, readme, verify, versions, serve) on the frozen project still work: 8 of 8 read verbs succeed (denominator: the read verbs in cp.mjs main)."
+    - "A project without frozen.yaml behaves exactly as before: the 3,066-line copy replays with the same counts (166 tasks, 69 warnings)."
+  steps:
+    - "append() refusal added behind frozen.yaml"
+    - "Tests for write and read verbs added"
+    - "Unfrozen replay identical on a copy"
+  owner_needs: "decision 1 = B; decision 4 for the code write; HOLD lift by name 'ledger kit change (I3c)'"
+  model_tier: "S3 (a guard against abuse); checks H1 tests + local MM3 class on the append() diff"
+  pre_registered_test:
+    data: "scratch copy of .ledger with and without frozen.yaml; cp.mjs LINE_VERBS"
+    metric: "refused verbs / 13; working read verbs / 8; replay counts equal"
+    baseline: "today a frozen note stops nothing: no verb refuses (engine.mjs has no freeze rule; val-opus-review section 3 item 1)"
+    bar: "13 of 13 and 8 of 8 and identical counts; derivation: exact property of a guard"
+    noise_floor: "0"
+  cpu_minutes: 5
+  usd: 0
+  abandon_rule: "If append() cannot be guarded without a rule change in engine.mjs DAY_ONE, use chattr +i with lsattr verified and record that the guard is a file attribute (root ignores chmod)."
+  reversal: "git revert of the kit commit; or remove frozen.yaml (move it, not delete)."
+  writes: "engine.mjs/cp.mjs (kit code), a test; later .ledger/frozen.yaml at the cut-over"
+  hold_status: "needs HOLD lift by name; decision 1 = B"
+  evidence: "val-opus-review.md section 3 item 1; fable-integration-validation-plan.md:146 (edge 14); cp.mjs:229; engine.mjs"
+  shape_A: {note: "NOT NEEDED (v1 is not frozen under A)"}
+  shape_B: {note: "required; frozen.yaml created at cut-over step B6 of the runbook"}
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+- id: I3d
+  title: "Whole cut-over dry run, quiesce list, rollback proof"
+  stage: prove
+  component: ledger-kit
+  acceptance:
+    - "The dry-run script on the FINAL v2.0 draft ends with 0 failed checks and the sha256 list of all 262 files under the real .ledger identical before and after (denominator: the files found at run time; basis: V9 and V10 of the plan)."
+    - "Every writer in the runbook's quiesce table is found by pgrep or ps when running and none is stopped by this task, so 0 processes are stopped and the bench PID 2912166 is unchanged (denominator: the writers listed; basis: brief hard rules)."
+    - "The rollback rehearsal replays a fresh copy as v1.0 with 3,066 lines, and the count of v2 lines written is printed for the one-note record (shape B) or the void note (shape A): 2 of 2 shapes rehearsed."
+  steps:
+    - "Script run on the final draft"
+    - "Output and sha lists saved verbatim"
+    - "Shape A and B halves both pass"
+  owner_needs: "none (copies only); the captain re-runs it on the final draft"
+  model_tier: "H1 runs it; S2 reads the output; local MM3 loop on the runbook (done in E's report); Opus not needed"
+  pre_registered_test:
+    data: "copy of the real .ledger (262 files) and the final draft folder; 40 path files"
+    metric: "failed checks (count) and changed real files (count)"
+    baseline: "run on the structural stand-in (v1.0 copy as v2.0): 17 passed, 0 failed; on the in-progress real draft: 17 passed, 0 failed (E-dryrun outputs)"
+    bar: "0 failed and 0 changed; derivation: the script's checks are exact; a pass on a stand-in cannot fail on content, so the content lint (I1a) must also pass"
+    noise_floor: "0"
+  cpu_minutes: 2
+  usd: 0
+  abandon_rule: "If one check fails, fix the draft or the script and rerun once; a second failure stops the cut-over and records the miss."
+  reversal: "none needed (copies only; the script never deletes)."
+  writes: "scratch folder outside /workspace only"
+  hold_status: "free_to_run (CPU reads and copies); the score note needs decision 4"
+  evidence: "plan/cutover/dry_run_cutover.sh (262 files counted in its step 0: E-dryrun-standin-output.txt); E-dryrun-standin-output.txt; fable-integration-validation-plan.md:172-173 (V9, V10)"
+  shape_A: {note: "section 2 of the script"}
+  shape_B: {note: "section 3 of the script (path-file part limited to the 20 relative-to-__file__ scripts until I3b)"}
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+- id: I4
+  title: "Tool arm in the replay harness on 880 stories"
+  stage: prove
+  component: router-decider
+  acceptance:
+    - "Three arms (tools-only, router-only, tools-then-router) are scored on the 880 Step 1 stories: share of the 180 engine outputs inside tolerance (d), median and max ratio, and answered share of the 328 keys, so 3 of 3 arms have all 4 numbers (denominator: 180 outputs, 328 keys; basis: p0a_router_tolerance_d.py harness, L2566)."
+    - "The pass rule is the one the owner picks under decision 3 (per-story or daily rates; share inside, max ratio, or per-key TPR/FPR at .95/.0025), written into the card before the run; no bar is set before decision 3 (basis: L2446 bars a bar on a partial pipeline, and the first draft's +3 points had no derivation)."
+    - "The router-only arm reproduces the recorded 66.7% / 0.73 / 1.50 at 65.1% answered within the noise floor 0.03 (L2455), so the harness is trusted before the new arm is read (denominator: the same 880 stories)."
+  steps:
+    - "Decision 3 rule written into the card"
+    - "Tool arm and router-only reproduction run"
+    - "Three-arm table scored and recorded"
+  owner_needs: "decision 3 (unit and pass rule); decision 4; HOLD lift by name 'tool arm in the replay harness' (new scoring script, not a page)"
+  model_tier: "S3 builds the arm and the card; checks H1 + local MM3 class on the scoring script; no Opus"
+  pre_registered_test:
+    data: "880 Step 1 stories (clef-q4km.jsonl), chain evidence records, 180 engine outputs"
+    metric: "share of 180 outputs inside (d); median/max ratio; answered share of 328"
+    baseline: "router 66.7% inside, 0.73 median, 1.50 max at 65.1% answered (L2457, L2568; replication L2566); no-only 100% inside at 39.1% answered, max 0.814 (L2457); Clef-vs-Clef 81.1%, max 1.71 (L2566); all-CPU 13.3%"
+    bar: "owner picks under decision 3; derivation after the pick: the bar = the chosen metric's baseline plus the noise floor of that metric measured on the router-only reproduction (L2455 pattern; the +3 points of the first draft is withdrawn)"
+    noise_floor: "0.03 on share inside (L2455, provisional until the router-only arm is rerun)"
+  cpu_minutes: 40
+  usd: 0
+  abandon_rule: "If the router-only reproduction is outside noise of 66.7%, stop: the harness differs from P0a; record the miss and do not read the tool arm."
+  reversal: "Revert the scoring script (new file; delete or leave unused); no pipeline file changed."
+  writes: "a new scoring script and result file under projects/world-state/runs/ (git-ignored); ledger score note"
+  hold_status: "needs decision 3 and a HOLD lift by name; the CPU read of frozen files is free_to_run"
+  evidence: "L2457; L2566; L2568; L2455; L2446; fable-migration-plan.md M2 and step (iii); fable-integration-validation-plan.md:79; val-opus-review.md section 4 (I4 bar)"
+  shape_A: {note: "score lands in .ledger"}
+  shape_B: {note: "score lands in .ledger-v2 (or v1 before cut-over and carried)"}
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+- id: I5
+  title: "Per-key TPR/FPR of tools vs Clef; retire list"
+  stage: prove
+  component: heads
+  acceptance:
+    - "For each engine key with support >= 20 positives among the 1,736 Clef-read stories, TPR and FPR of the tool recipe against Clef are reported at the F-0020 reference (TPR .95, FPR .0025); keys with support < 20 are listed 'too few' (denominator: the keys with support >= 20, count printed; basis: F-0020; the 20 minimum is provisional, owner picks)."
+    - "A key is marked 'tool passes' only when FPR <= .0025 and TPR >= the t105 head's TPR at that FPR; the report says 'agreement with Clef', never accuracy (denominator: reported keys; basis: baseline t105 macro F1 0.54, AUROC 0.95; L192 no human raters)."
+    - "Direction on non-finance claims has precision >= 0.80 on 100 fired claims read against the text by the validator's literal and binding checks (denominator: 100 fired claims; basis: fable-executive-alignment step 2, 0.80 is provisional, no ceiling measured)."
+  steps:
+    - "Chain run on 1,736 stories"
+    - "Per-key TPR/FPR table written"
+    - "Retire list with number and truth per row"
+  owner_needs: "decision 3 (which rule the table is read against); decision 4; HOLD lift by name for any new script"
+  model_tier: "S2 builds and runs; H1 re-computes 5 keys by hand; local MM3 class on the scoring script"
+  pre_registered_test:
+    data: "1,736 Clef-read stories (t105 harness); 100 fired non-finance direction claims (runs-v7)"
+    metric: "per-key TPR, FPR with support; direction precision"
+    baseline: "t105 heads: macro F1 0.54, AUROC 0.95, presence AUROC 0.856, direction 0.740 vs always-up 0.671 (t105_engine_heads.json); direction tool 0.859 on finance truth (L2895)"
+    bar: "per-key: FPR <= .0025 and TPR >= head's TPR (derived from F-0020 and the t105 baseline); direction precision >= 0.80 (provisional)"
+    noise_floor: "binomial: Wilson bound printed per key; support < 20 reported 'too few' (no bar)"
+  cpu_minutes: 35
+  usd: 0
+  abandon_rule: "If fewer than 10 keys have support >= 20, report the table as descriptive and stop (no retire list)."
+  reversal: "Record only; nothing changes in the pipeline."
+  writes: "a result file under projects/world-state/runs/ (git-ignored) and score notes"
+  hold_status: "free_to_run if reading frozen files with an existing script; needs HOLD lift by name for a new script"
+  evidence: "fable-migration-plan.md M3, M7; L2895; L2852; L954; fable-integration-validation-plan.md:80; F-0020"
+  shape_A: {note: "score in .ledger"}
+  shape_B: {note: "score in .ledger-v2"}
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+- id: I6
+  title: "Repeat census and score F1 on four windows"
+  stage: prove
+  component: sighting-store
+  acceptance:
+    - "Repeat rates are reported at story, anchor and fact-slot level across windows 101, 102, v7 and fwd4, each as a count over its denominator (stories in the window, anchors in the window, fact slots in the window), 3 of 3 levels with a rate."
+    - "The prediction is written before the run: <1% of fact slots, 10-20% of anchors, 30-60% of same-anchor stories within 3 days (all provisional: guesses from the spot check F3, 14% of anchors); a result outside the range is recorded as a MISS and routed, not as a pass."
+    - "The ranking-hindsight F1 is read from check-ranking-hindsight.py unchanged and quoted with its own bar (denominator: the script's items; basis: L3025)."
+  steps:
+    - "Prediction ranges written before the run"
+    - "Census run on frozen sealed files"
+    - "Rates and F1 recorded with misses routed"
+  owner_needs: "none beyond decision 4 for the record notes; no HOLD lift (frozen files)"
+  model_tier: "H2 runs the census (read-only counting); S2 interprets; no Opus"
+  pre_registered_test:
+    data: "sealed knowledge.json, journal.replay, g4 stores of windows 101, 102, v7, fwd4"
+    metric: "repeat rate per level with its count"
+    baseline: "no census exists; spot check F3: 1 in 7 anchors recur (14%); the 10:1 compression bar was redefined at L2998 and never re-measured"
+    bar: "no pass bar (baseline round): the registered ranges are the prediction (<1%, 10-20%, 30-60%); a range miss is a finding"
+    noise_floor: "window-to-window variation, reported from the 2 sealed windows (n = 2, so provisional)"
+  cpu_minutes: 20
+  usd: 0
+  abandon_rule: "If a window's sealed file is missing, drop that window and say so; do not rebuild it (rebuilding overwrites sealed outputs, edge 3)."
+  reversal: "none needed (record only)."
+  writes: "a result file under runs/ (git-ignored) and score notes"
+  hold_status: "free_to_run (frozen files, CPU, inside loop_permissions free_to_run)"
+  evidence: "fable-migration-plan.md M8; fable-integration-validation-plan.md:81; L3025; L2998; check-ranking-hindsight.py"
+  shape_A: {note: "notes in .ledger"}
+  shape_B: {note: "notes in .ledger-v2"}
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+- id: I7
+  title: "Sighting store writer and back-fill"
+  stage: ship
+  component: sighting-store
+  acceptance:
+    - "Counts rebuilt from the append-only sighting log equal the sealed knowledge.json counters in 100% of counters for windows 101 and 102, with the log back-filled from the TRACE inputs (trace/a/*.json, g4 stores) not from knowledge.json (denominator: the counters in each sealed file; basis: V8, review: otherwise circular)."
+    - "A second replay writes 0 new rows and the sealed shas of windows 101 and 102 are unchanged (denominator: rows in the log, sealed files in the two windows)."
+    - "All 21 simulation/check-*.py gates are at or better than before, and added slow time per window is under 60 s (denominator: 21 gates; the 60 s is provisional (guess) against the 421 s SIGALRM cap at slow_consolidate.py:259-261)."
+    - "Every stored row carries language, date_kind and owner (or 'owner unknown'), and a row missing any is refused: 0 of the rows lack the three fields (denominator: rows written; basis: edge 8)."
+  steps:
+    - "Log schema with language, date_kind, owner fields"
+    - "Back-fill from trace inputs for 2 windows"
+    - "Equality and second-replay checks pass"
+    - "21 checks run before and after"
+  owner_needs: "decision 4 (the sighting-log path under a git-ignored runs/ path and the stored-artefact D-line); HOLD lift by name 'slow_consolidate.py writer'"
+  model_tier: "S3 builds (design-sensitive, a store); checks H1 + local MM3 class on slow_consolidate diff; Opus not needed"
+  pre_registered_test:
+    data: "windows 101 and 102 trace inputs and sealed files; 21 check scripts"
+    metric: "counters equal / counters; new rows on replay; gates at or better / 21"
+    baseline: "no store exists (F8: store code exists unwired); sealed shas before; the 21 checks' current outputs saved before the change"
+    bar: "100% equal, 0 new rows, 21 of 21 at or better, < 60 s; derivation: equality and idempotence are exact; the 60 s is provisional"
+    noise_floor: "0 for the equality checks; timing noise from 3 repeated runs (provisional)"
+  cpu_minutes: 30
+  usd: 0
+  abandon_rule: "If a sealed sha changes, restore from the git-ignored copy, stop, record the miss (slow_consolidate.py:25, :257 overwrite in place)."
+  reversal: "git revert of the writer change and removal of the log (literal path); sealed outputs restored from the copy taken first."
+  writes: "slow_consolidate.py (code), the sighting log under an ignored runs/ path"
+  hold_status: "needs HOLD lift by name and decision 4"
+  evidence: "fable-migration-plan.md M9; fable-integration-validation-plan.md:82, :171 (V8), :135 (edge 8); slow_consolidate.py:16, :25, :257, :259-261; journal.py:47-49"
+  shape_A: {note: "store location independent of the ledger"}
+  shape_B: {note: "same; the score note goes to .ledger-v2"}
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+- id: I8
+  title: "Warm replay with per-window cache"
+  stage: ship
+  component: developments
+  acceptance:
+    - "At story level 0 of the stories already in the store are shown as new (denominator: stories in the second window that were in the store; basis: the store from I7)."
+    - "At anchor level first_seen is correct for 100% of anchors (denominator: anchors in the two windows; basis: exact property of the store)."
+    - "Cached and uncached JSON outputs are identical on both piles: 2 of 2 piles byte-equal (denominator: the 2 piles of the ladder)."
+  steps:
+    - "developments and ladder read known-before from the store"
+    - "Cached and uncached outputs compared"
+    - "Story and anchor checks recorded"
+  owner_needs: "I7 done; HOLD lift by name for developments_v0.py / ladder_v0.py; decision 4"
+  model_tier: "S2 builds; H1 + local MM3 class on the diff"
+  pre_registered_test:
+    data: "windows 101, 102 and the two piles"
+    metric: "known stories shown as new (count); first_seen correct / anchors; byte-equal piles / 2"
+    baseline: "today 'known before' is computed from the current window only; no cross-window store (F8)"
+    bar: "0, 100%, 2 of 2; derivation: exact properties of a cache"
+    noise_floor: "0"
+  cpu_minutes: 15
+  usd: 0
+  abandon_rule: "If cached output differs from uncached on one pile, drop the cache, keep the store read, record the miss."
+  reversal: "git revert of the two files."
+  writes: "developments_v0.py, ladder_v0.py (code)"
+  hold_status: "needs HOLD lift by name"
+  evidence: "fable-migration-plan.md M9; fable-integration-validation-plan.md:83; T179 ask 6"
+  shape_A: {note: "notes in .ledger"}
+  shape_B: {note: "notes in .ledger-v2"}
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+- id: I9
+  title: "chain_config.json replaces the env flags"
+  stage: ship
+  component: source-intake
+  acceptance:
+    - "verify_trace.py --replay on 10 fixed story ids gives equal state, n and out for every stage before and after the refactor: 10 of 10 ids equal (denominator: 10 ids x stages; basis: V6/V7; ms timings ignored)."
+    - "check-flow.py checks A-E pass before and after (5 of 5)."
+    - "The config lists every env flag by grep over live_trace.py and live_trace_v4.py and asserts the count equals the grep: 0 flags missing (denominator: flags found; basis: helpers disagreed 19 vs 24, edge 22)."
+  steps:
+    - "Flags enumerated by grep in both files"
+    - "Config file replaces env reads"
+    - "Replay before and after equal"
+  owner_needs: "HOLD lift by name 'live_trace config refactor'; decision 4"
+  model_tier: "S2 builds; H1 runs the replay twice; local MM3 class on the diff"
+  pre_registered_test:
+    data: "10 fixed story ids; check-flow.py A-E"
+    metric: "equal stage outputs / 10 ids; checks passed / 5"
+    baseline: "the current traces for the 10 ids saved before the change (K02)"
+    bar: "10 of 10, 5 of 5; derivation: a refactor must not change outputs"
+    noise_floor: "0 (ms ignored)"
+  cpu_minutes: 10
+  usd: 0
+  abandon_rule: "If any stage output differs, revert and record which flag combination differs."
+  reversal: "git revert; the env flags still work if the config is absent."
+  writes: "live_trace.py, live_trace_v4.py, new chain_config.json"
+  hold_status: "needs HOLD lift by name"
+  evidence: "fable-integration-validation-plan.md:84, :169-170 (V6, V7), :154 (edge 22), :137 (edge 10); verify_trace.py:3, :48-56; MM3-0010"
+  shape_A: {note: "ledger independent"}
+  shape_B: {note: "ledger independent"}
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+- id: I10a
+  title: "Condition as atomic fields (change type plus noun)"
+  stage: train
+  component: heads
+  acceptance:
+    - "On the 1,736 Clef-read stories, 5-fold, the per-dial heads with tool features appended reach macro F1 at least 0.59 at AUROC at least 0.95, and presence AUROC at least 0.87 (denominator: 11 dial heads x 5 folds; bar = t105 plus 0.05 and the T109 presence bar, both provisional)."
+    - "The result is stated as agreement with Clef, not accuracy, since no outside truth exists for conditions (L192)."
+    - "The 29.3% union-head figure is not compared (different label set): 0 comparisons to it in the card."
+  steps:
+    - "Tool features appended to the v6b embedding"
+    - "t105 harness 5-fold run"
+    - "Per-dial table recorded"
+  owner_needs: "I5 done; decision 3; HOLD lift by name 'condition heads'"
+  model_tier: "S3 trains and scores on CPU; H1 + local MM3 class on the card; no Opus"
+  pre_registered_test:
+    data: "1,736 Clef-read stories, t105 harness, 5-fold"
+    metric: "macro F1, macro AUROC, presence AUROC"
+    baseline: "t105 embedding-only: macro F1 0.54, AUROC 0.95, presence AUROC 0.856 (t105_engine_heads.json)"
+    bar: "macro F1 >= 0.59 at AUROC >= 0.95 and presence AUROC >= 0.87; derivation: baseline + 0.05 (provisional, guess P(bar) 0.5) and the T109 presence bar"
+    noise_floor: "0.03 (L2455 pattern), to be replaced by the fold standard deviation measured on the baseline run"
+  cpu_minutes: 40
+  usd: 0
+  abandon_rule: "If fold SD exceeds the +0.05 margin, record 'inconclusive' and do not claim a gain."
+  reversal: "Revert; the union head stays as is; no pipeline change."
+  writes: "result files under runs/ (git-ignored); score notes"
+  hold_status: "needs HOLD lift by name (a model change)"
+  evidence: "fable-migration-plan.md M4; t105_engine_heads.json; L1858 context"
+  shape_A: {note: "ledger independent"}
+  shape_B: {note: "ledger independent"}
+
+- id: I10b
+  title: "Tool label-checkers on the teacher pool"
+  stage: teach
+  component: heads
+  acceptance:
+    - "Over the 34,036 items both Sonnet and Haiku labelled, the checker flags at most 40% of teacher yes-labels (denominator: the yes-labels; the 40% is provisional: the cap that keeps the checker informative)."
+    - "On flagged items Sonnet-Haiku agreement is at least 15 points lower than on unflagged ones (denominator: flagged and unflagged items; baseline overall presence agreement 68%; the 15 points is provisional, a guess)."
+    - "Flagged labels get soft weight 0.5 in the next retrain and 0 labels are dropped."
+  steps:
+    - "Checker rule written from the chain evidence"
+    - "Run over 34,036 items in chunks"
+    - "Flag share and agreement gap recorded"
+  owner_needs: "decision 4; HOLD lift by name for the new script"
+  model_tier: "S2 builds; H1 recounts a 200-item sample; local MM3 class"
+  pre_registered_test:
+    data: "34,036 items labelled by both teachers (coverage.json)"
+    metric: "flagged share of yes-labels; agreement gap (points)"
+    baseline: "overall presence agreement 68% (card)"
+    bar: "flag share <= 40% and gap >= 15 points (both provisional); prediction 20-35% flagged, gap 10-25 points (guess), P(bar) 0.5"
+    noise_floor: "binomial interval on each agreement (printed); no human labels"
+  cpu_minutes: 30
+  usd: 0
+  abandon_rule: "Run in chunks under 60 minutes; stop if the checker flags over 60%."
+  reversal: "Delete the checker output; no label store row is changed."
+  writes: "a new script and its output file under runs/"
+  hold_status: "needs HOLD lift by name"
+  evidence: "fable-migration-plan.md M5; coverage.json; playbook 14 rule 1"
+  shape_A: {note: "ledger independent"}
+  shape_B: {note: "ledger independent"}
+
+- id: I10c
+  title: "World-state earn-a-row rule and weight grid"
+  stage: prove
+  component: resource-state
+  acceptance:
+    - "The T178 weight grid (TALK x BIG x DW) through resource_truth.py on the saved snapshot moves hits by at most 1 unit, so 'weights not load-bearing' is recorded (denominator: the grid cells; basis: 131-T178 text)."
+    - "A resource earns a measured row only when it has a named open-licence outside series, its words as data with provenance, a half-life backtested on a held-out half of days, and at least 5 checkable units: each resource is checked on 4 of 4 conditions; others stay PROVISIONAL with L2885 (outside check at chance, 20.5% vs 20.6%) as the baseline row."
+    - "The 26 seed resources stay PROVISIONAL (guess) until they meet the rule: 0 of 26 are called measured without the 4 conditions."
+  steps:
+    - "Weight grid run on the snapshot"
+    - "Earn-a-row rule written as data"
+    - "Per-resource status table recorded"
+  owner_needs: "decision 4; HOLD lift by name for any change to resource_truth.py (KEYMAP to a lexicon file); T178 is a re-asked item, so the owner's answer on step constants as PROVISIONAL defaults"
+  model_tier: "S2 builds; H1 + local MM3 class"
+  pre_registered_test:
+    data: "saved resource snapshot; dials.csv grounding_series (26 rows)"
+    metric: "hits movement across the grid (units); resources meeting 4 of 4 conditions / 26"
+    baseline: "L2885: outside check at chance, 20.5% vs 20.6%"
+    bar: "grid movement <= 1 unit (from the T178 text); a resource passes at 4 of 4 conditions (the rule itself, owner may change it)"
+    noise_floor: "L2885's 0.1 point gap treated as noise (provisional)"
+  cpu_minutes: 20
+  usd: 0
+  abandon_rule: "If no resource meets the 4 conditions, record that and stop; do not relax the rule."
+  reversal: "Revert; PROVISIONAL status is the default."
+  writes: "specs data file, result file; no code except an optional lexicon move"
+  hold_status: "free_to_run for the grid (CPU, frozen snapshot); needs HOLD lift by name for the KEYMAP move"
+  evidence: "fable-migration-plan.md M10; L2885; resource_truth.py:14-28"
+  shape_A: {note: "ledger independent"}
+  shape_B: {note: "ledger independent"}
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+- id: I11a
+  title: "Release contract v2.0 and cut over"
+  stage: ship
+  component: contract
+  acceptance:
+    - "After release, node cp.mjs check replays every line with 0 refusals and view reports v2.0: shape A 3,066 plus the lines appended, shape B carried plus new (denominator: lines in the project at check time; basis: V1, and V4 for B)."
+    - "No file under the real .ledger changed outside the intended appends: the sha256 list of the 262 files differs only in ledger.jsonl and contract/v2.0 (shape A) or only in frozen.yaml and one note (shape B) (denominator: 262 files; basis: V10)."
+    - "The bench PID 2912166 is unchanged, and the poller, backlog and heartbeats were stopped only by verified PID with the owner's yes (denominator: processes stopped, each logged)."
+    - "Rollback was rehearsed on the final draft in I3d with 0 failed checks before this task starts."
+  steps:
+    - "Pre-conditions P1-P11 pass"
+    - "Quiesce, contract copy, owner releases v2.0"
+    - "Shape steps applied and replay passes"
+  owner_needs: "decisions 1, 2, 3 (the pass rule appears in quality.yaml K04), 4, 5 signed as D-lines; HOLD lift by name 'ledger cut-over'; the release is the owner's word"
+  model_tier: "S3 runs the steps from the runbook; the final review by O3 (reserved: adversarial reading of the cut-over record); H1 verifies the sha lists"
+  pre_registered_test:
+    data: "the real ledger (3,066 lines at writing) and the sha list of 262 files taken first"
+    metric: "refusals on replay (count); changed unexpected files (count)"
+    baseline: "P8 baseline line: ledger replays: 3066 lines, 166 tasks, 69 warnings; P6 sha list"
+    bar: "0 refusals and 0 unexpected changes; derivation: a released version is never edited, so a refusal after release forces v2.1"
+    noise_floor: "0"
+  cpu_minutes: 15
+  usd: 0
+  abandon_rule: "Any failed pre-condition or a refusal after release: stop, run section 6 of the runbook, record one note."
+  reversal: "Shape A: contract/v2.0 moved aside, ledger restored from the backup if later lines refuse, one rollback note (the release itself cannot be edited). Shape B: env back to .ledger, viewer back, v2 line count recorded in v1 as one note."
+  writes: "shape A: .ledger/contract/v2.0/, decision/drop/add/note lines in ledger.jsonl. Shape B: .ledger-v2/ (new), .ledger/frozen.yaml, service.yaml viewer entry, env in launch lines"
+  hold_status: "needs HOLD lift by name and all of decisions 1-5; also OWNER-YES for each process stop and for ./service.sh start ledger-viewer"
+  evidence: "cut-over-runbook.md sections 1-6; fable-integration-validation-plan.md:86, :172-173; engine.mjs:221-223; cp.mjs:56-64"
+  shape_A: {steps_used: "runbook sections 3, 4", note: "carry_apply --shape A --with-enforce --refile all (regenerate the carry list after I-pre first): 15 field void markers, D63/D64 enforce no-acceptance and no-steps (computed from the target's highest id), drop and refile T148, T171, T173, T175, T176, T177, T178"}
+  shape_B: {steps_used: "runbook sections 3, 5", note: "create .ledger-v2, carry by script, LEDGER_PROJECT, freeze guard on v1, viewer restart with --project"}
+
+- id: I11b
+  title: "Verify the cut-over and resume the writers"
+  stage: learn
+  component: ledger-kit
+  acceptance:
+    - "All 10 verification rows of the runbook section 7 pass or are recorded as misses (denominator: 10 rows; basis: the plan's V9 and V10)."
+    - "session_start.py prints the re-asked items under their new task ids: 4 of 4 re-asked items (T176, T177, T178, T179 ask 5b) appear (denominator: the re-ask list in plan section 6)."
+    - "The Live tab shows the same jobs as ls runs-live and historyTotal equals the lines of runs-history.jsonl (denominator: jobs listed; basis: edge 17, blank tabs)."
+  steps:
+    - "Ten verification rows run"
+    - "Writers resumed with the owner's yes"
+    - "Closing note cites every result"
+  owner_needs: "I11a done; OWNER-YES to resume the poller"
+  model_tier: "H1 runs the checks, S2 reads them; local MM3 loop on the closing note"
+  pre_registered_test:
+    data: "the live viewer /data, runs-live, runs-history.jsonl"
+    metric: "verification rows passed / 10"
+    baseline: "the pre-cut-over /data counts saved in P8"
+    bar: "10 of 10 or each miss recorded and routed; derivation: each row is an exact comparison"
+    noise_floor: "0 (live job rows may differ by the jobs that started between reads; compare after a quiet minute)"
+  cpu_minutes: 10
+  usd: 0
+  abandon_rule: "A failed row routes to rollback if it is a replay or data row; others are recorded."
+  reversal: "Runbook section 6."
+  writes: "ledger lines only (closing note, resumed-writer note)"
+  hold_status: "follows I11a; free_to_run for the reads"
+  evidence: "cut-over-runbook.md section 7; fable-integration-validation-plan.md:149 (edge 17), :150 (edge 18)"
+  shape_A: {note: "checks against .ledger"}
+  shape_B: {note: "checks against .ledger-v2 plus V10 (v1 refuses appends)"}

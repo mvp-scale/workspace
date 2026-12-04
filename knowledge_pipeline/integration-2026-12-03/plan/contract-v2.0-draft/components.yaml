@@ -1,0 +1,199 @@
+# DRAFT v2.0: the RUN-TIME side, what runs on every article. Companion to journey.yaml (the operational side). The owner writes the final names.
+# lifecycle_step_reached = (none when only planned, with no ledger line) the furthest operational step (frame, define, teach, train, prove, ship, learn) with recorded evidence for this component (research ledger lines L####, read with sed -n 'NNNNp' ledger.jsonl; main ledger ids F-####). It says how far the build process got, not how good the component is.
+# Every lifecycle step claimed below cites ledger lines in its evidence list; a component with no ledger line says none.
+# status: proved | weak | PROVISIONAL | none. proved = a pre-registered bar passed on outside truth or validator; weak = measured and failed or below its bar; PROVISIONAL = runs and has partial evidence, no bar passed; none = not built.
+# Lifecycle steps and statuses below are (mine) readings of the cited lines, written 2026-12-03; the owner or a ceremony confirms them.
+definitions:
+  component: "A named piece of the run-time chain, with files, inputs, outputs, and one truth source for its measure."
+  consumer: "A reader of the knowledge the chain produces."
+stages:
+  - id: read
+    name: Read
+    components:
+      - id: source-intake
+        name: "Source intake"
+        implementation: [simulation/source_adapters.py, projects/world-state/live_trace.py, projects/world-state/live_trace_v4.py, projects/world-state/journal.py, projects/world-state/lexicons.json]
+        inputs: ["articles from a feed", "Wikipedia current-events bullets (second source type, L3019)"]
+        outputs: ["one trace line per article with publisher, date and text sha", "journal entry"]
+        lifecycle_step_reached: prove
+        evidence: [L3019, L3021, L3023, L3013]
+        truth_source: validator
+        status: PROVISIONAL
+        note: "Round C scored PASS on its registered items (L3021: 64 items, 27 outlets); no outside truth for intake itself."
+  - id: understand
+    name: Understand
+    components:
+      - id: field-crosswalk
+        name: "Field crosswalk"
+        implementation: ["(new data file, not built) projects/world-state/specs/field_crosswalk.json"]
+        inputs: ["probes/persona/rules_v2/*.csv (157 + 2 attribute rows, 39 dials, 26 resources)", "engine key list (classify.py:12-23)"]
+        outputs: ["one row per engine key plus country: tool recipe, head, teacher, truth set, sensitivity rank"]
+        lifecycle_step_reached: none   # planned only: no ledger line records a step for it yet
+        evidence: ["validation plan 2.1 (Join row)", "fable-migration-plan.md M1"]
+        truth_source: validator
+        status: none
+      - id: router-decider
+        name: "Router and decider"
+        implementation: [projects/world-state/route.py, projects/world-state/decider.py, projects/world-state/rust_decider/fields.json, runs/pulse/field_table.json]
+        inputs: ["per-field gate results", "tool answers (not yet routed: L2446)"]
+        outputs: ["per field: tool answer, head, teacher label or abstain"]
+        lifecycle_step_reached: prove
+        evidence: [L2446, L2927, L2935, L2952]
+        truth_source: none-PROVISIONAL
+        status: weak
+        note: "Routing numbers live in three files with no agreement check (recon). L2446 withdrew the router verdict because it was judged on a partial pipeline without the tool arm."
+      - id: heads
+        name: "Heads (small trained CPU classifiers)"
+        implementation: [probes/world-engine/expert1_runtime.py, runs/pulse/t105/t105_engine_heads.json, projects/world-state/direction_v1.py]
+        inputs: ["headline plus teaser (64 word pieces), per State reader input scope", "teacher labels"]
+        outputs: ["presence, direction and condition scores per field"]
+        lifecycle_step_reached: prove
+        evidence: [L2406, L2336, L2369, L2401]
+        truth_source: "agreement:clef"
+        status: weak
+        note: "L2406 T148-E scored MISS; held-out coverage 0.471 at false-positive quota 0.0015. Agreement with Clef is not accuracy (L192)."
+  - id: extract
+    name: Extract
+    components:
+      - id: evidence-record
+        name: "Evidence record (claims, entities, places, spans)"
+        implementation: [projects/world-state/analyze2.py, projects/world-state/claims_v1.py, projects/world-state/fewnerd_typing.py, projects/world-state/span_rules.py, projects/world-state/facts_lib.py, structure_pack.link_place]
+        inputs: ["article text", "lexicons.json", "GeoNames and Wikidata caches (L2885)"]
+        outputs: ["assertions with attribution and time", "typed entities", "linked places"]
+        lifecycle_step_reached: prove
+        evidence: [L2852, L2896, L2938, L2991, L3013]
+        truth_source: none-PROVISIONAL
+        status: PROVISIONAL
+        note: "Place guard scored on 125 GeoNames names (L2852); fact coverage 37.5 pct (L2991); equivalence after lexicon move PASS (L3013). No outside-gold bar passed for claims."
+  - id: connect
+    name: Connect
+    components:
+      - id: identity-join
+        name: "Identity join (same name vs same entity)"
+        implementation: [projects/world-state/g4_align.py]
+        inputs: ["assertions and entities from the evidence record"]
+        outputs: ["merged identities with merged_how"]
+        lifecycle_step_reached: prove
+        evidence: [L2952, L3012, L2885]
+        truth_source: "outside-gold:wikidata-cache"
+        status: PROVISIONAL
+        note: "g4_align is frozen (H6). L2952: 0 wrong merges on fixtures. L2885 records an outside check at chance (20.5 pct vs 20.6 pct) that stays a negative."
+      - id: consolidation
+        name: "Slow consolidation across a window"
+        implementation: [projects/world-state/slow_consolidate.py, projects/world-state/consolidate.py, projects/world-state/slow_clock.py]
+        inputs: ["a window's trace"]
+        outputs: ["areas, developments inputs, knowledge.json, manifest with seal"]
+        lifecycle_step_reached: prove
+        evidence: [L2908, L2926, L3033, L3034]
+        truth_source: replay-equality
+        status: PROVISIONAL
+        note: "Deterministic by docstring (slow_consolidate.py:16); nothing reads the seal back and a re-run overwrites in place (validation plan 2.1). Gate K02."
+  - id: knowledge
+    name: Knowledge
+    components:
+      - id: sighting-store
+        name: "Sighting store (depth: independent sources, dated, contestable)"
+        implementation: ["(not built) data under projects/world-state/runs/ is git-ignored; path is owner decision 4"]
+        inputs: ["assertions", "publisher and syndication evidence"]
+        outputs: ["one edge per repeated claim with independent-support count and dates"]
+        lifecycle_step_reached: none   # planned only: no ledger line records a step for it yet
+        evidence: ["playbook 00 section 18 items 3-4", "validation plan 2.3"]
+        truth_source: replay-equality
+        status: none
+      - id: developments
+        name: "Developments (grouping of what changed)"
+        implementation: [projects/world-state/developments_v0.py, simulation/check-developments.py, simulation/check-developments-ecb.py]
+        inputs: ["consolidation output"]
+        outputs: ["grouped developments per Area"]
+        lifecycle_step_reached: prove
+        evidence: [L3022, L3038, L3039, L3041, L3043]
+        truth_source: "outside-gold:ECB+"
+        status: weak
+        note: "B2 FAIL L3039; B3 FAIL L3041 and L3043; these stay negatives. V1 across-cuts check PASS (L3022) is a structural check, not outside truth."
+      - id: ladder
+        name: "Ladder (IPTC level 1 > Area > developments)"
+        implementation: [projects/world-state/ladder_v0.py, simulation/check-ladder.py]
+        inputs: ["developments", "areas"]
+        outputs: ["ladder of domains, Areas and developments"]
+        lifecycle_step_reached: prove
+        evidence: [L3034, L3036, L3059]
+        truth_source: validator
+        status: weak
+        note: "Arithmetic exact (L3036); placement ties decide 45 of 96 and 61 of 147 and no placement bar exists; the PASS labels at L3031 and L3035 are superseded by L3036 (L3059)."
+      - id: concepts
+        name: "Concepts layer"
+        implementation: [projects/world-state/concepts_v0.py, simulation/check-concepts.py]
+        inputs: ["assertions", "ladder"]
+        outputs: ["concept cards, typed links, states"]
+        lifecycle_step_reached: prove
+        evidence: [L2991, L3011, L3013]
+        truth_source: validator
+        status: PROVISIONAL
+  - id: world-state
+    name: "World state"
+    components:
+      - id: resource-state
+        name: "Resource state (26 resources)"
+        implementation: [projects/world-state/resource_truth.py, projects/world-state/ledger_split.py]
+        inputs: ["condition and direction readings per resource"]
+        outputs: ["state rows with evidence pointers"]
+        lifecycle_step_reached: prove
+        evidence: [L2848, L2908]
+        truth_source: replay-equality
+        status: PROVISIONAL
+        note: "L2848 P1: second pass equal to log-free replay, 26 rows equal after reload; item (d) MISSED."
+  - id: decision
+    name: Decision
+    components:
+      - id: pointers
+        name: "Pointers and decider output"
+        implementation: [projects/world-state/decider.py, projects/world-state/educate.py]
+        inputs: ["state rows"]
+        outputs: ["evidence pointers (28,472 on 4,556 state rows, L2848)", "decisions for a consumer"]
+        lifecycle_step_reached: prove
+        evidence: [L2848, L2908]
+        truth_source: replay-equality
+        status: PROVISIONAL
+  - id: integration
+    name: "Integration (the plan's own components, not run-time)"
+    note: "These two are not part of the chain that reads articles. They are the pieces this integration builds and changes: the contract text and the ledger kit. They are listed so a task can name them in `component:` (ledger-task-list.yaml tags 11 of its 21 tasks with them) and so the unknown-component rule (rules/ledger.yaml R2) does not warn on them. Statuses are (mine) readings."
+    components:
+      - id: contract
+        name: "Contract (journey, quality gates, components, rules)"
+        implementation: [knowledge_pipeline/.ledger/contract/v1.0/, knowledge_pipeline/integration-2026-12-03/plan/contract-v2.0-draft/]
+        inputs: ["owner decisions 1-5", "v1.0 ids (kept verbatim)"]
+        outputs: ["a released contract version that the ledger kit reads on every request"]
+        lifecycle_step_reached: define
+        evidence: ["draft folder (this folder); v1.0 released in .ledger/contract/v1.0/", "validation plan 2.3"]
+        truth_source: validator
+        status: PROVISIONAL
+        note: "v1.0 is released; v2.0 is a draft, not released (HOLD D57, L3037). The truth is the content lint (plan/lint/lint.py) plus the replay of all old lines on a copy."
+      - id: ledger-kit
+        name: "Ledger kit (cp.mjs, engine.mjs, viewer, carry scripts)"
+        implementation: [knowledge_pipeline/.ledger/cp.mjs, knowledge_pipeline/.ledger/engine.mjs, knowledge_pipeline/.ledger/viewer.html, knowledge_pipeline/integration-2026-12-03/plan/carry-over/, knowledge_pipeline/integration-2026-12-03/plan/cutover/]
+        inputs: ["a contract version", "append-only ledger lines"]
+        outputs: ["replay and refusal of every line", "the viewer's /data"]
+        lifecycle_step_reached: none   # no ledger line records a lifecycle step for the kit itself
+        evidence: ["engine.mjs and cp.mjs exist and replay 3,066 lines (node cp.mjs check)", "carry-over-spec.md dry runs on copies"]
+        truth_source: replay-equality
+        status: PROVISIONAL
+        note: "The kit is in daily use, but no pre-registered bar has been scored on it; the changes planned for it (I3a-I3c) are not built."
+consumers:
+  - id: world-engine
+    name: "World Engine"
+    implementation: [probes/world-engine/world_service2.py, probes/persona/rules_v2/]
+    reads: "328 yes/no keys (classify.py:12-23: 318 attribute keys from 159 rows + 4 g + 3 s + 3 x) plus country (classify.py:40-58, 100 countries); WE_RULES=rules_v2"
+    pass_rule: "owner decision 3 (open); gate K04"
+    record: "main ledger (F-0020, C-0013), kept apart per SERVICES.md; see owner decision 5"
+  - id: knowledge-page
+    name: "Knowledge page"
+    implementation: [demo/mockups/knowledge-raw/index.html, simulation/server.py, simulation/raw-units.py]
+    reads: "developments, ladder, concepts, resource cells, pointers"
+    pass_rule: "checks simulation/check-raw-complete.py, check-flow.py (structural)"
+  - id: other-consumers
+    name: "Other consumers"
+    status: "other consumers: owner decision 5"
+owner_decides: "Component names and the other-consumers list are the owner's (decisions 2 and 5); sighting-store path is decision 4. Statuses are (mine) readings and the owner or a ceremony confirms them."
+not_built: [field-crosswalk, sighting-store]
+id_spaces: "Three id spaces meet here: component ids (this file), card ids (plan/crosswalk/cards/*.yaml, each card names its `component:`), and the crosswalk tool/head values (field_crosswalk_v0.csv, mapped to component ids in plan/crosswalk/components-map.yaml). plan/check_ids.py asserts the three agree."
+not_verified: "Lifecycle steps and statuses are read from the cited lines only; the lines after L3066 and the files named under implementation were not opened one by one."

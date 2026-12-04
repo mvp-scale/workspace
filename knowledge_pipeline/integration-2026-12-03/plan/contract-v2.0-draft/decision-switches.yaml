@@ -1,0 +1,56 @@
+# DRAFT v2.0: owner decisions 1-5 as switches. Nothing here is decided. Every switch: default none; nothing moves if silent.
+switches:
+  - id: 1
+    name: "Ledger shape"
+    options:
+      - {id: A, text: "Release contract v2.0 in place inside .ledger (ids continue; stepless tasks dropped and refiled if no-steps is enforced)", changes_in_this_draft: [{file: rules/ledger.yaml, key: "changes.R4", effect: "v1:L#### refs not needed"}, {file: rules/ledger.yaml, key: "day_one_enforcement", effect: "six blocked stepless tasks need drop and refile"}]}
+      - {id: B, text: "New sibling project knowledge_pipeline/.ledger-v2/ on v2.0, v1 frozen, carry by script, new ids above v1's highest (D58+, T182+)", changes_in_this_draft: [{file: rules/ledger.yaml, key: "changes.R4", effect: "v1:L#### refs required"}, {file: rules/ledger.yaml, key: "changes.R3", effect: "carried voids re-recorded with supersedes/withdraws"}]}
+      - {id: none, text: "None fits"}
+    default: "none; nothing moves if silent"
+  - id: 2
+    name: "North-star sentence"
+    options:
+      - {id: draft, text: "the statement in north-star.yaml", changes_in_this_draft: [{file: north-star.yaml, key: statement}]}
+      - {id: option-1, text: "owner_options option-1", changes_in_this_draft: [{file: north-star.yaml, key: statement}]}
+      - {id: option-2, text: "owner_options option-2", changes_in_this_draft: [{file: north-star.yaml, key: statement}]}
+      - {id: owner-words, text: "the owner writes it; the vocabulary crosswalk rows marked unmapped then get a canonical name", changes_in_this_draft: [{file: north-star.yaml, key: statement}, {file: journey-bridge.yaml, key: vocabulary_crosswalk.canonical}]}
+    default: "none; nothing moves if silent (the draft stays marked DRAFT)"
+  - id: 3
+    context_the_owner_wrote: "Fable method line 10: the downstream consumes daily rates, not per-article labels; the acceptance target must come from the simulation's sensitivity to rate error. world_service2.py:117,:464 applies per-story readings today."
+    name: "What the engine consumes and its pass rule"
+    options:
+      - {id: daily-rate, text: "daily rates; per-key TPR .95 and FPR .0025 (F-0020; Fable method line 10)", changes_in_this_draft: [{file: quality.yaml, key: "K04.pass_rule"}, {file: components.yaml, key: "consumers.world-engine.pass_rule"}, {file: north-star.yaml, key: "measures.M6"}]}
+      - {id: per-story, text: "per-story readings; share inside d against baselines L2457 and L2566 (world_service2.py:117, :464)", changes_in_this_draft: [{file: quality.yaml, key: "K04.pass_rule"}, {file: components.yaml, key: "consumers.world-engine.pass_rule"}, {file: north-star.yaml, key: "measures.M6"}]}
+      - {id: none, text: "None fits (absent-key handling is an engine change, CLAUDE.md step 5: owner only)"}
+    default: "none; nothing moves if silent (K04 stays PROVISIONAL)"
+  - id: 4
+    name: "HOLD scope and sighting-log path"
+    options:
+      - {id: hold-stays, text: "HOLD D57 (L3037) stays as written", changes_in_this_draft: []}
+      - {id: narrowed, text: "owner narrows HOLD to named files", changes_in_this_draft: [{file: components.yaml, key: "sighting-store.implementation"}]}
+      - {id: path, text: "owner names the sighting-log path (a git-ignored runs/ path or a tracked specs/ file)", changes_in_this_draft: [{file: components.yaml, key: "sighting-store.implementation"}, {file: quality.yaml, key: K03}]}
+      - {id: none, text: "None fits"}
+    default: "none; nothing moves if silent"
+  - id: 5
+    name: "Does one pipeline change the two-ledger rule?"
+    options:
+      - {id: keep-apart, text: "SERVICES.md 'Keep them apart' stays; MAVEN-FACT exception L724 stays", changes_in_this_draft: []}
+      - {id: merge-record, text: "engine pass rule recorded once, cross-checked", changes_in_this_draft: [{file: rules/ledger.yaml, key: "changes.R4"}, {file: components.yaml, key: "consumers.other-consumers"}]}
+      - {id: none, text: "None fits"}
+    default: "none; nothing moves if silent"
+  - id: 3b
+    name: "Absent-key policy in the engine's reader (an engine change, CLAUDE.md step 5; asked apart from decision 3 per the independent review G section 5)"
+    context: "classify.py:70-71 indexes P[key] and raises on a missing key; the run-time record produces none of the 318 per-attribute keys today (val-H5), so a CPU reader will leave keys unanswered"
+    options:
+      - {id: allow-absent-policy, text: "allow a per-key absent policy (no / skip / abstain-count) in the engine's reader", changes_in_this_draft: [{file: quality.yaml, key: K04}, {file: "crosswalk/field_crosswalk_v0.csv", key: "absent column (to add in I1b)"}]}
+      - {id: no-engine-change, text: "no engine change; tool and head answers are features only, Clef stays the engine's reader", changes_in_this_draft: []}
+      - {id: none, text: "None fits"}
+    default: "none; nothing moves if silent"
+  - id: 6
+    name: "Enforce the ledger rules no-acceptance and no-steps from day one (was a hidden decision; G section 2.6)"
+    context: "engine.mjs:166 warns on a stepless start today; enforcing strands 7 stepless open tasks (T148, T171, T173, T175, T176, T177, T178) until each is dropped and refiled (D-carry-report shape A run)"
+    options:
+      - {id: enforce-now, text: "two decision lines (D63 no-acceptance, D64 no-steps after the I-pre block D58-D62) and drop-and-refile the 7", changes_in_this_draft: [{file: rules/ledger.yaml, key: "enforcement"}]}
+      - {id: keep-warn, text: "stay in warn mode; refile a stepless task only when it is next touched", changes_in_this_draft: []}
+      - {id: none, text: "None fits"}
+    default: "none; nothing moves if silent"

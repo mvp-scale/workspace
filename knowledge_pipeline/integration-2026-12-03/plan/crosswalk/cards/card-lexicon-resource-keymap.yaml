@@ -1,0 +1,50 @@
+# Filled from resource_truth.py:1-28 and ledger L2885, L2900 (read with sed -n; numbers quoted). Draft; nothing re-run.
+id: lexicon-resource-keymap
+name: Event-to-resource keyword table (KEYMAP) used to test whether the world state peaks on the day a news event happened
+kind: lexicon
+component: resource-state   # a components.yaml id (the join key; plan/check_ids.py asserts it)
+serves: [unknown]   # crosswalk tool/head values (field_crosswalk_v0.csv) or page:<consumer id>; mapping in plan/crosswalk/components-map.yaml
+status: filled   # draft card with sourced values (none | filled)
+run_time_stage: none (build-time check of the World state; read by resource_truth.py only)
+operational_step_reached:
+  step: "Prove (scored once against Wikipedia Current Events; FAILED the pre-registered bar)"
+  evidence: "L2885 'Event peak ... 25 hits = 20.5 pct, bar 80 pct: FAIL'"
+serves_detail:
+  keys: ["none: no engine key; it serves the World state outside check (resource_truth.py, 25 resources)"]
+  page_outputs: ["unknown"]
+inputs:
+  what_text_it_sees: "Wikipedia Portal:Current_events bullets that carry a source link (one snapshot per calendar day), matched by regular expressions; no article text"
+  other_inputs: ["resource-state snapshot from ledger_split.py --state on the runs-v7 trace (3,600 traced items, titles only; the ledger line that says so is one of L2886-L2890, not pinned)"]
+outputs:
+  fields: ["resource id (25 of the 26 resources; 'attention' / news_overload has no event words, resource_truth.py:14)"]
+  form: "keyword regex per resource; unit = (event day, resource)"
+measure:
+  metric: "share of checkable (event day, resource) units where the resource's attention peak is within +/- 1 day of the event day"
+  value: "20.5 percent (25 of 122 checkable units)"
+  n: "122 checkable units (days with >= 20 independent traced items; 23 of 23 days fetched, 408 event bullets with a source link)"
+  truth_source: "outside-gold:Wikipedia-Current-Events (CC BY-SA 4.0). The KEYMAP words themselves are ours, PROVISIONAL, a guess (resource_truth.py:14)"
+  score_file_or_line: "L2885; resource_truth.py (scores from /workspace/data/anchors/truth snapshots)"
+  also_reported:
+    - "raw-mass peak 33 hits; local-spike reading 66 hits (54 percent) (source L2885); reported, not used for the verdict"
+    - "L2900 miss causes: coverage 33, mapping 11, peak 27, minor/false-positive 26 (of 97 misses)"
+baseline:
+  name: "chance (random day placement)"
+  value: "20.6 percent"
+  source: "L2885, L2900 ('20.5% is at chance (20.6%)')"
+gate:
+  bar: "80 percent of checkable units hit (4 of 5)"
+  basis: "pre-registered in ledger L2880 (as cited in resource_truth.py:1-10 and L2885)"
+  status: "missed (20.5 percent, no better than chance)"
+latency:
+  p50: "unknown"
+  p95: "unknown"
+  source: "offline check; no timing recorded"
+known_negatives:
+  - "L2885: event-peak FAIL, at chance"
+  - "L2900: peak-rule fix did not help; misses = coverage 33, mapping 11, peak 27, minor/false-positive 26; next step named: per-event test vs shuffled null + tighter keyword map"
+  - "L2885: the feed window and the Wikipedia event days are not the same thing (cause given in the ledger line)"
+retire_or_keep: "Keep as the recorded baseline row for the World state outside check (it is the negative the plan must not hide); do not use it as evidence for any key until a per-event shuffled-null test beats chance; retire the KEYMAP words if the tightened map still sits at chance."
+owner_needs: []
+evidence:
+  - "/workspace/knowledge_pipeline/projects/world-state/resource_truth.py:1-28"
+  - "/workspace/knowledge_pipeline/.ledger/ledger.jsonl L2880, L2885, L2900"

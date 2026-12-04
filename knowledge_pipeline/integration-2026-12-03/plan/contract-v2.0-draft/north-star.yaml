@@ -1,0 +1,26 @@
+# DRAFT in the owner's frame from GO.md DIRECTION 2026-12-03; the owner writes the final words (decision 2)
+name: Knowledge pipeline
+statement: "Structured knowledge on a CPU from many sources. A claim that repeats is stored as depth: how many independent sources, on which dates, and whether it is contested. The pipeline reports what changed and what it affects, with the evidence for each. The World Engine is one consumer of this knowledge, not the whole."
+operational_promise: "Turn any stream of short content into small, fast CPU models that answer many questions about it in one pass, with no API call and no GPU when they run."   # v1.0's statement, kept word for word; it is the build side's promise (the operational journey), not the whole north star
+promise: "Every model ships with its measured accuracy against what people agree on, its speed, and the evidence behind both."   # v1.0, kept
+positioning: "Not a general text classifier and not an LLM wrapper. One pipeline with two sides: the operational side builds and certifies small CPU models; the run-time side reads articles with them and keeps knowledge. Run-time output feeds back to refine the teacher and the models."
+truth_source_allowed: [validator, "outside-gold:<set>", "agreement:<model>", engine-tolerance-d, replay-equality, none-PROVISIONAL]   # the only values a measure or gate may name
+measures:
+  - {id: M1, name: "Questions answered per item", target: "under 50 ms on one CPU thread (v1.0 measure, kept)", truth_source: validator, gate: Q28}
+  - {id: M2, name: "Each output cleared against a gate set from agreement", target: "lower 95% bound at or above 0.8 times agreement", truth_source: "outside-gold:frozen-gold-set", gate: Q25}
+  - {id: M3, name: "A repeat is stored as depth, not as a new fact", target: "counts rebuilt from the trace equal the sealed counters", truth_source: replay-equality, gate: K03}
+  - {id: M4, name: "Same input, same output", target: "second pass gives the same trace sha", truth_source: replay-equality, gate: K02}
+  - {id: M5, name: "Every engine key and country has a named reader", target: "328 + 1 rows, none-share reported", truth_source: validator, gate: K01}
+  - {id: M6, name: "Engine outputs stay inside tolerance d", target: "pass rule open (owner decision 3)", truth_source: engine-tolerance-d, gate: K04}
+  - {id: M7, name: "Independent sources behind a repeat (depth)", target: "no target set; reported only", truth_source: none-PROVISIONAL, gate: null}
+  - {id: M8, name: "Placement of a development under its Area", target: "no bar exists (L3059: ties decide 45 of 96 and 61 of 147)", truth_source: none-PROVISIONAL, gate: null}
+# Two more sentences for the owner to choose from or rewrite. Neither is preferred; the owner may pick none.
+owner_options:
+  - id: option-1
+    statement: "A CPU pipeline that reads the news from many outlets and keeps what it learns as a structured, dated, evidence-backed record of what happened and what it touches; many readers, including the World Engine, use that record."
+  - id: option-2
+    statement: "Read once, remember with proof: every story adds to a shared knowledge store on a CPU, where repeats make a claim deeper rather than longer, changes are noticed, and each change shows what it affects and why we believe it."
+  - id: option-none
+    statement: "None fits: the owner writes it."
+owner_decides: "The owner writes the final north-star sentence (decision 2) and picks the engine pass rule behind M6 (decision 3). Nothing here is decided for the owner."
+not_verified: "Measures M7 and M8 have no truth source yet (none-PROVISIONAL). No target value for M5's none-share is set. The statement has not been read by the owner."

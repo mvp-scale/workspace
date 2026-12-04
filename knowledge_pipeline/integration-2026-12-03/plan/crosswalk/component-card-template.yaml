@@ -1,0 +1,46 @@
+# Component card template (v0, draft; nothing reads this file yet).
+# One card per run-time or build-time component. Every field is filled with a sourced value or the word `unknown`.
+# A number without n, a truth source and a score file is not a measure. Truth source says what the number is measured AGAINST:
+#   outside-gold:<set> = a public human-labelled set ; agreement:<reader> = agreement with a model's reading (NOT accuracy) ; none-PROVISIONAL = no outside truth.
+id: ""                     # kebab-case, e.g. tool-direction-v1
+name: ""                   # plain-language name, one line
+kind: ""                   # tool | head | lexicon | store | router | gate
+component: ""              # REQUIRED: a components.yaml id (plan/contract-v2.0-draft/components.yaml); the join key. plan/check_ids.py asserts it
+serves: []                 # REQUIRED list: crosswalk tool/head values (field_crosswalk_v0.csv; mapping in components-map.yaml), page:<consumer id>, or unknown
+status: ""                 # none | filled. A stub card (everything but id, name, component, serves is the word unknown) has status: none; it satisfies I1c "every component has a card file" and is filled later
+run_time_stage: ""         # Read | Understand | Extract | Connect | Knowledge | World state | Decision | none (build-time only)
+operational_step_reached:  # Frame | Define | Teach | Train | Prove | Ship and watch | Learn
+  step: ""
+  evidence: ""             # the file:line or ledger line that shows the step was reached (not just planned)
+serves_detail:             # free text behind `serves`: which crosswalk keys (key column or pattern) or page outputs; unknown if not known
+  keys: []
+  page_outputs: []
+inputs:
+  what_text_it_sees: ""    # e.g. "title + first two sentences" or "full article"; never leave implicit
+  other_inputs: []
+outputs:
+  fields: []               # engine keys or fields it produces (see field_crosswalk_v0.csv)
+  form: ""                 # label / probability / span / row
+measure:
+  metric: ""
+  value: ""
+  n: ""
+  truth_source: ""         # see header
+  score_file_or_line: ""   # file path or L#### / F-#### / MM3-####
+  also_reported: []        # other metrics with the same fields; keep negatives here too
+baseline:
+  name: ""                 # what the number must beat (always-up, majority, chance, previous version)
+  value: ""
+  source: ""               # file path or L#### ; the literal `unknown` if none. A value with no source is not allowed
+gate:
+  bar: ""
+  basis: ""                # where the bar was pre-registered (ledger line / doc:line)
+  status: ""               # met | missed | not set | unknown ; with the scope it was met on
+latency:
+  p50: "unknown"
+  p95: "unknown"
+  source: ""
+known_negatives: []        # ledger line ids (L####) or MM3-#### that record a failure or a limit of this component
+retire_or_keep: ""         # one rule: keep while X; retire if Y
+owner_needs: []            # decisions or inputs only the owner can give; [] if none
+evidence: []               # every file:line / L#### used above

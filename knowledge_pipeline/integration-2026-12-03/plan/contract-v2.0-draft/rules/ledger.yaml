@@ -1,0 +1,133 @@
+# DRAFT v2.0 ledger rules = v1.0 rules/ledger.yaml VERBATIM (cp.mjs reads purpose, enforcement.day_one, ready_after, five_rules, stale from it, so the whole v1.0 body must stay),
+# followed by the v2.0 additions under the keys v2_changes and v2_day_one_enforcement at the end of the file.
+# Each change is marked: kit_change "needed" (engine.mjs / cp.mjs edited, with a test) or "field only" (the engine keeps extra fields, AGENTS.md "Add a field to a line").
+# Kit v1.0: the ledger's rules. Keep them, or change them and say so in a new version: engine.mjs enforces exactly this list.
+# First agreed for a real project on 2026-10-23; test/ holds the engine and this file equal.
+purpose: One append-only file records who did what, where, when, and the evidence. Any agent or person can pick up from it.
+structure:
+  project: tenancy; one ledger per Project
+  wave: W<n>, a batch of tasks in one shared space, worked with one agent's context; closed only by a ceremony
+  task: T<n>, with title, acceptance criteria, needs, budget and optional steps
+  step: T<n>.<k>, a small ordered piece of a task, done by the same agent
+  bug: B<n>, a task plus severity, blast radius, area and the evidence that it fails
+  ceremony: C<n>, reviews a finished wave (patterns, stale work, opportunities, pooled bugs, focus) and closes it
+  opportunity: I<n>, a pooled improvement; becomes work only when a task cites it
+  decision: D<n>, settled with evidence; reopened only with new evidence
+  line: L<n>, one record; everything above is told in lines
+shared_space:
+  fields: [stage, domain, capability, goal]
+  rule: every wave and task names where it works by contract id; on a wave, goal is the wave's own sentence
+  grouping:
+    - a task's steps stay inside one capability
+    - a wave's tasks share one domain
+value_and_focus:
+  lasting_value: in the contract, each capability's tier and the outcome measures
+  focus: in the ledger; by default journey order (stage, then domain, then capability); a ceremony may append a focus line that moves a domain or capability up, with the reason and evidence
+  order: the next task is computed from the latest focus, then journey order, then the order filed; there is no typed task priority
+bugs:
+  severity: [high, medium, low]
+  blast: [code, component, container, system]
+  priority: computed, never typed; P1 only when severity is high and blast is container or wider; P2 for other high bugs and medium bugs of container or wider; P3 otherwise
+  area: every bug names its capability
+  block_is_not_a_bug: a block is the reason work stopped; it becomes a bug only when evidence shows a defect
+  routing: a high bug becomes a task; low and medium go to the pool (D034)
+done_and_validators:
+  validator: each skill chain names one validator, run the same way for every task of that kind
+  done: cites evidence, a green validate receipt for the commit, and an MM3 run for high-blast work
+  exception: a failing validator refuses done unless an exception line gives the reason and evidence; exceptions are counted for the ceremony
+enforcement:
+  modes: [warn, enforce]
+  warn: the line goes through and a warning line is appended with the rule, what was wrong, why and the fix
+  promotion: after warning on 3 separate runs a rule shows ready to enforce; a decision line citing those warnings turns it on
+  ready_after: 3
+  day_one:
+    why: letting these through costs more to undo than stopping now
+    rules: [bad-kind, no-who, no-text, no-ts, bad-id, duplicate-wave, duplicate-task, duplicate-opportunity, duplicate-ceremony, unknown-task, unknown-wave, unknown-need, bad-transition, chain-broken, no-evidence, self-verdict, bad-result, no-criteria, verdict-inconsistent, unknown-space, no-validation, settled, no-new-evidence, bad-coverage, bad-mode]
+  imported: a line imported from an older ledger records history; it never warns and is not refused for missing evidence
+stale:
+  rule: the board flags a task in progress with no new line past the window, so another agent may take it over; whether it still matters is decided at a ceremony against its goal (keep, regroup, merge or drop, with the reason)
+  window_hours: 48
+  window_decided: false
+five_rules:
+  - One line per fact, appended, never edited.
+  - No evidence, no decision.
+  - Completed is not closed; only a ceremony closes a wave.
+  - A miss is a post-mortem, not an automatic new task.
+  - Never read the whole file; the reader answers one question.
+line:
+  always: [id, ts, kind, who, text, prev]
+  prev: the sha256 of the line before it exactly as written, so an edited or removed line breaks the chain
+  ts: ISO 8601 UTC with milliseconds and Z
+  commits: full 40-character shas
+  kinds: [wave, task, step, start, block, done, verdict, postmortem, opportunity, ceremony, decision, focus, exception, warning, drop, note, goal, draft, proof, answer]
+states:
+  task: open, in_progress, completed (done, not yet judged), passed, failed; also blocked, retry, dropped
+  wave: open until every member is passed, dropped, or failed with its post-mortem; then completed; closed only by a ceremony
+mm3: the ledger holds a pointer and a one-word verdict so it still reads on a fresh clone, as {type mm3, ref, verdict, commit}
+adopting: start one project on one ledger; import an older tracker's history as imported lines so it reads in the same place
+not_decided:
+  - the window that makes work stale (48 hours is the starting value)
+  - pinning a skill's version
+vocabulary:
+  note: how we say it in the knowledge pipeline; the tool's verbs and line kinds keep their kit names
+  wave: phase
+  ceremony: phase review
+  bug: defect, a result that shows something is broken
+  project: pipeline project
+  journey: the life of one model, from the question to the lessons
+  commit: not used; our evidence is a run, a file with its sha, an MM3 run or a gate report
+evidence_types:
+  run: a Kaggle run or Console batch id
+  file: a path with its sha256
+  mm3: an MM3 run id
+  gate-report: the gate report for one output
+  ledger: an id from the old repo ledger, for history only
+prediction:
+  status: planned, not yet enforced; each task will carry a prediction with a probability before it starts and its score after, as extra fields, with a warn-mode rule when one is missing
+quality_gates:
+  record: a done or verdict line may carry "measures":[{gate, pass, value, n_in, n_pass, thin}]; the gate ids come from quality.yaml
+  relax: a decision line with "change":"relax", "gate", "from", "to" records a loosened bar; it always warns and is shown on the gate map
+  warn_rules: [bad-measure, unknown-gate, bar-relaxed]
+
+# ===== v2.0 additions =====
+v2_changes:
+  - id: R1
+    name: who-format
+    rule: "`who` must match ^[HSOF][1-5?]$ (model letter plus effort digit, or ? when the digit is unknown), or the word owner, or a legacy value."
+    legacy_who_allowed_on_carried_lines: [agent, claude, cp, ledger_sync, S3b, corey, mm3-local, mm3-clef, p6_pilot, gates_auto, V2, V3, V4]
+    legacy_scope: "only lines with id up to L3066 (the last v1 line this draft was checked against); a new line with a legacy value is refused"
+    mode: "warn first, then enforce by a decision line (the v1.0 promotion rule)"
+    kit_change: "needed: engine.mjs checks only that who is non-empty today (engine.mjs:105); the format check is new code plus a test"
+    note: "On 2026-12-03 the ledger holds 19 who values, not 8: also S3b 13, O? 11, corey 7, mm3-local 5, mm3-clef 4, p6_pilot 3, gates_auto 2, V2 2, V3 2, V4 2, F? 2. S?, S2, S3, O3, O?, F? match the regex; the rest are legacy."
+  - id: R2
+    name: component-field
+    rule: "A task may carry `component` naming a run-time component id from components.yaml. A task keeps `stage` = the operational stage."
+    kit_change: "needed for the check: cp.mjs LINE_VERBS.add takes the flag (cp.mjs:229); soft rule unknown-component in engine.mjs. Field only if no check is wanted."
+    mode: warn
+  - id: R3
+    name: supersedes-withdraws
+    rule: "A line may carry `supersedes: L####` or `withdraws: L####` naming a line it voids; the reader can find voided lines."
+    carried_voids: ["L2442 withdrawn by L2446", "L3031 and L3035 PASS superseded by L3036 (L3059)"]
+    kit_change: "field only (engine keeps extra fields); a check that the named line exists would be a kit change"
+  - id: R4
+    name: cross-ledger-evidence-ref
+    rule: "An evidence ref to a line of the frozen v1 ledger is written v1:L####."
+    applies_if: "owner decision 1 picks shape B (new sibling project); under shape A there is only one ledger and bare L#### stays unambiguous"
+    kit_change: "field only (a ref is text); resolving it would be a kit change"
+  - id: R5
+    name: usd-decision-supersedes
+    rule: "A decision that sets or changes a USD figure names, in `supersedes`, the line it replaces."
+    kit_change: "field only"
+  - id: R6
+    name: dataset-licence
+    rule: "A row in the dataset registry carries `licence`; no row without one."
+    kit_change: "field only here; the registry file is outside the ledger (check is a validator on that file)"
+  - id: R7
+    name: component-and-truth-source-on-measures
+    rule: "A `measures` entry may carry `truth_source` from the set in quality.yaml; a gate whose truth_source is none-PROVISIONAL cannot show as passed on the gate map."
+    kit_change: "needed for the gate-map rule; field only for the entry"
+v2_day_one_enforcement:
+  rules_to_enforce_by_decision_line: [no-acceptance, no-steps]
+  note: "v1.0 warns on both. Turning them on strands six blocked stepless tasks under shape A (drop and refile) and is not an issue under shape B; see decision-switches.yaml, decision 1."
+v2_owner_decides: "Whether each change is released, and the day-one enforcement of no-acceptance and no-steps, are the owner's (decision 1). Under shape B the v1:L#### form is needed; under shape A it is not."
+v2_not_verified: "No kit change has been written or tested. The who format check and the component soft rule exist only as text here."
