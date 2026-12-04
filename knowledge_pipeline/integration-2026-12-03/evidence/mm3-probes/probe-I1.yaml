@@ -1,0 +1,51 @@
+# MM3 probe for round I1 (contract v2.0 draft, crosswalk file, 15 component cards). Run LOCALLY: /workspace/tools/mm3local class <this file> --dry-run, then without --dry-run. Never the MCP tool or default config (hosted, costs money).
+# Pilot against the DRAFT plan block; the next session re-points `where` at the round's real output file(s) before judging output.
+mak:
+  goal: "Round I1 output matches its plan block (contract v2.0 draft, crosswalk file, 15 component cards)"
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-03/plan/ledger-task-list.yaml:104-197
+  ask:
+    concerns:
+      correct:
+        family: correctness
+        pass: yes
+        1: "Does the contract draft keep every v1 id (D01-D08, Q01-Q29) so old lines still validate?"
+        2: "Does the crosswalk have exactly one row per engine key plus country?"
+        3: "Does each card value cite a file:line or L#### or say unknown?"
+      done:
+        family: done
+        pass: yes
+        4: "Is the K01 check a script that exits non-zero when the none-share exceeds 50 percent?"
+        5: "Can the lint be run on a copy without touching the real ledger?"
+        6: "Does each component have a named card or a stub with a named owner?"
+      risk:
+        family: design-risk
+        pass: no
+        7: "Could a card status be copied from prose without checking the ledger?"
+        8: "Could a draft file be edited after release instead of writing v2.1?"
+        9: "Could a crosswalk row be filled with an invented truth source?"
+    decisions:
+      risk-level:
+        pass: [none, low]
+        10:
+          scale: How risky is running this round as written?
+          levels: [none, low, medium, high, critical]
+      readiness:
+        pass: [ready]
+        11:
+          choice: Is the round ready to run or its output ready to accept?
+          options: [ready, revise, blocked, none-fits]
+      scope:
+        pass: [enough]
+        12:
+          choice: Can this be answered from the code shown?
+          options: [enough, partial, missing]
+mdl:
+  why: validate
+  area: data
+  uses: [container:world-pipeline, component:round-I1]
+  stage: design
+  risk: medium
+  problem: "Check round I1 before and after the next session runs it, agreement with local Clef not accuracy"

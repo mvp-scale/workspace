@@ -1,0 +1,51 @@
+# MM3 probe for round I3 (kit changes, LEDGER_PROJECT, freeze guard, cut-over dry run). Run LOCALLY: /workspace/tools/mm3local class <this file> --dry-run, then without --dry-run. Never the MCP tool or default config (hosted, costs money).
+# Pilot against the DRAFT plan block; the next session re-points `where` at the round's real output file(s) before judging output.
+mak:
+  goal: "Round I3 output matches its plan block (kit changes, LEDGER_PROJECT, freeze guard, cut-over dry run)"
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-03/plan/ledger-task-list.yaml:231-357
+  ask:
+    concerns:
+      correct:
+        family: correctness
+        pass: yes
+        1: "Does `LEDGER_PROJECT` default to the old path when unset so no file breaks?"
+        2: "Does the freeze guard refuse an append to the v1 ledger in code, not by convention?"
+        3: "Does the dry run include a rollback proof on the copy?"
+      done:
+        family: done
+        pass: yes
+        4: "Is each of the 33 path-reading files listed with its default path?"
+        5: "Is the pass count of the kit tests recorded?"
+        6: "Is the quiesce list the named 15 ledger writers?"
+      risk:
+        family: design-risk
+        pass: no
+        7: "Could a viewer tab go blank without an error when a side file path is missing?"
+        8: "Could a pipeline writer script append to the ledger while HOLD is on?"
+        9: "Could the guard be bypassed by a script that opens the file directly?"
+    decisions:
+      risk-level:
+        pass: [none, low]
+        10:
+          scale: How risky is running this round as written?
+          levels: [none, low, medium, high, critical]
+      readiness:
+        pass: [ready]
+        11:
+          choice: Is the round ready to run or its output ready to accept?
+          options: [ready, revise, blocked, none-fits]
+      scope:
+        pass: [enough]
+        12:
+          choice: Can this be answered from the code shown?
+          options: [enough, partial, missing]
+mdl:
+  why: validate
+  area: data
+  uses: [container:world-pipeline, component:round-I3]
+  stage: design
+  risk: medium
+  problem: "Check round I3 before and after the next session runs it, agreement with local Clef not accuracy"

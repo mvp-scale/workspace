@@ -1,0 +1,51 @@
+# MM3 probe for round I5 (per-key TPR/FPR of tools versus Clef, retire list). Run LOCALLY: /workspace/tools/mm3local class <this file> --dry-run, then without --dry-run. Never the MCP tool or default config (hosted, costs money).
+# Pilot against the DRAFT plan block; the next session re-points `where` at the round's real output file(s) before judging output.
+mak:
+  goal: "Round I5 output matches its plan block (per-key TPR/FPR of tools versus Clef, retire list)"
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-03/plan/ledger-task-list.yaml:389-419
+  ask:
+    concerns:
+      correct:
+        family: correctness
+        pass: yes
+        1: "Does each key report a true-positive rate against Clef labels?"
+        2: "Are keys with support below 20 left out of the retire list?"
+        3: "Does the retire list use its bars only after decision 3 is signed?"
+      done:
+        family: done
+        pass: yes
+        4: "Is the table descriptive only when fewer than 10 keys have support 20 or more?"
+        5: "Is the Clef label source named per key?"
+        6: "Can the table be rebuilt from stored files by one script?"
+      risk:
+        family: design-risk
+        pass: no
+        7: "Could agreement with Clef be reported as accuracy?"
+        8: "Could a tool be retired with no outside truth set behind it?"
+        9: "Could the run change a pipeline file?"
+    decisions:
+      risk-level:
+        pass: [none, low]
+        10:
+          scale: How risky is running this round as written?
+          levels: [none, low, medium, high, critical]
+      readiness:
+        pass: [ready]
+        11:
+          choice: Is the round ready to run or its output ready to accept?
+          options: [ready, revise, blocked, none-fits]
+      scope:
+        pass: [enough]
+        12:
+          choice: Can this be answered from the code shown?
+          options: [enough, partial, missing]
+mdl:
+  why: validate
+  area: data
+  uses: [container:world-pipeline, component:round-I5]
+  stage: design
+  risk: medium
+  problem: "Check round I5 before and after the next session runs it, agreement with local Clef not accuracy"

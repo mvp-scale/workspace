@@ -1,0 +1,51 @@
+# MM3 probe for round I-pre (one D-line per owner decision 1-5). Run LOCALLY: /workspace/tools/mm3local class <this file> --dry-run, then without --dry-run. Never the MCP tool or default config (hosted, costs money).
+# Pilot against the DRAFT plan block; the next session re-points `where` at the round's real output file(s) before judging output.
+mak:
+  goal: "Round I-pre output matches its plan block (one D-line per owner decision 1-5)"
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-03/plan/ledger-task-list.yaml:42-72
+  ask:
+    concerns:
+      correct:
+        family: correctness
+        pass: yes
+        1: "Does each recorded decision quote the owner words exactly rather than a paraphrase?"
+        2: "Does each D-line name the decision number it records?"
+        3: "Is decision 4 recorded before any other ledger line is written?"
+      done:
+        family: done
+        pass: yes
+        4: "Is each D-line a ledger line with a stated author who is the owner?"
+        5: "Can a reader check each D-line by running `ledger show` on its id?"
+        6: "Is a superseding line, not an edit, the way to change a D-line?"
+      risk:
+        family: design-risk
+        pass: no
+        7: "Could a D-line be written for a decision the owner has not yet given?"
+        8: "Could a paraphrase replace the owner quote in a D-line?"
+        9: "Could a ledger write happen while HOLD is on without decision 4?"
+    decisions:
+      risk-level:
+        pass: [none, low]
+        10:
+          scale: How risky is running this round as written?
+          levels: [none, low, medium, high, critical]
+      readiness:
+        pass: [ready]
+        11:
+          choice: Is the round ready to run or its output ready to accept?
+          options: [ready, revise, blocked, none-fits]
+      scope:
+        pass: [enough]
+        12:
+          choice: Can this be answered from the code shown?
+          options: [enough, partial, missing]
+mdl:
+  why: validate
+  area: data
+  uses: [container:world-pipeline, component:round-I-pre]
+  stage: design
+  risk: medium
+  problem: "Check round I-pre before and after the next session runs it, agreement with local Clef not accuracy"

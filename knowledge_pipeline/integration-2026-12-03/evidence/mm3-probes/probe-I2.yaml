@@ -1,0 +1,51 @@
+# MM3 probe for round I2 (carry-over or drop-and-refile dry run on a copy). Run LOCALLY: /workspace/tools/mm3local class <this file> --dry-run, then without --dry-run. Never the MCP tool or default config (hosted, costs money).
+# Pilot against the DRAFT plan block; the next session re-points `where` at the round's real output file(s) before judging output.
+mak:
+  goal: "Round I2 output matches its plan block (carry-over or drop-and-refile dry run on a copy)"
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-03/plan/ledger-task-list.yaml:198-230
+  ask:
+    concerns:
+      correct:
+        family: correctness
+        pass: yes
+        1: "Does the dry run read only a copy of the ledger?"
+        2: "Does a carried FAIL line still read as FAIL after the carry?"
+        3: "Does the script report the count of carried lines against the source count?"
+      done:
+        family: done
+        pass: yes
+        4: "Is the pass condition a stated number of lines with zero refusals?"
+        5: "Can the run be repeated from a fresh copy with the same result?"
+        6: "Does the abandon rule cap redos at two?"
+      risk:
+        family: design-risk
+        pass: no
+        7: "Could a carried FAIL read as pass after the carry?"
+        8: "Could the script delete or edit a line in the source ledger?"
+        9: "Could the dry run hide the six stepless tasks that must be refiled?"
+    decisions:
+      risk-level:
+        pass: [none, low]
+        10:
+          scale: How risky is running this round as written?
+          levels: [none, low, medium, high, critical]
+      readiness:
+        pass: [ready]
+        11:
+          choice: Is the round ready to run or its output ready to accept?
+          options: [ready, revise, blocked, none-fits]
+      scope:
+        pass: [enough]
+        12:
+          choice: Can this be answered from the code shown?
+          options: [enough, partial, missing]
+mdl:
+  why: validate
+  area: data
+  uses: [container:world-pipeline, component:round-I2]
+  stage: design
+  risk: medium
+  problem: "Check round I2 before and after the next session runs it, agreement with local Clef not accuracy"

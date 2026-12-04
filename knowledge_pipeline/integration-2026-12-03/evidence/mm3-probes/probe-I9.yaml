@@ -1,0 +1,51 @@
+# MM3 probe for round I9 (chain_config.json replaces the env flags). Run LOCALLY: /workspace/tools/mm3local class <this file> --dry-run, then without --dry-run. Never the MCP tool or default config (hosted, costs money).
+# Pilot against the DRAFT plan block; the next session re-points `where` at the round's real output file(s) before judging output.
+mak:
+  goal: "Round I9 output matches its plan block (chain_config.json replaces the env flags)"
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-03/plan/ledger-task-list.yaml:515-545
+  ask:
+    concerns:
+      correct:
+        family: correctness
+        pass: yes
+        1: "Does the config cover all 20 env flags the live trace scripts read?"
+        2: "Does an env flag still work when the config file is absent?"
+        3: "Does a replay with the config equal the K02 replay with flags?"
+      done:
+        family: done
+        pass: yes
+        4: "Is each flag listed with its old default?"
+        5: "Is K02 replay equality the acceptance check?"
+        6: "Is a differing stage output recorded with its flag combination?"
+      risk:
+        family: design-risk
+        pass: no
+        7: "Could a flag set by nobody change a sealed window silently?"
+        8: "Could the config silently override an env flag?"
+        9: "Could the chain script set a flag the config ignores?"
+    decisions:
+      risk-level:
+        pass: [none, low]
+        10:
+          scale: How risky is running this round as written?
+          levels: [none, low, medium, high, critical]
+      readiness:
+        pass: [ready]
+        11:
+          choice: Is the round ready to run or its output ready to accept?
+          options: [ready, revise, blocked, none-fits]
+      scope:
+        pass: [enough]
+        12:
+          choice: Can this be answered from the code shown?
+          options: [enough, partial, missing]
+mdl:
+  why: validate
+  area: data
+  uses: [container:world-pipeline, component:round-I9]
+  stage: design
+  risk: medium
+  problem: "Check round I9 before and after the next session runs it, agreement with local Clef not accuracy"

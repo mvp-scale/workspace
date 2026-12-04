@@ -1,0 +1,51 @@
+# MM3 probe for round I0 (bridge notes in both ledgers). Run LOCALLY: /workspace/tools/mm3local class <this file> --dry-run, then without --dry-run. Never the MCP tool or default config (hosted, costs money).
+# Pilot against the DRAFT plan block; the next session re-points `where` at the round's real output file(s) before judging output.
+mak:
+  goal: "Round I0 output matches its plan block (bridge notes in both ledgers)"
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-03/plan/ledger-task-list.yaml:73-103
+  ask:
+    concerns:
+      correct:
+        family: correctness
+        pass: yes
+        1: "Does each figure in the bridge notes cite a file:line or an L#### id?"
+        2: "Does a figure that cannot be located become not-verified rather than a guess?"
+        3: "Do the notes state the one-stack reading as a plain sentence?"
+      done:
+        family: done
+        pass: yes
+        4: "Is each bridge note one atomic claim with one receipt?"
+        5: "Can a reader check each note against its cited line in under one minute?"
+        6: "Is the note owner named, with the C-0013 note flagged for decision 5?"
+      risk:
+        family: design-risk
+        pass: no
+        7: "Could a bridge note repeat a number from a superseded note without saying so?"
+        8: "Could a note be written into the wrong ledger of the two?"
+        9: "Could the notes claim an engine output is proven true?"
+    decisions:
+      risk-level:
+        pass: [none, low]
+        10:
+          scale: How risky is running this round as written?
+          levels: [none, low, medium, high, critical]
+      readiness:
+        pass: [ready]
+        11:
+          choice: Is the round ready to run or its output ready to accept?
+          options: [ready, revise, blocked, none-fits]
+      scope:
+        pass: [enough]
+        12:
+          choice: Can this be answered from the code shown?
+          options: [enough, partial, missing]
+mdl:
+  why: validate
+  area: data
+  uses: [container:world-pipeline, component:round-I0]
+  stage: design
+  risk: medium
+  problem: "Check round I0 before and after the next session runs it, agreement with local Clef not accuracy"

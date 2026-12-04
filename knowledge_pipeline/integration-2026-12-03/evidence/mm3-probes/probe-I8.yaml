@@ -1,0 +1,51 @@
+# MM3 probe for round I8 (warm replay with per-window cache). Run LOCALLY: /workspace/tools/mm3local class <this file> --dry-run, then without --dry-run. Never the MCP tool or default config (hosted, costs money).
+# Pilot against the DRAFT plan block; the next session re-points `where` at the round's real output file(s) before judging output.
+mak:
+  goal: "Round I8 output matches its plan block (warm replay with per-window cache)"
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-03/plan/ledger-task-list.yaml:484-514
+  ask:
+    concerns:
+      correct:
+        family: correctness
+        pass: yes
+        1: "Does the cached replay equal the uncached replay on every pile?"
+        2: "Is the cache keyed by a content hash?"
+        3: "Does a cache difference drop the cache?"
+      done:
+        family: done
+        pass: yes
+        4: "Is the equality check a script that compares outputs byte for byte?"
+        5: "Are the two edited files named?"
+        6: "Is the speed gain a stated number from a measured run?"
+      risk:
+        family: design-risk
+        pass: no
+        7: "Could a stale cache serve an old window after a source change?"
+        8: "Could the cache change the sealed output?"
+        9: "Could the cache be used before I7 lands?"
+    decisions:
+      risk-level:
+        pass: [none, low]
+        10:
+          scale: How risky is running this round as written?
+          levels: [none, low, medium, high, critical]
+      readiness:
+        pass: [ready]
+        11:
+          choice: Is the round ready to run or its output ready to accept?
+          options: [ready, revise, blocked, none-fits]
+      scope:
+        pass: [enough]
+        12:
+          choice: Can this be answered from the code shown?
+          options: [enough, partial, missing]
+mdl:
+  why: validate
+  area: data
+  uses: [container:world-pipeline, component:round-I8]
+  stage: design
+  risk: medium
+  problem: "Check round I8 before and after the next session runs it, agreement with local Clef not accuracy"
