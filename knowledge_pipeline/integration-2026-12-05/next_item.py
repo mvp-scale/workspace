@@ -84,7 +84,7 @@ def main():
     if not s:
         prov = [i["id"] for i in items if i.get("state") == "provisional" and not i.get("settled_by")]
         print("NOTHING STARTABLE. Provisional questions to settle first: " + (", ".join(prov) or "none")
-              + ". If none: send the batched NEEDS YOU and stop (see work-and-loop.md, END)."); return
+              + ". If none: list the open owner questions once and keep the loop armed (see /workspace/GO.md)."); return
     for i in (s if a[:1] == ["--all"] else s[:1]):
         print(f"{i['id']} [{i['kind']}] {i['title']} | cap {i.get('cap_min')} min | out {i.get('out', '-')}\n  check: {i.get('check')}")
 

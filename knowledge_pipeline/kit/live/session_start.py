@@ -20,7 +20,7 @@ if D:
 print("\nAUDIT FLAGS (steps ticked, answered by a later decision, old blocks, stalled):")
 fl = [x for x in sh("python3", "-I", str(H / "needs_you_audit.py")).splitlines() if "no flag" not in x]; print("\n".join("  " + x[:170] for x in fl) or "  none")
 print("\nCONTRACT:"); print("\n".join("  " + x for x in sh("python3", "-I", str(H / "contract_check.py")).splitlines()))
-print("\nPAGES:"); st = [x for x in sh("python3", "-I", str(H / "monitor_pages.py")).splitlines() if x.startswith(("STALE", "DOWN"))]
+print("\nPAGES (information only; rebuilding a page needs the owner's yes):"); st = [x for x in sh("python3", "-I", str(H / "monitor_pages.py")).splitlines() if x.startswith(("STALE", "DOWN"))]
 print("\n".join("  " + x[:150] for x in st) or "  all current (rebuild order: head_coverage.py and gates_heads.py first, then the four results pages)")
 pairs = [x for x in sh("python3", "-I", str(H / "ledger_pairs.py")).splitlines() if x.startswith(("MISSING", "NOCITE")) and "L2137" not in x]   # L2137 is a known legacy line that cannot be edited
 print("\nUNSCORED PREDICTIONS OR UNCITED CORRECTIONS (ledger_pairs.py):"); print("\n".join("  " + x[:150] for x in pairs[:6]) or "  none")
@@ -29,7 +29,6 @@ print("\n".join("  " + x[:130] for x in proc) or "  nothing"); print("  GPU memo
 sp = [l for l in led[::-1] if "hosted spend" in (l.get("text") or "").lower()]
 if sp:
     t = sp[0]["text"]; i = t.lower().index("hosted spend"); print("\nHOSTED SPEND (D43 cap 2.5 USD), last stated at " + sp[0]["id"] + ": " + t[max(0, i - 10): i + 140].replace("\n", " "))
-try:
-    ns = json.load(open(W / "projects/world-state/runs/pulse/next_steps.json"))["steps"]; nx = [s for s in ns if s["state"].startswith(("ready", "running"))][:2]
-    print("\nNEXT FREE ROUND (runs/pulse/next_steps.json):"); print("\n".join(f"  {s['n']}. {s['step'][:110]} [{s['state']}]" for s in nx) or "  none ready")
-except Exception: pass
+# 2026-12-05 (D67): next work comes from the loop queue; the 11-13 next_steps.json list is retired.
+nx = sh("python3", str(W / "integration-2026-12-05/next_item.py"), "--all").splitlines()
+print("\nNEXT STARTABLE (integration-2026-12-05/queue.yaml):"); print("\n".join("  " + x[:160] for x in nx if x and not x.startswith("  check")) or "  nothing")
