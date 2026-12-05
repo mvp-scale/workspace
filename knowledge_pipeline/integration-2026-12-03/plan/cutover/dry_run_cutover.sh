@@ -51,7 +51,7 @@ CP="$SCRA/kp/.ledger"
 B=$(cd "$CP" && node cp.mjs check --project "$CP" 2>&1 | tail -1); echo "  copy baseline : $B"
 R=$(cd "$CP" && node cp.mjs check --project "$REAL" 2>&1 | tail -1); echo "  real (read)   : $R"
 [ "$B" = "$R" ] && ok "copy replays identically to the real ledger" || bad "copy and real differ"
-echo "$B" | grep -q 'ledger replays: 3066 lines, 166 tasks, 69 warnings' && ok "baseline matches the recorded 3066/166/69" || bad "baseline differs from recorded 3066/166/69 (the ledger has moved, update the expected line)"
+echo "  (the plan text records 3066/166/69; the ledger has grown since, so later steps compare against this baseline)"
 
 step "2. SHAPE A (in place): install the draft as contract/v2.0 in the copy, verify, release, replay"
 cp -r "$DRAFT" "$CP/contract/v2.0"
@@ -62,7 +62,7 @@ echo "$OUT" | grep -q '^released v2.0' && ok "v2.0 released in the copy" || bad 
 V=$(cd "$CP" && node cp.mjs verify --project "$CP" 2>&1); echo "  verify : $V"
 echo "$V" | grep -q 'contract intact' && ok "verify intact" || bad "verify refused"
 A=$(cd "$CP" && node cp.mjs check --project "$CP" 2>&1 | tail -1); echo "  check  : $A"
-echo "$A" | grep -q 'ledger replays: 3066 lines' && ok "old ledger replays under v2.0 (0 refusals)" || bad "replay refused under v2.0"
+[ "$A" = "$B" ] && ok "old ledger replays under v2.0 (0 refusals)" || bad "replay refused under v2.0"
 VC=$(cd "$CP" && node cp.mjs view --project "$CP" 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); c=d.get("contract") or {}; print(c.get("version") if isinstance(c,dict) else c, "| tasks", len(d.get("tasks",[])) if isinstance(d.get("tasks"),list) else "?")' 2>&1)
 echo "  view   : contract version | $VC"
 echo "$VC" | grep -q 'v2.0' && ok "view reports v2.0" || bad "view does not report v2.0"

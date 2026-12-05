@@ -1,0 +1,40 @@
+mak:
+  goal: The excerpt states these facts
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-05/checks/vote-facts.txt
+  ask:
+    concerns:
+      takeover:
+        family: correctness
+        pass: yes
+        1: Per the shown file, does the owner line authorise takeover of stale tasks held by earlier sessions?
+        2: Per the shown file, does the owner line require cited evidence for closing a task?
+        3: Per the shown file, does the owner line authorise takeover of any task for any purpose without limit?
+      rule:
+        family: correctness
+        pass: yes
+        4: Per the shown file, may another agent take over a blocked task with start?
+        5: Per the shown file, must a task be blocked or similar before another agent takes it over with start?
+        6: Per the shown file, does the rule say only the owner may ever take over a task?
+      patch:
+        family: correctness
+        pass: yes
+        7: Per the shown file, do ledger tool tests go from 21 of 24 to 15 of 24 with the patch?
+        8: Per the shown file, is the who criterion reported as not met?
+        9: Per the shown file, has the patch been applied to the live ledger tool?
+    decisions:
+      clarity:
+        pass: [clear, mostly]
+        10:
+          scale: How clearly does the file state the facts asked about?
+          levels: [clear, mostly, vague, absent]
+      scope:
+        pass: [enough]
+        11:
+          choice: Can this be answered from the file shown?
+          options: [enough, partial, missing, none-fits]
+mdl:
+  uses: [component:d60-vote-facts]
+  area: [data, tests]

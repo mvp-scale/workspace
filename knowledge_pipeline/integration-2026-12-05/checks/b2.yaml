@@ -1,0 +1,40 @@
+mak:
+  goal: The excerpt states its measurement facts consistently
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-05/checks/b2-excerpt.txt
+  ask:
+    concerns:
+      b2-ranges:
+        family: correctness
+        pass: yes
+        1: Per `knowledge_pipeline/integration-2026-12-05/checks/b2-excerpt.txt`, is the window 101 after-dropping percent inside its registered range?
+        2: Per `knowledge_pipeline/integration-2026-12-05/checks/b2-excerpt.txt`, is the window 102 after-dropping percent inside its registered range?
+        3: Per `knowledge_pipeline/integration-2026-12-05/checks/b2-excerpt.txt`, is the window 101 registered range 40 to 70 percent?
+      b2-direction:
+        family: correctness
+        pass: yes
+        4: Per `knowledge_pipeline/integration-2026-12-05/checks/b2-excerpt.txt`, did the window 101 percent go down after dropping anchors?
+        5: Per `knowledge_pipeline/integration-2026-12-05/checks/b2-excerpt.txt`, did the window 102 percent go down after dropping anchors?
+        6: Per `knowledge_pipeline/integration-2026-12-05/checks/b2-excerpt.txt`, did the window 102 percent go up after dropping anchors?
+      b2-counts:
+        family: correctness
+        pass: yes
+        7: Per `knowledge_pipeline/integration-2026-12-05/checks/b2-excerpt.txt`, were 84 anchors dropped on window 101?
+        8: Per `knowledge_pipeline/integration-2026-12-05/checks/b2-excerpt.txt`, does window 102 have 904 stories?
+        9: Per `knowledge_pipeline/integration-2026-12-05/checks/b2-excerpt.txt`, does window 101 have 904 stories?
+    decisions:
+      clarity:
+        pass: [clear, mostly]
+        10:
+          scale: How clearly does the file state the facts asked about?
+          levels: [clear, mostly, vague, absent]
+      scope:
+        pass: [enough]
+        11:
+          choice: Can this be answered from the file shown?
+          options: [enough, partial, missing, none-fits]
+mdl:
+  uses: [component:d59-loop-check]
+  area: [data, tests]

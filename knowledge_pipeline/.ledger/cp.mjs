@@ -152,9 +152,11 @@ export function readme(c) {
 /** A task's state in words a person reads at a glance. */
 function say(st, t, staleIds) {
   const s = shown(st, t);
-  if (staleIds.includes(t.id)) return { tone: 'warn', label: 'Stalled', detail: `no update since ${t.lastTs.slice(0, 10)}` };
+  // 2026-12-05 owner: 'needs you' holds only owner calls to action. A block is one only when its own text starts NEEDS YOU; other blocks are parked.
+  if (s === 'blocked' && /^WAITING/i.test(t.blockedBy ?? '')) return { tone: 'quiet', label: 'Waiting', detail: t.blockedBy };
+  if (s === 'blocked') return /^NEEDS YOU/i.test(t.blockedBy ?? '') ? { tone: 'stop', label: 'Needs you', detail: t.blockedBy } : { tone: 'quiet', label: 'Parked', detail: t.blockedBy ?? '' };
+  if (staleIds.includes(t.id)) return { tone: 'live', label: 'Stalled', detail: `no update since ${t.lastTs.slice(0, 10)}` };
   if (s === 'in_progress') return { tone: 'live', label: 'In progress', detail: t.steps.length ? `${t.step} of ${t.steps.length} steps done` : 'no steps set' };
-  if (s === 'blocked') return { tone: 'stop', label: 'Blocked', detail: t.blockedBy ?? '' };
   if (s === 'completed') return { tone: 'quiet', label: 'Auto-review', detail: 'done; the reviewer ensemble judges it, nothing for you' };
   if (s === 'passed') return { tone: 'good', label: 'Passed', detail: '' };
   if (s === 'retry') return { tone: 'stop', label: 'Failed, retrying', detail: '' };
@@ -200,11 +202,10 @@ export function view(project, now = new Date().toISOString()) {
     contract: c?.version ?? null, lines: st.n, built: now,
     northStar: c?.northStar ?? {},
     counts: { passed: all.filter((t) => t.status === 'passed').length, live: all.filter((t) => t.status === 'in_progress').length,
-      needsYou: all.filter((t) => ['blocked'].includes(t.status)).length, awaitingReview: all.filter((t) => t.status === 'completed').length, ready: order.length, total: all.length },
+      needsYou: all.filter((t) => t.status === 'blocked' && t.tone === 'stop').length, awaitingReview: all.filter((t) => t.status === 'completed').length, ready: order.length, total: all.length },
     attention: [
-      ...all.filter((t) => t.status === 'blocked').map((t) => ({ id: t.id, why: /^NEEDS YOU/.test(t.detail) ? t.detail : `Needs you: ${t.detail}` })),   // 2026-11-12 owner: 'needs you' must hold only calls to action. Done tasks awaiting the automatic review (counts.awaitingReview) are not an owner action and no longer listed here.
-      ...staleIds.map((id) => ({ id, why: `Stalled: ${byId[id].detail}` })),
-      ...((rs) => rs.length ? [{ rule: rs[0].rule, why: `Decide: ${rs.length} rule${rs.length > 1 ? 's have' : ' has'} warned often enough to enforce: ${rs.map((r) => `${r.rule} (${r.runs} tasks)`).join(', ')}. Say 'enforce <rule>' for each you want the ledger to refuse; the rest stay warnings.` }] : [])(readyToEnforce(st)),
+      ...all.filter((t) => t.status === 'blocked' && t.tone === 'stop').map((t) => ({ id: t.id, why: t.detail })),   // 2026-11-12 owner: 'needs you' must hold only calls to action. Done tasks awaiting the automatic review (counts.awaitingReview) are not an owner action and no longer listed here.
+      ...((rs) => rs.length ? [{ rule: rs[0].rule, why: `Decide: ${rs.length} rule${rs.length > 1 ? 's have' : ' has'} warned often enough to enforce: ${rs.map((r) => `${r.rule} (${r.runs} tasks)`).join(', ')}. Say 'enforce <rule>' for each you want the ledger to refuse; the rest stay warnings.` }] : [])(readyToEnforce(st).filter((r) => st.modes[r.rule] !== 'warn')),   // a rule a decision line set to warn has been answered
       ...Object.keys(st.waves).filter((w) => waveStatus(st, w) === 'completed').map((w) => ({ wave: w, why: `Wave ${w} is complete: hold its ceremony` })),
     ],
     journey: (c?.journey.stages ?? []).map((s) => ({ id: s.id, name: s.name, question: s.question, goal: s.goal,

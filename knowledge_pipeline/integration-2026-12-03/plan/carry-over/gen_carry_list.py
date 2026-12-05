@@ -214,15 +214,15 @@ def main():
             b_form = {'verbs': ['focus' if row['kind'] == 'focus' else 'decision'], 'id': row['decision_id'], 'evidence': [ev, src],
                       **({'rule': row.get('rule'), 'mode': row.get('mode')} if row['class'] == 'rule-mode' else {})}
         elif row['class'] == 'engine-card':
-            a_act = 'none: the line stays'; b_form = {'verbs': ['engine --card'], 'task': 'T182', 'evidence': src}
+            a_act = 'none: the line stays'; b_form = {'verbs': ['engine --card'], 'task': f'T{max_t + 1}', 'evidence': src}
         elif row['class'] == 'measure':
-            a_act = 'none: the line stays'; b_form = {'verbs': ['measure --measures'], 'task': 'T182', 'evidence': src}
+            a_act = 'none: the line stays'; b_form = {'verbs': ['measure --measures'], 'task': f'T{max_t + 1}', 'evidence': src}
         else:
-            a_act = 'none: the line stays'; b_form = {'verbs': ['note'], 'task': 'T182', 'evidence': src}
+            a_act = 'none: the line stays'; b_form = {'verbs': ['note'], 'task': f'T{max_t + 1}', 'evidence': src}
         near = [v for v in row['voided_by'] if v['near'] and v['review'] != 'false']
         if near:
             a_act += '; void marker: ' + ', '.join(
-                f"note on {t or 'T182'} {'withdraws' if v['word'].startswith('withdraw') else 'supersedes'}:{row['line_id']} by:{v['by']}"
+                f"note on {t or f'T{max_t + 1}'} {'withdraws' if v['word'].startswith('withdraw') else 'supersedes'}:{row['line_id']} by:{v['by']}"
                 + ('' if v['review'] == 'confirmed' else ' (UNREVIEWED candidate: do not write)') for v in near)
         row['shape_A'] = a_act
         row['shape_B'] = b_form

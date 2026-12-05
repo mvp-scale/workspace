@@ -1,0 +1,44 @@
+mak:
+  goal: The handoff block and ledger lines shown state their facts consistently
+  verb: class
+  depth: quick
+  where:
+    - GO.md:1-6
+    - knowledge_pipeline/.ledger/ledger.jsonl:3092
+    - knowledge_pipeline/.ledger/ledger.jsonl:3165
+    - knowledge_pipeline/.ledger/ledger.jsonl:3178
+  ask:
+    concerns:
+      ledger-lines:
+        family: correctness
+        pass: yes
+        1: Does the ledger line about task T199 say the round failed?
+        2: Does the ledger line about task T199 say 40 percent of labels were flagged?
+        3: Does the ledger line about task T192 say the tool arm waits on decision 3?
+      mixed-a:
+        family: correctness
+        pass: yes
+        4: Does the D58 ledger line say GPU jobs may run without a further owner yes?
+        5: Does `GO.md` say the passing router setting saves 0 Clef requests?
+        6: Does `GO.md` allow MM3 to run through tools/mm3hosted?
+      mixed-b:
+        family: correctness
+        pass: yes
+        7: Does `GO.md` list exactly five owner asks?
+        8: Does `GO.md` give the first key-level student a macro AP of 0.62?
+        9: Does the D58 ledger line record the owner's answer to decision 1, the ledger shape?
+    decisions:
+      clarity:
+        pass: [clear, mostly]
+        10:
+          scale: How clearly do the files state the facts asked about?
+          levels: [clear, mostly, vague, absent]
+      scope:
+        pass: [enough]
+        11:
+          choice: Can this be answered from the code shown?
+          options: [enough, partial, missing, none-fits]
+mdl:
+  why: validate
+  stage: review
+  problem: Calibration of local MM3 on file-settled yes/no questions with a pre-registered key

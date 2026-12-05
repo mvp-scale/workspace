@@ -1,0 +1,43 @@
+mak:
+  goal: The brief and ledger lines shown support each comparison asked
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-03/decision-3-brief.md
+    - knowledge_pipeline/.ledger/ledger.jsonl:3084
+    - knowledge_pipeline/.ledger/ledger.jsonl:3178
+  ask:
+    concerns:
+      table:
+        family: correctness
+        pass: yes
+        1: In the readers table of the brief, does more than one reader pass?
+        2: In the brief, does the CPU router that answers 65.1% of questions pass?
+        3: In the brief, is the reader answering the most questions by CPU also the one with the most outputs inside tolerance?
+      compare:
+        family: correctness
+        pass: yes
+        4: In the brief, is the share answered by CPU in the "no" answers only setting lower than in the full router?
+        5: Is the flagged share in the T199 block line above the maximum share allowed in the T199 task line?
+        6: In the brief, does the 95% interval reported for 66.7% exclude 100?
+      limits:
+        family: correctness
+        pass: yes
+        7: Does the brief say the time saved by the "no" answers only setting was measured?
+        8: In the brief, is the multiple reported for rate 0.9 with false positives 0.0025 above the limit of 1?
+        9: In the brief, is the close neighbour of the "no" answers only setting inside tolerance?
+    decisions:
+      clarity:
+        pass: [clear, mostly]
+        10:
+          scale: How clearly do the files state the numbers needed?
+          levels: [clear, mostly, vague, absent]
+      scope:
+        pass: [enough]
+        11:
+          choice: Can this be answered from the code shown?
+          options: [enough, partial, missing, none-fits]
+mdl:
+  why: validate
+  stage: review
+  problem: Calibration of local MM3 on one-step inference questions with a pre-registered key

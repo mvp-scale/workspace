@@ -78,9 +78,14 @@ def warning_lines(src, rule, k=3):
     return out
 
 
+def carry_task(L):
+    """The carry-over task id: the next id above the highest task id of the list's v1 source (refiles start one above it, gen_carry_list.py)."""
+    return f"T{int(L['summary']['highest_ids']['task'][1:]) + 1}"
+
+
 def plan_B(L, a):
     rows, S = L['rows'], L['summary']
-    carry_t = 'T182'
+    carry_t = carry_task(L)
     P = []  # each: {'stage','argv','v1','kind'}
     add = lambda stage, argv, v1=None, kind='cp': P.append({'stage': stage, 'argv': argv, 'v1': v1, 'kind': kind})
     who = ['--who', a.who]
@@ -122,10 +127,12 @@ def plan_B(L, a):
     add('2', ['step', carry_t, '2'] + who)
     # stage 3: engine cards, measures (v1 order), open asks refiled, rule modes
     for r in rows:
-        if r['class'] == 'engine-card':
-            add('3', ['engine', carry_t, '--card', json.dumps(r['engine'], ensure_ascii=False)] + who, r['line_id'])
-        elif r['class'] == 'measure':
-            add('3', ['measure', carry_t, '--measures', json.dumps(r['measures'], ensure_ascii=False)] + who, r['line_id'])
+        if r['class'] in ('engine-card', 'measure'):
+            # through the kit's own writer: the engine/measure verbs drop text and evidence, so the v1 reference would be lost
+            field = 'engine' if r['class'] == 'engine-card' else 'measures'
+            line = {'kind': 'note', 'who': a.who, 'task': carry_t, field: r[field], 'text': carried_text(r),
+                    'evidence': [*r.get('evidence', []), {'type': 'file', 'ref': f"{LEDGER_REF}#{r['line_id']}"}]}
+            add('3', ['@marker', json.dumps(line, ensure_ascii=False)], r['line_id'], 'marker')
     for r in sel('carry-open-ask'):
         t, tl = r['refile_id_B'], r['task_line']
         crit = tl['acceptance'] or [f"The owner's answer is recorded as a decision citing v1:{r['line_id']} and the question text"]
@@ -447,7 +454,7 @@ def main():
     if a.verify:
         good = verify(L, a) if a.shape == 'B' else verify_A(L, a)
         if good and a.close_step and a.shape == 'B':
-            r = subprocess.run(['node', os.path.join(a.kit, 'cp.mjs'), 'step', 'T182', '4', '--who', a.who, '--project', a.project], capture_output=True, text=True)
+            r = subprocess.run(['node', os.path.join(a.kit, 'cp.mjs'), 'step', carry_task(L), '4', '--who', a.who, '--project', a.project], capture_output=True, text=True)
             print('step 4:', (r.stdout + r.stderr).strip())
         sys.exit(0 if good else 1)
     P = plan_B(L, a) if a.shape == 'B' else plan_A(L, a)

@@ -1,0 +1,219 @@
+diff --git a/knowledge_pipeline/.ledger/cp.mjs b/knowledge_pipeline/.ledger/cp.mjs
+--- a/knowledge_pipeline/.ledger/cp.mjs
++++ b/knowledge_pipeline/.ledger/cp.mjs
+@@ -76,6 +76,7 @@
+   return {
+     version: v.name, journey, order, capabilities: Object.fromEntries(order.map((id) => [id, rd(`capabilities/${id}.yaml`)])),
+     experience: rd('experience.yaml', {}), northStar: rd('north-star.yaml', {}), proof: rd('proof.yaml', { items: [] }).items, quality: rd('quality.yaml', { gates: [] }),
++    components: rd('components.yaml', null),
+     rules: { ledger: rd('rules/ledger.yaml', null), process: rd('rules/process.yaml', null) },
+   };
+ }
+@@ -89,6 +90,7 @@
+     capabilities: new Map(c.journey.domains.flatMap((d) => (d.capabilities ?? []).map((id) => [id, d.id]))),
+     goals: new Map(Object.values(c.capabilities).flatMap((x) => (x.goals ?? []).map((g) => [g.id, x.id]))),
+     gates: new Set((c.quality?.gates ?? []).map((g) => g.id)),
++    components: c.components ? new Set((c.components.stages ?? []).flatMap((s) => (s.components ?? []).map((x) => x.id))) : null,
+     order: c.order,
+   };
+ }
+@@ -229,7 +231,7 @@
+ const LINE_VERBS = {
+   add: ({ id, who, text, flag }) => ({ kind: 'task', who, task: id, title: flag('--title')[0] ?? text, text: flag('--title')[0] ?? text, why: flag('--why')[0] ?? '',
+     acceptance: flag('--acceptance'), steps: flag('--step').length ? flag('--step') : undefined, capability: flag('--capability')[0], domain: flag('--domain')[0],
+-    stage: flag('--stage')[0], goal: flag('--goal')[0], validator: flag('--validator')[0], needs: flag('--needs'),
++    stage: flag('--stage')[0], goal: flag('--goal')[0], component: flag('--component')[0], validator: flag('--validator')[0], needs: flag('--needs'),
+     ...(flag('--severity')[0] ? { severity: flag('--severity')[0], blast: flag('--blast')[0] } : {}), ...(flag('--wave')[0] ? { wave: flag('--wave')[0] } : {}) }),
+   start: ({ id, who }) => ({ kind: 'start', who, task: id, text: `${id} started` }),
+   step: ({ id, who, text }) => ({ kind: 'step', who, task: id, step: Number(text.split(' ')[0]), text: `${id} step ${text}` }),
+@@ -245,25 +247,31 @@
+   decision: ({ id, who, ev, text, flag }) => ({ kind: 'decision', who, decision: id, text, evidence: ev, ...(flag('--rule')[0] ? { rule: flag('--rule')[0], mode: flag('--mode')[0] } : {}) }),
+ };
+ 
++/** The files the viewer reads from beside the project folder. A missing one is an error that names it, never an empty tab. */
++export const SIDE = { runs: ['runs-live'], history: ['runs-history.jsonl'], phases: ['projects', 'world-state', 'phases.json'], training: ['training', 'training.json'] };
++function side(project, key) {
++  const f = join(resolve(project), '..', ...SIDE[key]);
++  if (!existsSync(f)) throw new Error(`missing side file: ${f}`);
++  return f;
++}
++
+ /** Heartbeat files (kit/live/heartbeat.py) next to the project folder: one per running job, read fresh on every load. */
+ export function liveRuns(project) {
+-  const dir = join(resolve(project), '..', 'runs-live');
+-  if (!existsSync(dir)) return [];
++  const dir = side(project, 'runs');
+   return readdirSync(dir).filter((n) => n.endsWith('.json')).map((n) => { try { return JSON.parse(readFileSync(join(dir, n), 'utf8')); } catch { return null; } }).filter(Boolean);
+ }
+ 
+ /** Finished runs (kit/live/heartbeat.py appends one line per run). Read fresh; the page gets the newest 30 and a per-day count. */
+ function histRead(project) {
+-  const f = join(resolve(project), '..', 'runs-history.jsonl');
+-  if (!existsSync(f)) return [];
++  const f = side(project, 'history');
+   return readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean)
+     .sort((a, b) => String(b.ended).localeCompare(String(a.ended)));
+ }
+ export function liveData(project) {
+   const all = histRead(project), byDay = {};
+   for (const r of all) { const d = String(r.ended ?? '').slice(0, 10); const x = (byDay[d] ??= { done: 0, failed: 0, other: 0 }); x[r.state === 'done' ? 'done' : r.state === 'failed' ? 'failed' : 'other']++; }
+-  let phases = [];
+-  try { phases = JSON.parse(readFileSync(join(resolve(project), '..', 'projects', 'world-state', 'phases.json'), 'utf8')).phases ?? []; } catch { /* no definitions file */ }
++  const phases = JSON.parse(readFileSync(side(project, 'phases'), 'utf8')).phases ?? [];
++  side(project, 'training');   // served by /training; checked here so /data fails with the rest
+   return { live: liveRuns(project), history: all.slice(0, 30), historyTotal: all.length, byDay, phases };
+ }
+ export function historyPage(project, q) {
+@@ -279,13 +287,16 @@
+   return createServer((req, res) => {
+     const path = (req.url ?? '/').split('?')[0];
+     if (req.method !== 'GET') { res.writeHead(405); return res.end('read only'); }
+-    if (path.endsWith('/history')) { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify(historyPage(project, Object.fromEntries(new URL(req.url, 'http://x').searchParams)))); }
++    if (path.endsWith('/history')) {
++      try { const page = JSON.stringify(historyPage(project, Object.fromEntries(new URL(req.url, 'http://x').searchParams))); res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(page); }
++      catch (e) { res.writeHead(500, { 'content-type': 'text/plain' }); return res.end(String(e)); }
++    }
+     if (path.endsWith('/training')) {
+-      try { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(readFileSync(join(resolve(project), '..', 'training', 'training.json'))); }
++      try { const body = readFileSync(join(resolve(project), '..', 'training', 'training.json')); res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(body); }
+       catch (e) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('no training.json; run build_training.py'); }
+     }
+     if (path.endsWith('/data')) {
+-      try { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify({ ...view(project), ...liveData(project) })); }
++      try { const body = JSON.stringify({ ...view(project), ...liveData(project) }); res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(body); }
+       catch (e) { res.writeHead(500, { 'content-type': 'text/plain' }); return res.end(e instanceof Violation ? `${e.rule}: ${e.message} (fix: ${e.fix})` : String(e)); }
+     }
+     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+diff --git a/knowledge_pipeline/.ledger/engine.mjs b/knowledge_pipeline/.ledger/engine.mjs
+--- a/knowledge_pipeline/.ledger/engine.mjs
++++ b/knowledge_pipeline/.ledger/engine.mjs
+@@ -23,6 +23,8 @@
+   'duplicate-ceremony', 'unknown-task', 'unknown-wave', 'unknown-need', 'bad-transition', 'chain-broken', 'no-evidence', 'self-verdict', 'bad-result',
+   'no-criteria', 'verdict-inconsistent', 'unknown-space', 'no-validation', 'settled', 'no-new-evidence', 'bad-coverage', 'bad-mode']);
+ export const READY_AFTER = 3;
++/** Who wrote a line: a model letter and effort digit (? when the effort is unknown), or the owner. */
++export const WHO = /^(?:[HSOF][1-5?]|owner)$/;
+ 
+ export class Violation extends Error {
+   constructor(rule, message, fix) {
+@@ -103,6 +105,8 @@
+   };
+   if (!KINDS.has(l.kind)) bad('bad-kind', `unknown kind "${l.kind}"`, `use one of: ${[...KINDS].join(', ')}`);
+   if (!l.who) bad('no-who', 'every line names who wrote it', 'add "who"');
++  // The tool writes its own warning lines as "cp"; they are not held to the format, or an enforced rule would refuse every warned append.
++  if (!WHO.test(l.who) && !(l.kind === 'warning' && l.who === 'cp')) soft('who-format', `who "${l.who}" is not a model code or owner`, 'use [HSOF] plus 1-5 or ? (for example S3), or owner');
+   if (!l.text && !l.title) bad('no-text', 'every line carries one plain sentence', 'add "text"');
+   if (!l.ts) bad('no-ts', 'every line carries a UTC timestamp', 'add "ts"');
+   if (l.prev !== undefined && l.prev !== st.last) bad('chain-broken', `line ${l.id} does not follow the line before it`, 'a line is never edited or removed; append a correcting line instead');
+@@ -129,6 +133,7 @@
+       idOk('task', l.task);
+       if (st.tasks[l.task]) bad('duplicate-task', `task "${l.task}" already exists`, 'use a new task id; to retry a task, append "start"');
+       short('title', LIMITS.title);
++      if (l.component != null && st.space?.components && !st.space.components.has(l.component)) soft('unknown-component', `component "${l.component}" is not in the contract`, 'use a component id from components.yaml');
+       if (!Array.isArray(l.acceptance) || !l.acceptance.length || l.acceptance.length > LIMITS.criteria || l.acceptance.some((a) => typeof a !== 'string' || !a)) {
+         soft('no-acceptance', `a task lists 1 to ${LIMITS.criteria} acceptance criteria`, 'add "acceptance":["what must be true",...]');
+       } else if (l.acceptance.some((a) => a.length > LIMITS.criterion)) soft('acceptance-too-long', `a criterion is over ${LIMITS.criterion} characters`, 'split it into two criteria');
+@@ -290,7 +295,7 @@
+         blast: l.blast ?? null, priority: /^B\d+$/.test(l.task) ? priorityOf(l.severity, l.blast) : null, status: 'open', needs: l.needs ?? [], wave: l.wave ?? null,
+         budget: l.budget ?? null, spent: 0, attempts: 0, fails: 0, unexplained: 0, pendingRetry: false, overBudget: false, who: null, proof: null,
+         steps: l.steps ?? [], step: 0, validator: l.validator ?? null, writes: l.writes ?? [], notes: [], lastTs: l.ts,
+-        stage: l.stage ?? null, domain: l.domain ?? null, capability: l.capability ?? null, goal: l.goal ?? null };
++        stage: l.stage ?? null, domain: l.domain ?? null, capability: l.capability ?? null, goal: l.goal ?? null, component: l.component ?? null };
+       if (l.from && st.opps[l.from]) st.opps[l.from].status = 'promoted';
+       break;
+     case 'step':
+diff --git a/knowledge_pipeline/.ledger/test/engine.test.mjs b/knowledge_pipeline/.ledger/test/engine.test.mjs
+new file mode 100644
+--- /dev/null
++++ b/knowledge_pipeline/.ledger/test/engine.test.mjs
+@@ -0,0 +1,90 @@
++// Tests for the rules added by round I3a: the who format, the task component, and the viewer failing loudly on a missing side file.
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, renameSync, rmSync } from 'node:fs';
++import { createRequire } from 'node:module';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import { apply, empty, replay, serialise, DAY_ONE, Violation } from '../engine.mjs';
++import { KIT, SIDE, contract, space, serve } from '../cp.mjs';
++
++let clock = 0;
++const line = (kind, who, extra = {}) => ({ kind, who, ts: new Date(Date.UTC(2026, 11, 4, 10, 0, clock++)).toISOString(), text: `${kind} line`, ...extra });
++const task = (id, who, extra = {}) => line('task', who, { task: id, title: `Do ${id}`, acceptance: ['it works'], steps: ['one', 'two'], ...extra });
++const E = [{ type: 'test', ref: 'x' }];
++const rules = (r) => r.warnings.map((w) => w.rule);
++const refused = (st, l) => { try { apply(st, l); return null; } catch (e) { if (e instanceof Violation) return e.rule; throw e; } };
++
++test('who-format accepts a model code or owner and warns on anything else', () => {
++  const st = empty();
++  for (const who of ['H1', 'S5', 'O?', 'F?', 'owner']) assert.deepEqual(rules(apply(st, line('note', who))), [], who);
++  for (const who of ['agent', 'cp', 'S0', 'S6', 'S3b', 's3', 'owner2', 'V2']) assert.deepEqual(rules(apply(st, line('note', who))), ['who-format'], who);
++});
++
++test('who-format enforced: earlier lines still replay, a new bad who is refused, a tool-written warning is not', () => {
++  const st = empty();
++  const raws = [];
++  const add = (l) => { const raw = serialise(st, l); const r = apply(st, JSON.parse(raw)); raws.push(raw); return r; };
++  add(line('note', 'agent'));
++  add(line('decision', 'owner', { decision: 'D1', rule: 'who-format', mode: 'enforce', evidence: E }));
++  assert.equal(refused(st, line('note', 'agent')), 'who-format');
++  assert.deepEqual(rules(add(line('warning', 'cp', { rule: 'title-too-long' }))), []);
++  assert.equal(refused(st, line('note', 'cp')), 'who-format');
++  assert.equal(replay(raws.join('\n')).n, 3);
++});
++
++test('unknown-component warns for a value outside the contract list; a listed id and no component pass', () => {
++  const st = empty({ space: { stages: new Set(), domains: new Map(), capabilities: new Map(), goals: new Map(), components: new Set(['heads', 'contract']), order: [] } });
++  assert.deepEqual(rules(apply(st, task('T1', 'S3', { component: 'heads' }))), []);
++  assert.deepEqual(rules(apply(st, task('T2', 'S3'))), []);
++  assert.deepEqual(rules(apply(st, task('T3', 'S3', { component: 'nowhere' }))), ['unknown-component']);
++  assert.equal(st.tasks.T1.component, 'heads');
++});
++
++test('the component list is read from components.yaml; a contract without that file is not checked', () => {
++  const base = { journey: { stages: [{ id: 's' }], domains: [{ id: 'D', stage: 's' }] }, capabilities: {}, order: [] };
++  const sp = space({ ...base, components: { stages: [{ id: 'read', components: [{ id: 'a' }] }, { id: 'x', components: [{ id: 'b' }] }], consumers: [{ id: 'c' }] } });
++  assert.deepEqual([...sp.components], ['a', 'b']);
++  assert.equal(space({ ...base, components: null }).components, null);
++  assert.deepEqual(rules(apply(empty({ space: space(base) }), task('T1', 'S3', { component: 'anything' }))), []);
++});
++
++test('the viewer: /data names each missing side file instead of showing empty tabs, and /history does not crash', async () => {
++  const root = mkdtempSync(join(tmpdir(), 'kit-side-'));
++  const project = join(root, 'project');
++  mkdirSync(project);
++  mkdirSync(join(root, 'runs-live'));
++  mkdirSync(join(root, 'projects', 'world-state'), { recursive: true });
++  mkdirSync(join(root, 'training'));
++  writeFileSync(join(root, 'runs-history.jsonl'), '');
++  writeFileSync(join(root, 'projects', 'world-state', 'phases.json'), '{"phases":[]}');
++  writeFileSync(join(root, 'training', 'training.json'), '{}');
++  const server = serve(project, 0);
++  await new Promise((ok) => server.once('listening', ok));
++  const get = async (path) => { const r = await fetch(`http://127.0.0.1:${server.address().port}/${path}`); return [r.status, await r.text()]; };
++  try {
++    assert.equal((await get('data'))[0], 200);
++    for (const parts of Object.values(SIDE)) {
++      const f = join(root, ...parts);
++      renameSync(f, `${f}.away`);
++      const [status, text] = await get('data');
++      assert.equal(status, 500, f);
++      assert.ok(text.includes(`missing side file: ${f}`), text);
++      renameSync(`${f}.away`, f);
++    }
++    renameSync(join(root, 'runs-history.jsonl'), join(root, 'h.away'));
++    assert.equal((await get('history'))[0], 500);
++    assert.equal((await get('training'))[0], 200, 'the server is still up');
++  } finally {
++    server.closeAllConnections();
++    server.close();
++    rmSync(root, { recursive: true });
++  }
++});
++
++test('the engine\'s day-one rules still match the released contract', () => {
++  const Y = createRequire(`${KIT}/package.json`)('yaml');
++  const r = Y.parse(readFileSync(`${KIT}/contract/v1.0/rules/ledger.yaml`, 'utf8'));
++  assert.deepEqual([...DAY_ONE].sort(), [...r.enforcement.day_one.rules].sort());
++  assert.equal(contract(KIT).version, 'v1.0');
++});

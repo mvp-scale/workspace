@@ -1,0 +1,47 @@
+mak:
+  goal: "Decide whether the I1a draft fixes and the I6 repeat census meet their registered criteria as recorded"
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-03/evidence/conversion-monitor/i1a-replay-3066.txt
+    - knowledge_pipeline/integration-2026-12-03/plan/contract-v2.0-draft/rules/ledger.yaml
+    - knowledge_pipeline/integration-2026-12-03/evidence/conversion-monitor/i6-output.txt
+    - knowledge_pipeline/integration-2026-12-03/evidence/conversion-monitor/i6-ranking-output.txt
+  ask:
+    concerns:
+      replay:
+        family: correctness
+        pass: yes
+        1: "Does the replay output show 3066 ledger lines replayed with exit code 0?"
+        2: "Is the ready_after threshold marked provisional with a named owner of the value?"
+        3: "Is the window_hours threshold marked provisional?"
+      census:
+        family: done
+        pass: yes
+        4: "Does the census output report rates for window 101 and window 102?"
+        5: "Are story, anchor and fact slot rates all reported with counts?"
+        6: "Does the ranking output state that there is no ranking signal yet?"
+      risk:
+        family: design-risk
+        pass: no
+        7: "Does any of these outputs claim the repeat rates measure accuracy?"
+        8: "Does the replay output report any refused ledger line?"
+        9: "Is any of the two marked thresholds given a changed numeric value in a comment?"
+    decisions:
+      risk-level:
+        pass: [none, low]
+        10:
+          scale: How risky is recording these results as they are?
+          levels: [none, low, medium, high, critical]
+      readiness:
+        pass: [ready]
+        11:
+          choice: Can these results be recorded as they are, with range misses kept as misses?
+          options: [ready, revise, blocked, none-fits]
+mdl:
+  why: validate
+  area: data
+  uses: [container:world-pipeline, component:round-I6]
+  stage: build
+  risk: low
+  problem: "Closure check, agreement of a local model with the reading, not accuracy"

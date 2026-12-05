@@ -205,7 +205,7 @@ function h(tag, a, ...kids) {
 const set = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
 const KIND = { wave: 'Phase opened', task: 'Task added', start: 'Started', step: 'Step done', done: 'Done', verdict: 'Verdict', block: 'Blocked', postmortem: 'Post-mortem', ceremony: 'Phase review',
   decision: 'Decision', focus: 'Focus', warning: 'Warning', note: 'Note', exception: 'Exception', drop: 'Dropped', opportunity: 'Opportunity' };
-const GROUPS = [['quiet', 'Waiting'], ['ready', 'Ready'], ['live', 'In progress'], ['need', 'Needs you'], ['good', 'Passed'], ['done', 'Done, no verdict yet · nothing for you']];
+const GROUPS = [['quiet', 'Waiting'], ['ready', 'Ready'], ['live', 'In progress'], ['need', 'Needs you'], ['parked', 'Finished without passing'], ['good', 'Passed'], ['done', 'Done, no verdict yet · nothing for you']];
 const ICON = { training: 'M2 13l3-5 3 2 3-6 3 3M2 14h12', engine: 'M2 12.500l3.500-4 3 2.500L14 4M10.500 4H14v3.500', live: 'M2 8a6 6 0 1012 0A6 6 0 002 8zM8 5v3.500l2 1.500', story: 'M1.5 8h3l2-5 3 10 2-5h3', map: 'M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z', work: 'M2 3h3v10H2zM6.5 3h3v6h-3zM11 3h3v8h-3z', quality: 'M8 1.5l5.5 2v4.2c0 3-2.2 5-5.5 6.8C4.700 12.700 2.500 10.700 2.500 7.700V3.500z', rules: 'M2.500 4h11M2.500 8h11M2.500 12h6' };
 const VIEWS = [['story', 'Story'], ['engine', 'Engine'], ['live', 'Live'], ['map', 'Map'], ['work', 'Work'], ['training', 'Training'], ['quality', 'Quality'], ['rules', 'Rules']];
 
@@ -214,9 +214,9 @@ if (!VIEWS.some((v) => v[0] === view)) view = 'story';
 let T = {}, CAP = {}, DOM = {}, STG = {}, GATE = {}, PH = {}, PHT = {};
 
 const tone = (t) => (t.label === 'Dropped' ? 'drop' : t.tone);
-const grp = (t) => { if (t.status === 'completed') return 'done'; const x = tone(t); return x === 'stop' || x === 'warn' ? 'need' : x; };   // 2026-11-12 owner: finished tasks awaiting the automatic review are not an owner action; own column
+const grp = (t) => { if (t.status === 'completed') return 'done'; if (t.status === 'failed' || t.label === 'Parked') return 'parked'; const x = tone(t); return x === 'stop' || x === 'warn' ? 'need' : x; };   // 2026-11-12 owner: finished tasks awaiting the automatic review are not an owner action; own column
 const live = (list) => list.filter((t) => tone(t) !== 'drop');
-function counts(list) { const c = { good: 0, live: 0, need: 0, ready: 0, quiet: 0, done: 0, total: 0 }; for (const t of live(list)) { c[grp(t)]++; c.total++; } return c; }
+function counts(list) { const c = { good: 0, live: 0, need: 0, parked: 0, ready: 0, quiet: 0, done: 0, total: 0 }; for (const t of live(list)) { c[grp(t)]++; c.total++; } return c; }
 const ago = (ts) => { const s = Math.max(0, (Date.now() - new Date(ts).getTime()) / 1000); return s < 90 ? 'just now' : s < 5400 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago`; };
 const first = (s) => (s || '').split(/(?<=[.;])\s/)[0];
 const pctOf = (n, d) => (d ? Math.round((100 * n) / d) : 0);
@@ -232,7 +232,7 @@ const currentStage = () => (D.journey.find((s) => { const c = counts(tasksIn('st
 /* ---------- small parts ---------- */
 const seg = (c) => {
   if (!c.total) return h('div', { class: 'seg' });
-  return h('div', { class: 'seg' }, [['good', 'good'], ['live', 'live'], ['need', 'warn'], ['ready', 'ready'], ['quiet', 'quiet'], ['done', 'quiet']].map(([k, v]) => c[k] ? h('i', { style: `width:${(100 * c[k]) / c.total}%;background:var(--${v})` }) : null));
+  return h('div', { class: 'seg' }, [['good', 'good'], ['live', 'live'], ['need', 'warn'], ['ready', 'ready'], ['quiet', 'quiet'], ['parked', 'quiet'], ['done', 'quiet']].map(([k, v]) => c[k] ? h('i', { style: `width:${(100 * c[k]) / c.total}%;background:var(--${v})` }) : null));
 };
 const pill = (t) => h('span', { class: `pill t-${tone(t)}`, text: t.label });
 const squares = (list) => h('div', { class: 'sq' }, list.length ? list.map((t) => h('i', { class: `t-${tone(t)}`, title: `${t.id} ${t.title}: ${t.label}` })) : h('i', { class: 'none', title: 'no tasks yet' }));
@@ -414,7 +414,7 @@ function work() {
   /* 2026-11-12 owner: the board shows only active work. Passed and Done are both finished (Passed = judged, Done = no verdict yet), so they live in one history strip at the bottom, newest first. */
   const cols = GROUPS.filter(([g]) => g !== 'good' && g !== 'done').map(([g, label]) => {
     const ts = list.filter((t) => grp(t) === g).sort((a, b) => (g === 'ready' ? (a.next - b.next) : 0) || a.id.localeCompare(b.id, undefined, { numeric: true }));
-    return h('div', { class: `col t-${g === 'need' ? 'warn' : g}` }, h('h3', null, h('i'), label, h('span', { class: 'num', text: ts.length })),
+    return h('div', { class: `col t-${g === 'need' ? 'warn' : g === 'parked' ? 'quiet' : g}` }, h('h3', null, h('i'), label, h('span', { class: 'num', text: ts.length })),
       ts.length ? ts.map(card) : h('div', { class: 'empty', text: '—' }));
   });
   const fin = list.filter((t) => t.status === 'passed' || t.status === 'completed').sort((p, q) => String(q.last).localeCompare(String(p.last)));

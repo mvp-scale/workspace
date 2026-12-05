@@ -77,6 +77,7 @@ if not {1,2,3,4,5}<={s['id'] for s in sw} or any('nothing moves if silent' not i
 cardof={}
 for f in sorted(glob.glob(os.path.join(CARDS,'card-*.yaml'))):
     cd=yaml.safe_load(open(f)); cardof.setdefault(cd.get('component'),[]).append(os.path.basename(f))
+    if cd.get('status') not in ('none','filled'): errs.append(f"card {os.path.basename(f)}: status {cd.get('status')!r} is not none or filled")
 for cid in sorted(comp):
     if cid not in cardof: errs.append(f'component {cid}: no card file in {CARDS}')
 for cid in cardof:

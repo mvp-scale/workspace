@@ -1,0 +1,43 @@
+mak:
+  goal: The three files shown state their facts consistently
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-03/decision-3-brief.md
+    - knowledge_pipeline/kit/live/loop_permissions.json:1-40
+    - tools/mm3local
+  ask:
+    concerns:
+      brief-scope:
+        family: correctness
+        pass: yes
+        1: Does `knowledge_pipeline/integration-2026-12-03/decision-3-brief.md` report reader results on 880 stories?
+        2: Does `knowledge_pipeline/integration-2026-12-03/decision-3-brief.md` say the CPU reader saw the full article text?
+        3: Does `knowledge_pipeline/integration-2026-12-03/decision-3-brief.md` say the engine code raises an error when a question key is missing?
+      brief-numbers:
+        family: correctness
+        pass: yes
+        4: Per `knowledge_pipeline/integration-2026-12-03/decision-3-brief.md`, is tolerance (d) met at true-positive rate 0.9, false positives 0.0025?
+        5: Per `knowledge_pipeline/integration-2026-12-03/decision-3-brief.md`, is the worst output of the CPU router with "no" answers only at 1 or less?
+        6: Per `knowledge_pipeline/integration-2026-12-03/decision-3-brief.md`, does Clef wording 0 against wording 1 pass the worst-output rule?
+      rules:
+        family: correctness
+        pass: yes
+        7: Does `knowledge_pipeline/kit/live/loop_permissions.json` list a job on the 5090 among the items that need the owner's yes?
+        8: Does `knowledge_pipeline/kit/live/loop_permissions.json` list a git commit among the items free to run?
+        9: Does `tools/mm3local` point MM3 at 127.0.0.1 port 8018?
+    decisions:
+      clarity:
+        pass: [clear, mostly]
+        10:
+          scale: How clearly do the files state the facts asked about?
+          levels: [clear, mostly, vague, absent]
+      scope:
+        pass: [enough]
+        11:
+          choice: Can this be answered from the code shown?
+          options: [enough, partial, missing, none-fits]
+mdl:
+  why: validate
+  stage: review
+  problem: Calibration of local MM3 on file-settled yes/no questions with a pre-registered key

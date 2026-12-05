@@ -1,0 +1,45 @@
+mak:
+  goal: "Resource rule marks a resource measured only when all four conditions are met"
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/projects/world-state/resource_rule.py
+    - knowledge_pipeline/integration-2026-12-03/evidence/conversion-monitor/i10c-rule-output.txt
+  ask:
+    concerns:
+      correct:
+        family: correctness
+        pass: yes
+        1: "Is a resource marked measured only if all four conditions are true?"
+        2: "Does the units condition require at least 5 checkable units?"
+        3: "Is a condition with an empty registry counted as not met?"
+      done:
+        family: done
+        pass: yes
+        4: "Does the output list all 26 resources with a status?"
+        5: "Does the output report zero resources meeting four of four?"
+        6: "Does the rule record the L2885 baseline?"
+      risk:
+        family: design-risk
+        pass: no
+        7: "Could a series named only as free text count as the series condition?"
+        8: "Does the script modify the resources csv?"
+        9: "Does any resource appear as measured in the output?"
+    decisions:
+      risk-level:
+        pass: [none, low]
+        10:
+          scale: How risky is recording this table?
+          levels: [none, low, medium, high, critical]
+      readiness:
+        pass: [ready]
+        11:
+          choice: Is the table ready to record?
+          options: [ready, revise, blocked, none-fits]
+mdl:
+  why: validate
+  area: data
+  uses: [container:world-pipeline, component:round-I10c]
+  stage: build
+  risk: low
+  problem: "Check resource rule, agreement with local Clef not accuracy"

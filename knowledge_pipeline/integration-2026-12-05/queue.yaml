@@ -1,0 +1,135 @@
+# Work queue for the 2026-12-05 loop (planner B [O2], design only; nothing here has been run).
+# State file: the main session is its ONLY writer, and changes `state` only after the matching ledger line exists.
+# The ledgers are the record; if this file and a ledger disagree, the ledger wins and this file is corrected.
+# Paths in checks: KP=/workspace/knowledge_pipeline  WS=$KP/projects/world-state  NEW=$KP/integration-2026-12-05
+#   NI="python3 $NEW/next_item.py"   LED="node /workspace/tools/ledger.mjs"  (World Engine ledger)
+# Fields: id | ref (ledger id) | kind | depends_on | needs: none | provisional:<question> | gate:<name>
+#   state: ready | provisional (needs a decision-layer answer; set settled_by: D.. when answered) | gated | parked
+#          | done | failed-stands (a failed round, recorded; never re-run on the same data) | packet-ready (work done, the close waits on a gate)
+#   cap_min (wall clock, hard stop) | out (only folder written) | check (read-only shell; exit 0 = item finished)
+#   redo_if_overturned (provisional only) | main_phase: true if the item is on the main-phase checklist
+# Gate names: owner-words (the owner's own sentence is the deliverable), takeover (D46: close a task held by S?),
+#   kit-change, restart, live-change (page or live pipeline code), engine-change, contract-release, gpu, hosted,
+#   human-raters, scope-D58 (does D58 reach knowledge-page evidence work), commit,
+#   decision-3 (L3165 + ledger-task-list I4/I5/I10a owner_needs: the rule AND a HOLD lift by name come before the run; no sealed or descriptive pre-run),
+#   abandon-rule (a recorded abandon rule stopped the round; only the owner reopens it, or new evidence under a new id),
+#   method-order (CLAUDE.md: "12 steps, in order, as written"; current step is 3 (S-0003 open); no recorded decision lets steps 4-11 run first),
+#   truth (ask 2 / G2: what counts as truth; proxy truth or Clef-as-reference is that question, not a data question).
+# settled_by: the L#### of a DECISION-LAYER note (decision-layer.md section 3 step 11), never a `decision` line; D-ids are owner decisions.
+# Ledger states verified from raw lines L3067-L3195 on 2026-12-05 (research) and `ledger list` (engine).
+# REVIEW 2026-12-05 [O2]: gated B4-B7, T192/T193/T198, I6fwd4, S04p/S05off/S08b, S07c, S11p (see review.md); first batch reordered.
+# Run a check with its variables set: python3 $NEW/next_item.py --check <id>  (raw strings need KP, WS, NEW, NI, LED).
+
+items:
+# ---------- FIRST BATCH (startable now; see work-and-loop.md section 5). File order = pick order. ----------
+- {id: B3, ref: S-0003, kind: analysis, title: "Step 3 truth map (current step): settle the N-0055 split key by key from source files (licence, text covered, fit); remaining splits recorded as splits; feeds ask 2", depends_on: [], needs: none, state: done, closed_by: N-0056, cap_min: 30, main_phase: true,
+   out: "$NEW/b3-truthmap/",
+   check: "python3 -c \"import csv,sys;r=list(csv.DictReader(open('$NEW/b3-truthmap/truth_map_v2.tsv'),delimiter='\\t'));sys.exit(0 if len(r)==16 and all(x.get('source') and x.get('licence') for x in r) else 1)\""}
+- {id: T181, ref: T181, kind: analysis, title: "Outside judges per head: map evidence/outside-truth-candidates.md to heads, licence and on-disk status (no fetch); feeds ask 2", depends_on: [B3], needs: none, state: done, closed_by: L3205, cap_min: 30, main_phase: true,
+   out: "$NEW/t181-judges/", check: "test -s $NEW/t181-judges/judges.tsv"}
+- {id: B8, ref: "T184,T185,T194,T200,T183", kind: packet, title: "Close packets v2 (new files): T184 with the L3194 correction; T185 (FAILED), T194 (partial), T200 close-as-recorded; T183 with rule R-T183 (F-0020); one shared takeover ask", depends_on: [], needs: none, state: done, closed_by: L3203, cap_min: 20, main_phase: true,
+   out: "$NEW/packets/",
+   check: "for t in T183 T184 T185 T194 T200; do test -s $NEW/packets/close-$t.md || exit 1; done"}
+- {id: PRED, ref: "engine R-*", kind: housekeeping, title: "Score every engine prediction still 'waiting' whose check file exists; each one left gets a note saying why it cannot be scored", depends_on: [], needs: none, state: done, closed_by: N-0057, cap_min: 10, main_phase: true,
+   check: "node /workspace/tools/ledger.mjs score | head -1 | grep -q ', 0 waiting)'", note: "15 waiting on 2026-12-05. If some cannot be scored, the check never passes: after the notes are written, set state done on the note line ids (M5 allows 'or each left has a note')"}
+- {id: B2, ref: T195, kind: analysis, title: "NEW measurement (I6 MISS L3122 stands, ranges were predictions not bars): filter generic anchors (top 1 percent story frequency, fixed before counting), recompute same-anchor share and fact-slot rate on sealed 101/102 (read-only)", depends_on: [], needs: none, state: done, closed_by: L3200, cap_min: 20, main_phase: true,
+   out: "$KP/projects/world-state/runs/pulse/q-b2-anchors/",
+   check: "test -s $KP/projects/world-state/runs/pulse/q-b2-anchors/anchors_filtered.json", note: "routed by L3123/L3161; one filter only; a result outside 30-60 is a finding, not a reason to try another cut-off"}
+- {id: B1, ref: T196, kind: analysis, title: "Find a window pair that shares stories (makes the I8 known-stories half testable); key = inner 'id' or 'url' of each chain.jsonl 'line'", depends_on: [], needs: none, state: done, closed_by: L3201, cap_min: 10, main_phase: true,
+   out: "$KP/projects/world-state/runs/pulse/q-b1-overlap/",
+   check: "test -s $KP/projects/world-state/runs/pulse/q-b1-overlap/overlap.json", note: "low value until I8 (gate:live-change) is released; cheap"}
+
+# ---------- GATED BY REVIEW 2026-12-05 (were ready) ----------
+- {id: B4, ref: "method:6", kind: method-step, title: "Step 6 on CPU: confident-learning flags from the saved out-of-fold student scores (880 stories, hand-rolled per-key thresholds; cleanlab is not installed and may not be downloaded)", depends_on: [], needs: none, state: done, closed_by: R-0234, settled_by: D61, cap_min: 15,
+   out: "$KP/projects/world-state/runs/pulse/q-b4-flags/",
+   check: "test -s $KP/projects/world-state/runs/pulse/q-b4-flags/flags.json"}
+- {id: B5, ref: "method:9", kind: method-step, title: "Step 9 on CPU: per-key threshold maximising TPR-FPR vs a shared threshold, on the same out-of-fold scores, against Clef (agreement, not accuracy)", depends_on: [], needs: none, state: done, closed_by: R-0235, settled_by: D61, cap_min: 15,
+   out: "$KP/projects/world-state/runs/pulse/q-b5-thresholds/",
+   check: "test -s $KP/projects/world-state/runs/pulse/q-b5-thresholds/thresholds.json"}
+- {id: B6, ref: "method:10", kind: method-step, title: "Step 10 on CPU: learning curve of the key student at 5 nested sizes of the 880 (fit a + b*n^-c), invert for n at the 7 keys", depends_on: [], needs: none, state: done, closed_by: R-0240, settled_by: D61, cap_min: 50,
+   out: "$KP/projects/world-state/runs/pulse/q-b6-curve/",
+   check: "test -s $KP/projects/world-state/runs/pulse/q-b6-curve/curve.json"}
+- {id: B7, ref: T185, kind: successor, title: "I1b successor as drafted in lanes/int/prereg-I1b-successor.md (draft, not filed)", depends_on: [], needs: "gate:owner-words", state: gated, cap_min: 10,
+   out: "$KP/projects/world-state/runs/pulse/int-i1b2/",
+   check: "ls $KP/projects/world-state/runs/pulse/int-i1b2/ | grep -q .", note: "same 329-row set as the FAILED T185 with one change = a retry on the same data; the draft itself leaves 'is a count of named, unscored recipes worth a round at all' to the owner"}
+
+# ---------- INTEGRATION ROUNDS T182-T202 ----------
+- {id: T182, ref: T182, kind: round, title: "I-pre: record owner decisions 1-5", depends_on: [], needs: "gate:owner-words", state: gated, cap_min: 0,
+   check: "[ \"$($NI --ledger-state T182)\" = done ]", note: "blocked L3142; decisions 1 shape, 2 north star, 3 unit and pass rule (L2446: no agent bar), 5 two-ledger and MAVEN L724"}
+- {id: T183, ref: T183, kind: round, title: "I0: bridge notes (C-0013 vs F-0020 placement)", depends_on: [B8], needs: none, state: done, closed_by: L3221, cap_min: 0,
+   check: "[ \"$($NI --ledger-state T183)\" = done ]", note: "placement is a class-A fact settled by rule R-T183 (decision-layer.md) inside B8's packet; criterion 'note on C-0013' recorded NOT MET, text not edited; close needs takeover (holder S?)"}
+- {id: T184, ref: T184, kind: round, title: "I1a: contract v2.0 draft", depends_on: [B8], needs: "gate:recount-disagrees", state: gated, cap_min: 0, check: "[ \"$($NI --ledger-state T184)\" = done ]", note: "criteria met (L3157, L3160); close refused by D46 (L3162)"}
+- {id: T185, ref: T185, kind: round, title: "I1b: crosswalk (FAILED floor 52.0% vs 50%)", depends_on: [], needs: "gate:takeover", state: failed-stands, cap_min: 0, check: "grep -q '\"L3158\"' $KP/.ledger/ledger.jsonl"}
+- {id: T186, ref: T186, kind: round, title: "I1c: component cards", depends_on: [], needs: none, state: done, cap_min: 0, check: "[ \"$($NI --ledger-state T186)\" = done ]"}
+- {id: T187, ref: T187, kind: round, title: "I2: carry-over final list", depends_on: [T182], needs: "gate:owner-words", state: gated, cap_min: 0, check: "[ \"$($NI --ledger-state T187)\" = done ]", note: "4 dry runs done (L3186); no more rehearsals before I-pre"}
+- {id: T188, ref: T188, kind: round, title: "I3a: apply kit patch, restart viewer", depends_on: [], needs: "gate:kit-change+restart", state: packet-ready, cap_min: 0, check: "[ \"$($NI --ledger-state T188)\" = done ]", note: "patch on copies L3180/L3183; who criterion not met as worded"}
+- {id: T189, ref: T189, kind: round, title: "I3b: LEDGER_PROJECT in 33 files (shape B only)", depends_on: [T182], needs: "gate:kit-change", state: gated, cap_min: 0, check: "[ \"$($NI --ledger-state T189)\" = done ]"}
+- {id: T190, ref: T190, kind: round, title: "I3c: freeze guard (shape B only)", depends_on: [T182], needs: "gate:kit-change", state: gated, cap_min: 0, check: "[ \"$($NI --ledger-state T190)\" = done ]"}
+- {id: T191, ref: T191, kind: round, title: "I3d: final cut-over dry run", depends_on: [T182, T188, T190], needs: "gate:owner-words", state: gated, cap_min: 40, check: "[ \"$($NI --ledger-state T191)\" = done ]", note: "dry run 2 HIT L3173 is a rehearsal, not the final"}
+- {id: T192, ref: T192, kind: round, title: "I4: tool arm in the replay harness, 880 stories, as a NEW copied script; report both units (per story and daily rate), no pass verdict", depends_on: [], needs: none, state: done, closed_by: R-0236, settled_by: L3226, cap_min: 50,
+   note: "L3165: decision 3 'must be written before the run (L2446)'; ledger-task-list I4 owner_needs also decision 4 and a HOLD lift by name. Neither a descriptive nor a sealed pre-run is allowed",
+   out: "$KP/projects/world-state/runs/pulse/q-i4-arm/", check: "test -s $KP/projects/world-state/runs/pulse/q-i4-arm/per_story_fires.jsonl"}
+- {id: I5prep, ref: T193, kind: analysis, title: "Reconcile the 100 fired non-finance claims (runs-v7 chain.jsonl 3,604 lines) before I5 (read-only; I5 itself is gate:decision-3, so this is last in the free work)", depends_on: [], needs: none, state: done, closed_by: L3206, cap_min: 15, main_phase: true,
+   out: "$KP/projects/world-state/runs/pulse/q-i5prep/", check: "test -s $KP/projects/world-state/runs/pulse/q-i5prep/reconcile.json"}
+- {id: T193, ref: T193, kind: round, title: "I5: per-key TPR/FPR of tools vs Clef (descriptive table)", depends_on: [T192, I5prep], needs: none, state: failed-stands, settled_by: L3226, cap_min: 30,
+   note: "ledger-task-list I5 owner_needs: decision 3, decision 4, HOLD lift by name for any new script",
+   out: "$KP/projects/world-state/runs/pulse/q-i5/", check: "test -s $KP/projects/world-state/runs/pulse/q-i5/tpr_fpr.json"}
+- {id: T194, ref: T194, kind: round, title: "I6: repeat census (partial: 2 of 4 windows)", depends_on: [B8], needs: "gate:takeover", state: packet-ready, cap_min: 0, check: "[ \"$($NI --ledger-state T194)\" = done ]"}
+- {id: I6fwd4, ref: T194, kind: successor, title: "Build fwd4 slow outputs into a NEW folder (sealed files untouched), then census it", depends_on: [], needs: "gate:abandon-rule", state: gated, cap_min: 55,
+   note: "I6 abandon rule (ledger-task-list.yaml:442): 'drop that window and say so; do not rebuild it'; L3163 and L3190 apply it; L3140 is an earlier note, not a rule change. Output would also land under demo/mockups/structure-live (page tree) and the slow path may call Clef",
+   preflight: "grep -nE '8018|clef|llama|cuda' over every script the slow path calls; any hit = gate:gpu, stop",
+   out: "/workspace/demo/mockups/structure-live/runs-fwd4-q/", check: "test -s /workspace/demo/mockups/structure-live/runs-fwd4-q/knowledge.json"}
+- {id: T195, ref: T195, kind: round, title: "I7: sighting-store writer in slow_consolidate.py", depends_on: [B2], needs: "gate:live-change", state: gated, cap_min: 0, check: "[ \"$($NI --ledger-state T195)\" = done ]", note: "rehearsal HIT L3191 but circular L3193; language unknown on all rows"}
+- {id: T196, ref: T196, kind: round, title: "I8: warm replay with cache", depends_on: [T195, B1], needs: "gate:live-change", state: gated, cap_min: 0, check: "[ \"$($NI --ledger-state T196)\" = done ]"}
+- {id: T197, ref: T197, kind: round, title: "I9: chain_config.json replaces env flags", depends_on: [], needs: "gate:live-change", state: gated, cap_min: 0, check: "[ \"$($NI --ledger-state T197)\" = done ]"}
+- {id: T198, ref: T198, kind: round, title: "I10a: condition as atomic fields, on copies only", depends_on: [T193], needs: none, state: done, closed_by: L3289, settled_by: L3226, cap_min: 40,
+   note: "L3190 + ledger-task-list I10a owner_needs: I5 done, decision 3, HOLD lift by name 'condition heads'",
+   out: "$KP/projects/world-state/runs/pulse/q-i10a/", check: "test -s $KP/projects/world-state/runs/pulse/q-i10a/result.json"}
+- {id: T199, ref: T199, kind: round, title: "I10b: tool label-checkers (FAILED, 72.7% flagged)", depends_on: [], needs: none, state: failed-stands, cap_min: 0, check: "grep -q '\"L3178\"' $KP/.ledger/ledger.jsonl", note: "successor only on fresh evidence with a new id; not queued"}
+- {id: T200, ref: T200, kind: round, title: "I10c: world-state rule (grid FAIL, steps 2-3 HIT)", depends_on: [B8], needs: none, state: done, closed_by: L3222, cap_min: 0, check: "[ \"$($NI --ledger-state T200)\" = done ]"}
+- {id: T201, ref: T201, kind: round, title: "I11a: release contract v2.0 and cut over", depends_on: [T182, T187, T191], needs: "gate:contract-release", state: gated, cap_min: 0, check: "[ \"$($NI --ledger-state T201)\" = done ]"}
+- {id: T202, ref: T202, kind: round, title: "I11b: verify cut-over, resume writers", depends_on: [T201], needs: "gate:restart", state: gated, cap_min: 0, check: "[ \"$($NI --ledger-state T202)\" = done ]"}
+
+# ---------- METHOD STEPS 1-12 (World Engine ledger) ----------
+- {id: S01, ref: S-0001, kind: method-step, title: "Step 1 tolerance", depends_on: [], needs: none, state: done, cap_min: 0, check: "$LED show S-0001 | head -1 | grep -q done"}
+- {id: S02, ref: S-0002, kind: method-step, title: "Step 2 MV labels", depends_on: [], needs: none, state: done, cap_min: 0, check: "$LED show S-0002 | head -1 | grep -q done"}
+- {id: S03, ref: S-0003, kind: method-step, title: "Step 3 trusted reference set (as written needs human raters, banned)", depends_on: [B3], needs: "gate:human-raters", state: gated, cap_min: 0, check: "$LED show S-0003 | head -1 | grep -q done", note: "ask 2: what counts as truth where no public set exists"}
+- {id: S04p, ref: "method:4", kind: method-step, title: "Step 4 PROXY: re-score Clef and the key student on the keys that B3 finds a partial/weak open set for; labelled proxy, not reference", depends_on: [B3], needs: none, state: done, closed_by: R-0238, settled_by: D61, cap_min: 40,
+   note: "choosing proxy truth IS ask 2 (G2, class C); step 4 also comes after step 3",
+   out: "$KP/projects/world-state/runs/pulse/q-s04p/", check: "test -s $KP/projects/world-state/runs/pulse/q-s04p/proxy_scores.json"}
+- {id: S04, ref: "method:4", kind: method-step, title: "Step 4 on the reference set", depends_on: [S03], needs: "gate:human-raters", state: gated, cap_min: 0, check: "false"}
+- {id: S05off, ref: "method:5", kind: method-step, title: "Step 5 OFFLINE: ACC-corrected daily rates from the key student (TPR/FPR estimated against Clef on held-out folds) through the Step 1 tolerance harness; no engine change", depends_on: [B5], needs: none, state: done, closed_by: R-0242, settled_by: D61, cap_min: 50,
+   note: "method row 5: TPR/FPR estimated on the step-3 reference set; Clef as reference is the truth question (ask 2)",
+   out: "$KP/projects/world-state/runs/pulse/q-s05off/", check: "test -s $KP/projects/world-state/runs/pulse/q-s05off/acc_replay.json"}
+- {id: S05, ref: "method:5", kind: method-step, title: "Step 5 engine reads ACC-corrected counts", depends_on: [S03, S05off], needs: "gate:engine-change", state: gated, cap_min: 0, check: "false"}
+- {id: S06r, ref: "method:6", kind: method-step, title: "Step 6 re-ask: send B4 flags back to Clef", depends_on: [B4], needs: "gate:gpu", state: gated, cap_min: 60, check: "false"}
+- {id: S07c, ref: "method:7", kind: method-step, title: "Step 7 candidates: nearest-neighbour retrieval around known positives for the 8 priority keys under 15 positives, from body-text queue stories (no labelling)", depends_on: [], needs: none, state: done, closed_by: R-0239, settled_by: D61, cap_min: 40,
+   out: "$KP/projects/world-state/runs/pulse/q-s07c/", check: "test -s $KP/projects/world-state/runs/pulse/q-s07c/candidates.jsonl"}
+- {id: S07l, ref: "method:7", kind: method-step, title: "Step 7 labelling of the candidates (Clef on the 5090 or hosted Jev)", depends_on: [S07c], needs: "gate:gpu", state: gated, cap_min: 60, check: "false"}
+- {id: S08b, ref: "method:8", kind: method-step, title: "Step 8: key student on all 1,736 Clef-read stories (856 have the engine's own single-rule label, not MV-of-3)", depends_on: [B6], needs: none, state: done, closed_by: N-note, settled_by: D61, cap_min: 50,
+   note: "C-0009: which label rule is closer to truth is unknown (3.7x tolerance apart); picking one is a truth choice",
+   out: "$KP/projects/world-state/runs/pulse/q-s08b/", check: "test -s $KP/projects/world-state/runs/pulse/q-s08b/keystudent.json"}
+- {id: S11p, ref: "method:11", kind: method-step, title: "Step 11 protocol dry run vs Clef: potion-8M vs potion-32M key students, paired bootstrap per key, Wilcoxon, Holm, 3 seeds", depends_on: [B6], needs: none, state: done, closed_by: R-0241, settled_by: D61, cap_min: 50,
+   out: "$KP/projects/world-state/runs/pulse/q-s11p/", check: "test -s $KP/projects/world-state/runs/pulse/q-s11p/compare.json"}
+- {id: S11, ref: "method:11", kind: method-step, title: "Step 11 on the reference set", depends_on: [S03], needs: "gate:human-raters", state: gated, cap_min: 0, check: "false"}
+- {id: S12, ref: "method:12", kind: method-step, title: "Step 12 drift monitor live (daily Clef slice)", depends_on: [S05], needs: "gate:live-change+gpu", state: gated, cap_min: 0, check: "false"}
+
+# ---------- OTHER OPEN TASKS ----------
+- {id: TRIAGE, ref: "T-0007,T-0008,T-0009,T-0011,T-0013,T-0014,T-0025,T-0026", kind: housekeeping, title: "Old open engine tasks: one keep/park/close reading each from their last lines (notes only, no state change on held tasks); T42/T148/T158 were reviewed L3057-L3059, re-read only if a later line names new evidence", depends_on: [], needs: none, state: done, closed_by: L3207, cap_min: 20,
+   note: "class A, rule R-T42 pattern (decision-layer.md); a supersession reading is a fact from ledger lines, not a provisional choice", main_phase: true, out: "$NEW/triage.md", check: "test -s $NEW/triage.md"}
+- {id: DEF, ref: "T171,T175,T178", kind: ask, title: "Recorded defaults stay PROVISIONAL: T171 26-row seed, T175 country, T178 keep weights (consensus 2-1)", depends_on: [], needs: none, state: done, closed_by: L3207, cap_min: 5,
+   note: "self-answerable (decision-layer.md step 2): defaults are recorded in D57 V5 (L3037); written as PROVISIONAL lines to $NEW/defaults.md (ASKS copies them into needs-you.md); redo if overturned: rows re-labelled, nothing deleted", main_phase: true, out: "$NEW/defaults.md", check: "grep -q 'PROVISIONAL default' $NEW/defaults.md"}
+- {id: KN, ref: T180, kind: analysis, title: "T180 options a, b, c scored on copies against one pre-registered bar (own server :18771)", depends_on: [], needs: "gate:q7-keep-0.04", state: gated, cap_min: 50, check: "false"}
+- {id: PAGE, ref: "T179,T158", kind: round, title: "Knowledge page flow, sub-concepts, GO.md Next a-f", depends_on: [KN], needs: "gate:live-change", state: gated, cap_min: 0, check: "false"}
+- {id: ASKS, ref: "T173,T176,T177,T179,T180,T182,T188,takeover,GPU,method-order,decision-3", kind: ask, title: "One batched NEEDS YOU with a context brief per ask (max 6 asks; the method-order ask and decision 3 release the most queued work); runs last, after the free work", depends_on: [B3, T181, B8, PRED, B2, B1, I5prep, TRIAGE, DEF, HK], needs: none, state: done, closed_by: L3207, cap_min: 20, main_phase: true,
+   out: "$NEW/needs-you.md", check: "grep -q '^END OF ASKS' $NEW/needs-you.md"}
+- {id: HK, ref: "GO.md, amendments D55/D58/D59", kind: housekeeping, title: "Main session refreshes the GO.md top block and loop.json phase line; lists D55/D58/D59 as unrecorded amendments in $NEW/defaults.md (no contract write; never in needs-you.md, which only ASKS writes)", depends_on: [], needs: none, state: done, closed_by: L3207, cap_min: 10, main_phase: true,
+   check: "! python3 $KP/kit/live/session_start.py 2>/dev/null | grep -q 'REFRESH THE HANDOFF'"}
+- {id: MPEND, ref: D59, kind: housekeeping, title: "Main phase report: checklist M1-M9 of work-and-loop.md with a file per line", depends_on: [ASKS, HK], needs: none, state: done, closed_by: L3207, cap_min: 15, main_phase: true,
+   out: "$NEW/main-phase-report.md", check: "test -s $NEW/main-phase-report.md"}
+- {id: S3M, ref: S-0003, kind: analysis, title: "Step-3 sample manifest as the method describes (C-0011): positives, rule disagreements, about 300 negatives; no labels claimed, no rater, no GPU (votes A and C, L3227)", depends_on: [], needs: none, state: done, closed_by: R-0237, cap_min: 30, check: "test -s $NEW/s3-manifest/manifest.tsv"}
+- {id: SUBC, ref: T179, kind: analysis, title: "Offline coverage of IPTC level 2 as provisional sub-concept on windows 101 and 102: share of articles and developments with a level-2 child; no page change (L3236)", depends_on: [], needs: none, state: done, closed_by: L3270, cap_min: 30, check: "test -s $NEW/subconcept/coverage.json"}
+- {id: DVAL, ref: T193, kind: analysis, title: "Build a literal-and-binding validator for direction claims (new script, rules written before the 100 drawn claims are read), then score precision on q-i5/i5_draw100.json; 0.80 bar unchanged", depends_on: [T193], needs: none, state: done, closed_by: L3283, cap_min: 40, check: "test -s $KP/projects/world-state/runs/pulse/q-dval/precision.json"}
+- {id: S08c, ref: "method:8", kind: method-step, title: "Step 8: key student plus unused compatible Clef-labelled stories already on disk; frozen test sets never trained on", depends_on: [S08b], needs: none, state: done, closed_by: R-0243, settled_by: D62, cap_min: 50, check: "test -s $KP/projects/world-state/runs/pulse/q-s08c/result.json"}
+- {id: CHK, ref: "S08c,S11p,S04p,S07c,I5prep", kind: housekeeping, title: "Blind checks still missing: S08c numbers and the frozen-set title overlap, S11p, S04p, S07c", depends_on: [S08c], needs: none, state: ready, not_before: "2026-12-06", cap_min: 30, check: "test -s $NEW/checks/late-checks.md"}
+- {id: S08d, ref: "method:8", kind: method-step, title: "Step 8: same folds, same labels, a context-reading CPU encoder already on disk (frozen features) instead of static word vectors; frozen sets excluded by title and text; prediction first", depends_on: [CHK], needs: none, state: ready, settled_by: D61, not_before: "2026-12-06", cap_min: 50, check: "test -s $KP/projects/world-state/runs/pulse/q-s08d/result.json"}
