@@ -1,0 +1,40 @@
+mak:
+  goal: The excerpt states these results
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-05/checks/s08d-excerpt.txt
+  ask:
+    concerns:
+      gain:
+        family: correctness
+        pass: yes
+        1: Per the shown file, did the measured gain reach the predicted at least 0.05?
+        2: Per the shown file, does the interval of the difference include zero?
+        3: Per the shown file, is the encoder shown to be clearly better than static vectors?
+      target:
+        family: correctness
+        pass: yes
+        4: Per the shown file, does any of the 7 keys meet both targets?
+        5: Per the shown file, is the encoder score higher than the static score as a point value?
+        6: Per the shown file, is the measure described as accuracy against truth?
+      counts:
+        family: correctness
+        pass: yes
+        7: Per the shown file, were 880 held-out stories used?
+        8: Per the shown file, is the static score 0.485?
+        9: Per the shown file, is the encoder score above 0.9?
+    decisions:
+      clarity:
+        pass: [clear, mostly]
+        10:
+          scale: How clearly does the file state the facts asked about?
+          levels: [clear, mostly, vague, absent]
+      scope:
+        pass: [enough]
+        11:
+          choice: Can this be answered from the file shown?
+          options: [enough, partial, missing, none-fits]
+mdl:
+  uses: [component:s08d-result]
+  area: [data, tests]
