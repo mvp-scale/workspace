@@ -1,0 +1,40 @@
+mak:
+  goal: The claims are supported by the sources in the file
+  verb: class
+  depth: quick
+  where:
+    - knowledge_pipeline/integration-2026-12-05/checks/go-findings.txt
+  ask:
+    concerns:
+      tools:
+        family: correctness
+        pass: yes
+        1: Per the shown file, do the sources show tools plus router fail with 76.7 percent of outputs inside?
+        2: Per the shown file, do the sources say 107 keys have no tool?
+        3: Per the shown file, do the sources say a tool reaches the TPR .95 and FPR .0025 target?
+      student:
+        family: correctness
+        pass: yes
+        4: Per the shown file, do the sources support that offline count correction fails with worst ratio about 8.36?
+        5: Per the shown file, do the sources support that the context encoder gain is not beyond noise?
+        6: Per the shown file, do the sources say some key meets both targets with the added stories?
+      more:
+        family: correctness
+        pass: yes
+        7: Per the shown file, do the sources give 0.518 for the run with further stories?
+        8: Per the shown file, do the sources give 0.512 for the context encoder?
+        9: Per the shown file, is any number in the claims called accuracy against truth?
+    decisions:
+      clarity:
+        pass: [clear, mostly]
+        10:
+          scale: How clearly does the file state the claims and sources?
+          levels: [clear, mostly, vague, absent]
+      scope:
+        pass: [enough]
+        11:
+          choice: Can this be answered from the file shown?
+          options: [enough, partial, missing, none-fits]
+mdl:
+  uses: [component:go-handoff]
+  area: [data, tests]

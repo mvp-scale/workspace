@@ -1,0 +1,18 @@
+FT1 card: CPU story skip gate, forward in time. Written 2026-12-05 by [F2] BEFORE the run. Agreement with Clef, not accuracy; closes no method step.
+
+Idea. A CPU model predicts per story whether Clef would find ANY key (engine rule SN.presence, all keys). Stories predicted empty are not sent to Clef and count as an empty read. The gate can only lose keys, never add one.
+Data. Same split as S05h: train = clef-q4km stories (published up to 2026-10-19) minus frozen-test title matches (expected 1461); score = clef-q4km-ext stories dated 2026-10-29 or later with no title/text overlap with training (expected 750). The 750 have been scored before (S05h, S05i, S05j) and S05j trained on part of them; this is one more look at them, they are not a frozen test set.
+Label. y = 1 if SN.presence(P) is non-empty.
+Arms. PRIMARY: potion-base-32M windows, max over windows, linear head (ks_common.Body, 1 output). Secondary, reported, not the test: TF-IDF (1-2 word) logistic regression; mean of the two arms' ranks.
+Threshold. Fixed on TRAINING out-of-fold scores only (5 folds): the cut that keeps 98% of non-empty training stories (primary); 95% and 99% reported.
+Replay. Engine replay on the 750 (same harness as s05i_replay.py), tolerance (d) borrowed from the 880. Skipped stories lose all their keys, kept stories keep Clef's keys. Worst ratio over 180 outputs; inside = ratio <= 1.
+Controls. Random skip of the same number of stories (3 seeds). Oracle skip of all truly empty stories (must give ratio 0).
+PASS LINE (primary arm, 98% threshold): worst ratio <= 1 AND at least 15% of the 750 skipped.
+KILL LINE: no arm/threshold has worst ratio <= 1 with at least 10% skipped.
+Diagnostics, not tests: forward AUC at training sizes 365, 730, 1461; skip-share sweep (lowest-scored 10..50% skipped) with replay ratio (cut chosen on scored stories, so descriptive only).
+
+PREDICTIONS ([F2], before the run):
+P1 (p 0.40): the PASS LINE is met.
+P2 (p 0.70): forward AUC of the primary arm is between 0.78 and 0.88.
+P3 (p 0.70): at the 98% threshold the primary arm skips between 8% and 25% of the 750.
+P4 (p 0.85): random skip of the same share fails (worst ratio > 1) on all 3 seeds.
