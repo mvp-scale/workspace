@@ -7,11 +7,11 @@ description: Use when work is blocked on a "needs you" item. Settles it with a 1
 Authority: owner words in research ledger D60; earlier 1-3-1 rule (memory feedback_131_when_stuck).
 
 ## 0. Owner standing yes (research D61)
-A recommendation with consensus that is goal-aligned, good practice, small in blast radius and backed by evidence is a yes: act on it, record it, do not ask for sign-off. Check recorded standing approvals first (World Engine D-0006). Bring the owner only blast-radius concerns, said plainly.
+A recommendation with consensus that is goal-aligned, good practice, small in blast radius and backed by evidence is a yes: act on it, record it, do not ask for sign-off. Check recorded standing approvals first (research ledger). Bring the owner only blast-radius concerns, said plainly.
 
 ## 1. Sort the item
 - VIEW: only the owner's eyes can answer (look at a page, wording as read). Prepare the thing to look at; do not decide.
-- GATE: never decided by the team: spending money or hosted calls; local GPU; deleting or overwriting data; git commit, push or publishing; human raters; hosted Jev with article text; the engine change that switches readers live (method step 5); editing the owner's own files (00.1); contract release; lowering or moving a bar after results are seen.
+- GATE: never decided by the team: spending money or hosted calls; local GPU; deleting or overwriting data; git commit, push or publishing; human raters; sending article text to any hosted service; any change to live pipeline code or the live engine; editing the owner's own files (00.1); contract release; lowering or moving a bar after results are seen.
 - DECIDE: everything else.
 
 ## 2. 1-3-1, per DECIDE item

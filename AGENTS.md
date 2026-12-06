@@ -9,4 +9,4 @@ IMPORTANT: work top-down. Ask a few high-leverage questions per layer and drill 
 - Cite the run id (MM3-####) for every claim that comes from MM3, and mark the rest as your own reading.
 - Delegating? Give helpers `mm3 agent delegate`, and check their reports against the ledger with `mm3 view MM3-####`: a helper can report work it did not do.
 <!-- /mm3:agents -->
-- In the Fable-method work (CLAUDE.md "Current focus"), MM3 verdicts are evidence: record them in the ledger and route them to their step; do not drill or act on a flag outside the current step's method.
+- MM3 verdicts are evidence: record them in the ledger against the current pipeline item (CLAUDE.md, GO.md); do not drill or act on a flag outside that item. Local MM3 only unless the owner says otherwise.

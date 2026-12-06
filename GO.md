@@ -1,65 +1,40 @@
-# GO: current handoff (rewritten 2026-12-05 by [S2], owner D67)
+# GO: current handoff (written 2026-12-05 evening by [S2], owner D69 to D72)
 
 This file is the only handoff. Older handoffs are in `knowledge_pipeline/GO-history-*.md`: do not read or act on them unless the owner asks.
 
 ## Goal
-Run the World Engine (`probes/world-engine/`) on a CPU reader instead of Clef on the GPU, errors inside the Step 1 tolerance (World Engine F-0020, D-0004). See CLAUDE.md.
+CLAUDE.md "Goal" and "No legacy frame". Owner words: research ledger D69, D70, D71, D72 (open the lines: `grep '"decision":"D72"' knowledge_pipeline/.ledger/ledger.jsonl`).
+Bring the seven-stage knowledge pipeline (Read to Decision, claims and evidence) in as the new local CPU decision system, with all of its tools and techniques. Next milestone the owner named (D72): contract v2, the new method going forward.
+
+## Next, in this order
+1. C2A done 2026-12-05 (L3376, L3377): `knowledge_pipeline/integration-2026-12-05/contract-v2/inventory.md`. Read its first two sections; a blind check found 10 of 20 sampled rows only partly supported (labels and some citations), 0 wrong. Open sources before quoting a figure. Three Sonnet helpers used 825k tokens against a 450k plan (L3377), plus a Haiku check.
+2. C2B done (L3378 and its score line): draft in `knowledge_pipeline/integration-2026-12-05/contract-v2/draft/` (README.md first). Rebuild `build_draft.py`, check `check_draft.py <empty scratch folder>`. Not released: owner ask below.
+3. F6 done: 5 of 10 cases pass (`foundation/f6.md`; failed: T03, T04, T05, T09, T10).
+4. F7 ran (queue: failed-stands): three windows; ids kept 92.0% and 90.9%; failed its written line by one skipped row (`foundation/f7.md`). Slow and consolidation time grow with the store. The foundation sequence F1 to F7 has been run; training events are in the f-files and need live pipeline code (owner).
+
+5. Plan alignment 2026-12-06 (owner: finish the Fable plan, order is mine, report plan faults as BREAKING CHANGE; L3385, L3387; Opus review [O3], Haiku audit, MM3-0914). Order, no new work: (a) queue housekeeping, T188 fixed to done per L3294; T184, T189, T190, T194 to close by consensus (ledger close needs a holder; not done yet); (b) T187 rehearsal on a copy; (c) T191 rehearsal on the C2B draft: DONE, 16 passed 0 failed (L3388, L3389); (d) one owner step at the end: T182 north star, T195 to T197 live code (order T197, T195, T196), "fix those three" first, T201 release, then T202. Breaking changes to the plan, stated plainly: B1 the 12-03 contract draft (engine keys, K01 K04) must not be released and the cut-over checks still point at it; B2 decision 3, I1b, I4, I5, I10a judge by Clef agreement or engine tolerance (forbidden bar; rounds already ran, results stand as reference); B3 runbook shape A writes enforce rules against recorded D63 and D64; B4 the C2B draft adds run-time stages to the journey, which the plan withdrew because `stage` would mean two things; B5 I7 and I8 measure on windows 101 and 102 whose replay does not reproduce; B6 "nothing downstream before I-pre" is out of date because the north star is now asked at release. Detail: Opus report in this session's transcript, summarised in ledger L3390.
+6. Queue state 2026-12-05 20:30: nothing startable. Open owner questions listed once to the owner then; loop kept armed.
+
+## Done today (details and scores in `knowledge_pipeline/integration-2026-12-05/foundation/`)
+- Map of what exists per stage and the build order: `foundation-map.md`. Claims with their files: `evidence-summary.md`.
+- F1 ran (303 stories, no network; gate part A not evaluable). F2 failed narrowly (folder path and build time written into sealed files). F3 done at sentence level (7,507 of 7,507; 288 stray term spans). F4 failed (change, size, traits never admitted; abstentions without reasons). F5 done (52 of 52 public-truth figures reproduce; `python3 knowledge_pipeline/integration-2026-12-05/foundation/f5/f5_run.py`). Developments lose to headline-only; world state at chance; identity conflict rate 0.904 on the old merge list.
+- Window with its text: `/workspace/data/foundation/step1/` (git-ignored).
+- Runs and fixtures keep their own article text (L3353). The gate refuses only because replay reads the live queue, which deletes text after 7 days.
+
+## Waiting on the owner (do not block other work on these)
+- Release of contract v2.0 (asked 2026-12-05 evening): north-star wording, stage names and order, who confirms capabilities, which stay `later`. Unnumbered bars stay provisional (draft README table).
+- "fix those three": replay reads saved text; no build time or folder path in sealed files; stop loudly when a model cannot load. All are live pipeline code.
+- Commit: today's later work is not committed (last commits 9e9ebae, 4c9a856; nothing pushed).
+- Five older owner asks (T152, T176, T179, T182, T195) are parked as WAITING under D70/D72, unanswered. T182 (north-star sentence, layer names) comes back with the contract v2 draft.
 
 ## Loop tick (each wake)
-Read this file, run `next_item.py --all`, check for new owner words and running jobs. Startable item: do it (predict, run, check, score, update queue, ledger). Nothing startable: one status line, re-arm hourly. Wake prompt: `/loop keep the knowledge pipeline loop going: follow /workspace/GO.md and its queue`. Do not stop the loop because `next_item.py` or `work-and-loop.md` says "stop".
-
-## Authoritative plan and state (read in this order, only what the task needs)
-1. This file.
-2. `knowledge_pipeline/integration-2026-12-05/queue.yaml` with `next_item.py` (`--summary`, `--all`): what may start.
-3. `.claude/skills/decide/SKILL.md`: how a blocked item gets decided.
-4. Original plans: `docs/research/2026-10-18 Fable method.md` (12 steps) and `knowledge_pipeline/integration-2026-12-03/fable-integration-validation-plan.md` + `plan/ledger-task-list.yaml` (integration rounds).
-5. `knowledge_pipeline/integration-2026-12-05/fable-alignment.md`: where we drifted from them.
-Where `work-and-loop.md` or `decision-layer.md` (same folder, written earlier on 12-05) disagree with this file or the decide skill, this file and the skill win.
-
-## Owner rules in force (research ledger; open the line before quoting)
-- D59, D60: keep looping through the plan; needs-you items go to the decide skill unless the owner must view them; Sonnet agents in parallel.
-- D61, owner words (open L3241): "if it aligns to our goals ... best practices, I would normally say yes ... If it's a blast radius concern, we can talk about it." AGENT READING, not the owner's words: a consensus, goal-aligned, evidenced, small-blast-radius recommendation is a yes without sign-off, and later method steps may run on CPU on copies as agreement with Clef, closing no step. See also World Engine D-0006 (go through the 12 steps; stop for raters, the engine change, hosted Jev with article text).
-- D66, owner words (L3336): check in the code; keep solving with good decisions, best practice and data, following the original Fable plan. Commit only when the owner asks (each time); that line was read as a local commit, push not named. `work-and-loop.md` "No commit / stop" lines are superseded as to stopping only.
-- Owner only: money or hosted calls, local GPU, deleting data, commit/push/publish, contract release, live engine switch or live pipeline code, human raters (banned), editing 00.1, restarting the bench :18770.
-- Open conflict, apply the stricter: `kit/live/loop_permissions.json` holds an old 5090 grant (L2752); later records require a yes for GPU.
+Read this file, check running jobs and new owner words, take the first startable item (`python3 knowledge_pipeline/integration-2026-12-05/next_item.py --all`): predict, run, check, score, record. Wake prompt: `/loop keep the knowledge pipeline loop going: follow /workspace/GO.md and its queue`. A side question never becomes the loop's waiting state. The 2026-12-05 evening loop was stopped on purpose for the new session.
 
 ## Cadence
-- Label every model action ([S2] style, see ~/.claude/CLAUDE.md). Builders Sonnet, checks blind Haiku plus local MM3 (`tools/mm3local` only; use per-question answers, ignore its overall gate line). Fable only if the owner names it.
-- At most 3 builders at once, one CPU-heavy. Helper budget 600k tokens a day from 2026-12-06 (D62 lifted it for 12-05 only; that day ran roughly 5 million, an agent estimate from helper reports, not a ledger figure). Say the estimate before launching.
-- Prediction in the ledger before a run, score after; wrong stays wrong; never move a bar after results; failed rounds stay failed.
-- Only the main session writes ledgers. World Engine: `node tools/ledger.mjs`. Research: `cd knowledge_pipeline/.ledger && node cp.mjs`. Rehearse multi-line research-ledger changes on a copy first. Taking over a task of an earlier session label: only to close or park answered work, under D44 (L2327), `block` then `start`.
-- No unattended job over 1 hour; CPU only (`CUDA_VISIBLE_DEVICES= WORLD_GPU=0`, `WE_RULES=rules_v2`). Python: World Engine services use `/workspace/kev/.venv/bin/python` (CLAUDE.md); the 12-05 experiment scripts use `/workspace/models/embed-zs/.venv/bin/python` (model2vec).
-- Viewer :18766 "Needs you" = blocks whose text starts `NEEDS YOU`; `WAITING` shows as Waiting; other blocks as finished without passing.
-- Replies to the owner: short, plain, result first, asks last.
-
-## Older text that can mislead (apply the stricter rule)
-- MM3: CLAUDE.md names local Clef and hosted Jev; hosted costs money, so it needs the owner's yes. Python: services use the kev venv (CLAUDE.md); the 12-05 experiment scripts need the embed-zs venv.
-- Older memory notes granting hosted Jev (11-11) or GPU jobs (11-20) and `loop_permissions.json` "free to run" page edits do not override "Owner only" above.
-- `.ledger/AGENTS.md` note rules still apply; its main-loop sentence (run_round, playbook 16) and `cp.mjs ready` are not how work is picked here.
-- The 12-03 plan files carry a "PLAN ONLY / HOLD D57" header from before D58-D67.
-- session_start's AUDIT FLAGS, PAGES and HOSTED SPEND lines are information, not tasks.
-
-## Findings (all agreement with Clef, not accuracy)
-- CPU router: the no-answers-only setting is inside tolerance (L2457) but removes 0 of 17 Clef requests (F-0134); on full text it passes only at about 8% of questions answered (F-0138).
-- Tools plus router: 76.7% of 180 outputs inside, worst 1.383, fails (L3271). Per key on 1,736 stories: of 129 keys with enough examples, 22 have a tool and 0 of those reach TPR .95 / FPR .0025; 107 have no tool; round verdict FAIL (L3300, L3305).
-- Key student: first version macro AP 0.424 over 7 keys (F-0139); 855 more stories gave 0.425 to 0.491 (beyond noise, N-0061); further stories (0.491 to 0.518) and a context encoder (0.485 to 0.512) not beyond noise (outcomes R-0243, R-0244 in ledger/ledger.jsonl); 0 of 7 keys meet the target. Offline count correction fails (worst 8.36, R-0242).
-- Step 3 (trusted reference) is NOT MET; 0 of 16 keys have exact public truth (N-0056) and the owner has ruled out human raters. That nothing else can meet its bar is the 3-voter team's and the agent's conclusion (N-0067), not an owner statement.
-- Repeat store: log and independent G4 reader agree on 0 of 8 counters; definitions differ (L3338).
-- 18 proven items with changed evidence files still hold; F-0016 corrected (evidence-hygiene.md).
-- 119 of S08b's extra training stories match frozen test titles (N-0063, N-0064): do not score those students on those sets.
-
-## Open owner questions (NOT answered; recommendations are the agent's)
-1. A separate "fidelity to Clef" track with pass bars set beforehand, for method steps 5 offline, 9, 10, 11 (step3-proposal.md; 2 of 3 voters yes; not on the viewer).
-2. T182 north-star sentence and layer names (recommended: the recorded goal sentence; Pulse, Area, Understanding).
-3. T152: what should a correct Domain (top-level subject) answer be judged against? Head vs public human labels 0.424 (L2724), bar 0.90, raters ruled out. Agent's own recommendation, not a vote: those public labels, scoring only, bar kept.
-4. T195 live-code change for the repeat store (recommended: not yet; agree counter definitions on copies first).
-5. T176: approve the R7 wording and the ledger_split READINGS text shown to readers. T179: three page questions (which flow is off; where sub-concepts should come from; park round C2, yes or no). Material: `_remove/view-pack-2026-12-05/index.html`.
-Also: push of the local commits on `pipeline-integration` (not pushed).
-
-## Next
-Owner said "Go." (2026-12-05 chat) to a breakdown of why the CPU reader misses. That was not an answer to the fidelity-track question. Done after it: MISS1 (N-0075: Clef reworded misses the per-key rate target on 7 of 7 keys; student fits training 0.955 vs 0.518 held out; unseen text is not it) and S05b (calibrated-sum and PACC daily counts pass the offline 8-key replay, but controls without the student pass too; not a working reader). S05f (forward in time) FAILED its pre-written pass line (R-0253): calibrated-sum daily count error 3.72 vs 3.45 for the training rate. S05g: at equal training size, held-out average precision on later days is 0.371 with random splits vs 0.224 split by date (N-0078). S08e: same-event grouping lowers macro-7 only 0.490 to 0.465 (matched control; R-0256 wrong), so it does not explain much of the later-days drop. S08f: new outlets do not explain it either (0.229 seen vs 0.230 unseen, random 0.371); blind check of S08e and S08f: figures match; wording corrected in the World Engine note after N-0081. CORRECTION: 750 Clef-labelled stories dated 10-29..11-05 are on disk (clef-q4km-ext.jsonl), so the 'label 2,000' GPU ask is withdrawn for now. S10f: still improving at 610 earlier stories. S05h PASSED its pre-written line (R-0260): daily count error 1.39 vs 2.14 for the training rate on those 750 (not yet a tolerance pass). S05h check: reproduces (counts cover 709 stories, N-0085). S05i FAILED (R-0262): engine replay worst ratio 3.29 vs prevalence 3.35; exact counts pass even with random story choice. INV done (label-inventory.md: only clef-q4km and clef-q4km-ext are dated full 328-question files among those searched). Blind check of S10f and S05i: figures match; headlines corrected in a later World Engine note (story choice matters too, cause unknown). S05j: adding 392 recent stories: average precision 0.389 to 0.435, replay worst ratio 2.66 to 2.53, not inside tolerance; daily-count line stopped after three forward misses (S05f, S05i, S05j). Open: owner choice on the next lever (many more dated Clef labels needs the GPU; or the fidelity track; or stop the 8-key student). Nothing startable: report once, hourly loop.
-
-Fable team review done: `integration-2026-12-05/fable-team/recommendation.md` (World Engine note after N-0088). Waiting on the owner: does "Clef reads less" count as a stage? Do not run its option 5 or wire the skip gate without that yes.
+- Label every model action ([S2] style, ~/.claude/CLAUDE.md). Builders Sonnet, checks blind Haiku plus MM3 (MCP tool = hosted Jev, `tools/mm3local` = local Clef; never article text to hosted; D73). Fable only when the owner names it.
+- At most 3 builders, one CPU-heavy. Helper budget 600k tokens a day from 2026-12-06; state the estimate before launching (builders have run well over estimates).
+- Only the main session writes ledgers. CPU only (`CUDA_VISIBLE_DEVICES=`). No unattended job over 1 hour.
+- Replies to the owner: short, plain, result first, with the context behind any ask.
 
 ## Do not pull in
-`knowledge_pipeline/projects/world-state/runs/pulse/next_steps.json` (11-13 list), the playbook 16 main loop and `kit/live/round_cards`, older GO blocks (HOLD D57, "Next a-f" page work), stale-page rebuilds (page changes need the owner), `integration-2026-12-03/keep-moving-plan.md` and `fable-team-and-loop.md` (superseded).
+World Engine / Clef work (`probes/world-engine`, `ledger/`, the 12-step Fable method, queue items S*, B*, ZMS, WHO, RCP, S05*, S08*, S10f, `fable-team/`), the 11-13 `next_steps.json`, playbook 16 main loop and round cards as the way work is picked, older GO files, session_start's older tasks and page lines.
