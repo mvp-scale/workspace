@@ -42,6 +42,8 @@ if __name__ == "__main__":
         res = [bool(lint(g1, caps)), bool(lint(G, c2)), bool(lint(g3, caps))]
         print("controls rejected", sum(res), "of 3", res); sys.exit(0 if all(res) else 1)
     bad = lint(G, caps)
+    if len(caps) != 15: bad.append("run-time capabilities in the journey: %d, the plan names 15" % len(caps))
+    if len(G) != 49: bad.append("gates in quality.yaml: %d, the plan names 49" % len(G))
     n_ts = sum(1 for _, t, _ in G if t and OK_TS.match(t)); n_prov = sum(1 for _, t, _ in G if t == "none-PROVISIONAL")
     print("gates with a valid truth_source", n_ts, "of", len(G), "| none-PROVISIONAL", n_prov, "| run-time capabilities", len(caps), "| problems", len(bad))
     for b in bad[:20]: print(" ", b)
