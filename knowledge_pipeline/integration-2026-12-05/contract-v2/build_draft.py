@@ -148,7 +148,7 @@ RUN_GATES = [  # id, stage, side, population, dimension, test, threshold, basis,
 def toolchain():
     """every table row of the three inventory parts, with its stage"""
     rows = []
-    for part in ["playbook", "stage-code", "kit-proofs-draft"]:
+    for part in ["playbook", "stage-code", "kit-proofs-draft", "page-views"]:
         stage, head = None, None
         for n, line in enumerate((H / "parts" / (part + ".md")).read_text().splitlines(), 1):
             if line.startswith("#"):

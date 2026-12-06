@@ -3082,3 +3082,122 @@ rows:
   Run path or standalone: read by the ledger tool
   Runs? (evidence): '`node cp.mjs verify` today: contract intact'
   Measure or check result (source): see section 3
+- stage: extract
+  from: page-views.md:8
+  label: Entities
+  page line: index.html:318
+  reads: items with spans and an entity kind
+  producer file: projects/world-state/fewnerd_typing.py
+  capability: entity-resolution
+- stage: extract
+  from: page-views.md:9
+  label: Claims
+  page line: index.html:318
+  reads: claims_funnel.shown
+  producer file: projects/world-state/raw_core.py
+  capability: assertion-extraction
+- stage: extract
+  from: page-views.md:10
+  label: Who said what
+  page line: index.html:318
+  reads: scan spots attribution and quote
+  producer file: projects/world-state/scan_gate.py
+  capability: assertion-extraction
+- stage: extract
+  from: page-views.md:11
+  label: Negation & certainty
+  page line: index.html:318
+  reads: scan spots negation and modal
+  producer file: projects/world-state/scan_gate.py
+  capability: assertion-extraction
+- stage: extract
+  from: page-views.md:12
+  label: Numbers & time
+  page line: index.html:318
+  reads: scan spots date, money, percent, quantity and items.span_rules
+  producer file: projects/world-state/scan_gate.py
+  capability: structural-scan
+- stage: extract
+  from: page-views.md:13
+  label: Change signals
+  page line: index.html:318
+  reads: items.bundles and scan spots change
+  producer file: projects/world-state/live_trace.py
+  capability: structural-scan
+- stage: extract
+  from: page-views.md:14
+  label: Events
+  page line: index.html:318
+  reads: scan spots event
+  producer file: projects/world-state/scan_gate.py
+  capability: structural-scan
+- stage: connect
+  from: page-views.md:20
+  label: Relations
+  page line: index.html:443
+  reads: entities in rows, edges by source
+  producer file: projects/world-state/g4_align.py
+  capability: evidence-alignment
+- stage: connect
+  from: page-views.md:21
+  label: Table
+  page line: index.html:443
+  reads: one row per assertion
+  producer file: projects/world-state/slow_consolidate.py
+  capability: assertion-extraction
+- stage: connect
+  from: page-views.md:22
+  label: section:contradictions
+  page line: index.html:735
+  reads: contradiction pairs
+  producer file: projects/world-state/slow_consolidate.py
+  capability: evidence-alignment
+- stage: connect
+  from: page-views.md:23
+  label: section:entities
+  page line: index.html:748
+  reads: entity ids across articles
+  producer file: projects/world-state/g4_align.py
+  capability: entity-resolution
+- stage: knowledge
+  from: page-views.md:29
+  label: Graph
+  page line: index.html:443
+  reads: domain, topic, concept with assertions as edges
+  producer file: projects/world-state/concepts_v0.py
+  capability: concept-ladder
+- stage: knowledge
+  from: page-views.md:30
+  label: certainty word
+  page line: index.html:725
+  reads: certainty_word and certainty_basis on a development
+  producer file: projects/world-state/developments_v0.py
+  capability: developments
+- stage: knowledge
+  from: page-views.md:31
+  label: section:since
+  page line: index.html:731
+  reads: 'since: cut_seq, articles after and before the cut (developments_v0.py:279)'
+  producer file: projects/world-state/developments_v0.py
+  capability: reader-state
+- stage: knowledge
+  from: page-views.md:32
+  label: section:know
+  page line: index.html:739
+  reads: what the development knows
+  producer file: projects/world-state/developments_v0.py
+  capability: developments
+- stage: knowledge
+  from: page-views.md:33
+  label: section:follow
+  page line: index.html:741
+  reads: 'follow: steps, stated_causes, connectives (developments_v0.py:296)'
+  producer file: projects/world-state/developments_v0.py
+  capability: developments
+- stage: knowledge
+  from: page-views.md:34
+  label: section:expect
+  page line: index.html:745
+  reads: forward statements with the speaker when named
+  producer file: projects/world-state/developments_v0.py
+  capability: developments
