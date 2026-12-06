@@ -199,7 +199,20 @@ def main():
     keys = ["id", "stage", "side", "population", "dimension", "test", "threshold", "basis", "applies_to", "status"]
     add = ["  # run-time gates, new in v2.0 (00 section 14 and the 12-05 foundation checks). The ratchet above applies to them; the 0.8 x agreement formula is a build-side gate (Q25) only."] + ["  - " + flow(dict(zip(keys, r[:8] + ("both", r[8])))) for r in RUN_GATES]
     lines = q.split("\n"); last = max(i for i, l in enumerate(lines) if l.startswith("  - {id: Q"))
-    (C / "quality.yaml").write_text("\n".join(lines[:last + 1] + add + lines[last + 1:]) + "\n")
+    allq = lines[:last + 1] + add + lines[last + 1:]
+    v12 = {m.group(1): m.group(2) for m in re.finditer(r"\{id: (Q\d+),.*?truth_source: ([^,}]+)", (KP / "integration-2026-12-03" / "plan" / "contract-v2.0-draft" / "quality.yaml").read_text())}
+    ts_new = {"Q30": "validator", "Q31": "replay-equality", "Q32": "none-PROVISIONAL", "Q33": "none-PROVISIONAL", "Q34": "validator", "Q35": "outside-gold:few-nerd-and-carb", "Q36": "validator", "Q37": "validator", "Q38": "validator",
+              "Q39": "outside-gold:ecb-plus", "Q40": "none-PROVISIONAL", "Q41": "validator", "Q42": "validator", "Q43": "validator", "Q44": "validator", "Q45": "validator", "Q46": "validator", "Q47": "validator", "Q48": "validator", "Q49": "validator"}
+    n_eng = 0; out_q = []
+    for l in allq:
+        m = re.match(r"  - \{id: \"?(Q\d+)\"?,", l)
+        if m:
+            t = ts_new.get(m.group(1)) or v12.get(m.group(1), "none-PROVISIONAL")
+            if t == "engine-tolerance-d": t = "none-PROVISIONAL"; n_eng += 1
+            l = l[:-1] + ", truth_source: " + t + "}"
+        out_q.append(l)
+    allq.insert(0, "# truth_source (G4, 2026-12-06): validator | outside-gold:<set> | agreement:<model> | replay-equality | none-PROVISIONAL. Q01-Q29 take the 12-03 draft value; a value that rested on the older consumer is not carried and reads none-PROVISIONAL.")
+    (C / "quality.yaml").write_text("\n".join([allq[0]] + out_q) + "\n"); print("gates with engine-tolerance-d turned into none-PROVISIONAL:", n_eng)
 
     ns = {"name": "Knowledge pipeline",
           "statement": "Read a stream of short content in real time on CPU through seven stages, Read, Understand, Extract, Connect, Knowledge, World state and Decision, and keep what it states as claims with their evidence, without the data leaving the machine.",

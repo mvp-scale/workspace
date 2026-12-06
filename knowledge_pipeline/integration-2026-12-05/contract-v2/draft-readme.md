@@ -47,6 +47,27 @@ These stay `provisional`. No number was made up to fill them.
 2. Stage names and order: run-time stages listed before build stages. The ready list sorts by this order.
 3. Capability confirmation: `confirmed` is empty on every capability, as in v1.0; yours to set.
 4. Whether relevance ranking, meaning and projection, and reader state stay `later`.
+5. The stage form (B4). (a) Run-time stages listed in the journey, as built, no kit change, stage ids disjoint from the build stages (`journey.yaml`). (b) A `component` field on tasks instead, which needs the ledger kit patch that was dropped at L3294.
+
+## The plan's 15 components and where each went (G4, session's reading)
+| component (specs/component_cards.json) | C2B capability | note |
+|---|---|---|
+| source-intake | source-intake |  |
+| field-crosswalk | older consumer, reference only | one crosswalk row per engine key (B1, L3372) |
+| router-decider | decide-or-abstain |  |
+| heads | item-classification |  |
+| evidence-record | assertion-extraction |  |
+| identity-join | entity-resolution |  |
+| consolidation | evidence-alignment |  |
+| sighting-store | evidence-alignment | repeat-sighting counts; the store itself is T195, not built |
+| developments | developments |  |
+| ladder | concept-ladder |  |
+| concepts | concept-ladder |  |
+| resource-state | resource-state |  |
+| pointers | answer-render | pointers on answers |
+| contract | not a pipeline capability | the plan's own tooling |
+| ledger-kit | not a pipeline capability | the plan's own tooling |
+13 map to a C2B capability or to older consumer reference only; 2 (contract, ledger-kit) are the plan's own tooling and are not pipeline capabilities, so they are stated here and not forced into one.
 
 ## Left out on purpose
 - The 12-03 draft's engine crosswalk, engine tolerance gates and its three engine-related switches (L3372).

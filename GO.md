@@ -31,7 +31,7 @@ Bring the seven-stage knowledge pipeline (Read to Decision, claims and evidence)
 - Five older owner asks (T152, T176, T179, T182, T195) are parked as WAITING under D70/D72, unanswered. T182 (north-star sentence, layer names) comes back with the contract v2 draft.
 
 ## Loop tick (each wake)
-Read this file, check running jobs and new owner words, take the first startable item (`python3 knowledge_pipeline/integration-2026-12-05/next_item.py --all`): predict, run, check, score, record. Wake prompt: `/loop keep the knowledge pipeline loop going: follow /workspace/GO.md and its queue`. A side question never becomes the loop's waiting state. The 2026-12-05 evening loop was stopped on purpose for the new session.
+Read this file, check running jobs and new owner words, work every startable item, in parallel lanes where files do not collide, and end a turn only when nothing is startable or all lanes wait on running helpers (then wake in 5 to 10 minutes) (`python3 knowledge_pipeline/integration-2026-12-05/next_item.py --all`): predict, run, check, score, record. Wake prompt: `/loop keep the knowledge pipeline loop going: follow /workspace/GO.md and its queue`. A side question never becomes the loop's waiting state. The 2026-12-05 evening loop was stopped on purpose for the new session.
 
 ## Cadence
 - Label every model action ([S2] style, ~/.claude/CLAUDE.md). Builders Sonnet, checks blind Haiku plus MM3 (MCP tool = hosted Jev, `tools/mm3local` = local Clef; never article text to hosted; D73). Fable only when the owner names it.

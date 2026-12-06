@@ -20,13 +20,13 @@ def doc(src):
     d = " ".join(d.split())
     return (d[:150] + "...") if len(d) > 150 else (d or "no docstring")
 def clean(s): return s.replace("|", "/")
-data_re = re.compile(r"[\w/.\-]+\.(?:json|jsonl|pt|npz|pkl)")
+data_re = re.compile(r"[\w/.\-]+\.(?:jsonl|json|pt|npz|pkl)")
 def add(f, cls, stage, note=""):
     p = W / (f + ".py"); src = p.read_text(errors="ignore") if p.exists() else ""
     loads = sorted({d.split("/")[-1] for d in data_re.findall(src)})[:3]
     old = cls == "older consumer"; hosted = bool(HOSTED.search(src)) and f == "t172_label_sentences"
     runp = "no (G1: %s)" % cls if cls not in ("run path", "builds a run-path file") else "named by no runner; reached only through other files (G1: %s)" % cls
-    oldf = "old frame: yes, reference only" if old else ("calls a hosted model; not run path" if hosted else "none seen")
+    oldf = "old frame: yes, reference only" if old else ("calls a hosted model; not run path" if hosted else ("mentions Clef or probes/ (old-frame check needed)" if re.search(r"probes/|clef|engine_replay|world-engine", src, re.I) else "none seen"))
     by.setdefault(stage, []).append("| `projects/world-state/%s.py`%s | G1 class: %s | %s | %s | %s | never measured | %s |" % (f, note, cls, clean(doc(src)), runp, clean(", ".join(loads) or "none seen"), oldf))
 for r in rows:
     f = r["file"][:-3]; add(f, r["class"], STAGE.get(f, "Cross-stage"))
