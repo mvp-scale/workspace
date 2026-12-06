@@ -1,0 +1,35 @@
+id: item-classification
+name: Item classification
+definition: place each item by topic, function, condition and direction on CPU, sparse first, encoder where needed
+tier: v2 must
+confirmed: null
+status: weak
+truth_source: public datasets per field, where one is on disk
+files:
+- projects/world-state/live_trace.py
+- projects/world-state/expert1_runtime.py
+- projects/world-state/reranker.py
+- projects/world-state/direction_v1.py
+- projects/world-state/route.py
+measured: 'reproduced 12-05 (foundation/f5.md): topic top-1 0.696; function AUC 0.791, bar 0.85 not met; factuality balanced accuracy 0.56 to 0.63, bar 0.80; direction 0.859 on finance text; time and novelty
+  have no model'
+entities:
+- name: Item classification
+  note: the record this capability owns
+goals:
+- id: item-classification.placed
+  title: Each field reads every item or abstains with a reason
+  why: a silent default reads as a finding
+  acceptance:
+  - 'Per field: precision, recall, coverage, calibration and abstention on a public truth set, or the words no public truth on disk (00 section 14, classification)'
+  - 'A bar is stated before the run; recorded bars stay: function AUC 0.85, factuality balanced accuracy 0.80 (L2795)'
+  - 100% of abstentions carry a reason text (F4 failed this on 12-05)
+  serves_via: []
+  functions: []
+- id: item-classification.speed
+  title: The per-item chain stays on CPU inside its budget
+  why: the reader has to keep up with the stream
+  acceptance:
+  - p50 at most 300 ms and p90 at most 600 ms per story with no model server and no network (L2898 budget; provisional)
+  serves_via: []
+  functions: []

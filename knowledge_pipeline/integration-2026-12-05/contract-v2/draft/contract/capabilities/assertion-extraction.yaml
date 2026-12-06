@@ -1,0 +1,24 @@
+id: assertion-extraction
+name: Assertion extraction
+definition: turn clauses into subject, predicate, object statements with qualifiers such as denial and forecast
+tier: v2 must
+confirmed: null
+status: weak
+truth_source: CaRB
+files:
+- projects/world-state/claims_v1.py
+- projects/world-state/claims_units.py
+- projects/world-state/facts_lib.py
+measured: CaRB test F1 0.563, in-house scorer, official matcher not on disk (L2863, reproduced 12-05)
+entities:
+- name: Assertion extraction
+  note: the record this capability owns
+goals:
+- id: assertion-extraction.claims
+  title: Statements keep who said what, with denial, forecast and attribution
+  why: a prediction read as an event is a false claim
+  acceptance:
+  - F1 on CaRB test with the scorer named; unseen-name split reported (00 section 14, open-world extraction)
+  - Cases T03 (forecast) and T04 (denial) of 00 section 12 keep their qualifier
+  serves_via: []
+  functions: []

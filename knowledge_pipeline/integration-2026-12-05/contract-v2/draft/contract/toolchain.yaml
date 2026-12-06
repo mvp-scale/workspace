@@ -1,0 +1,3084 @@
+# Every tool, technique, model, gate, proof and rule row of the C2A inventory, copied unchanged. A row is a record, not a verified claim: open its source before quoting a figure.
+rows:
+- stage: read
+  from: playbook.md:13
+  item: R1 Private input envelope; source adapters (news, RSS, web/Markdown, email, chat, docs, transcripts)
+  kind: technique
+  source (file:line): 00-knowledge-pipeline-v1.md:23; 00-knowledge-pipeline-v1.md:50; 00.1-knowledge-enhancement-v1.md:35
+  what it requires (short): any authorized online or offline source; a new source adds levels 0-1 only
+  code or file where it lives: '`projects/world-state/source_adapters.py` `projects/world-state/live_trace.py` (news and Wikipedia current events only; other adapters not found)'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`) (news)'
+  measure: structural pass on 64 current-events items, L3021
+- stage: read
+  from: playbook.md:14
+  item: 'R2 G0 Normalize and identify: hash, language heuristic, tenant, source, permissions, time'
+  kind: gate
+  source (file:line): 00-knowledge-pipeline-v1.md:24; 00-knowledge-pipeline-v1.md:50; 15-bitmob-stack.md:34
+  what it requires (short): resident text plus validated provenance; escalate unsupported format/language
+  code or file where it lives: '`projects/world-state/live_trace.py` `projects/world-state/journal.py`; permission is one fixed value (live_trace.py:278); language check not found'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: never measured
+- stage: read
+  from: playbook.md:15
+  item: R3 Provenance record and source envelope (owner, URL, times, hash, policy, language, transform history, extraction version)
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:170; 15-bitmob-stack.md:44
+  what it requires (short): separate record; identity, accuracy and authorization kept apart
+  code or file where it lives: 'partial: `projects/world-state/live_trace.py` `projects/world-state/extract.py` `projects/world-state/live_trace_schema.json`; 15:75 lists unfilled fields'
+  runs?: unknown (which fields the live chain fills was not read)
+  measure: never measured
+- stage: read
+  from: playbook.md:16
+  item: R4 Private envelopes / tenant scoping of observations, indexes and answers
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:44; 00-knowledge-pipeline-v1.md:261; 00-knowledge-pipeline-v1.md:529; 00-knowledge-pipeline-v1.md:530
+  what it requires (short): derived data scoped to authorized principals; no private evidence in public answers
+  code or file where it lives: not found (only `projects/world-state/g3_spec.py` mentions tenant_id)
+  runs?: 'no'
+  measure: never measured; L782 put tenant isolation out of Pulse scope
+- stage: read
+  from: playbook.md:17
+  item: R5 Source and link capture
+  kind: tool
+  source (file:line): 15-bitmob-stack.md:44
+  what it requires (short): keep publisher, title, times, language, hash, blocks and every link with its place
+  code or file where it lives: 'partial: `projects/world-state/extract.py`; ''not wired anywhere'' per L1118'
+  runs?: unknown (harvest record only)
+  measure: links in 32 of 300 CC articles, 25 of 2,000 queue bodies (`projects/world-state/runs/harvest/link_reach.json`)
+- stage: read
+  from: playbook.md:18
+  item: R6 Boilerplate strip
+  kind: tool
+  source (file:line): 15-bitmob-stack.md:45
+  what it requires (short): drop a line one publisher repeats in 5+ of its articles; record removed spans
+  code or file where it lives: '`projects/world-state/boilerplate_learn.py` `projects/world-state/extract.py`'
+  runs?: 'yes: harvest run, L1043; not seen in live chain'
+  measure: touches 13.38% of 20,000 articles, removes 0.53% of characters (L1043); MN-DS top-2 unchanged 0.755 (`projects/world-state/runs/harvest/toolchain_measure/bp_measure.json`)
+- stage: read
+  from: playbook.md:19
+  item: R7 Clean text with stable offsets
+  kind: tool
+  source (file:line): 15-bitmob-stack.md:46
+  what it requires (short): collapse white space; all later tools report offsets into it
+  code or file where it lives: '`projects/world-state/live_trace.py` `projects/world-state/extract.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: span offsets inside story text 7,507 of 7,507 (`integration-2026-12-05/foundation/f3.md`)
+- stage: read
+  from: playbook.md:20
+  item: R8 Windows (slices)
+  kind: tool
+  source (file:line): 15-bitmob-stack.md:47
+  what it requires (short): 64 word pieces, headline first, up to 12 slices
+  code or file where it lives: '`projects/world-state/analyze2.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: never measured
+- stage: read
+  from: playbook.md:21
+  item: R9 Long text by windows / chunk first
+  kind: technique
+  source (file:line): 04-student-model.md:15; 11-model-selection.md:13
+  what it requires (short): 254 tokens + CLS/SEP, stride 192; chunk long articles, long-context stays a branch
+  code or file where it lives: '`projects/world-state/long_context_test.py` `projects/world-state/trunk_compare.py` `projects/world-state/analyze2.py`'
+  runs?: 'yes: L373-L374 test, L381'
+  measure: 'late-passage recall@1: truncated 0.503, chunked best 0.867 (11-model-selection.md:170; L373)'
+- stage: read
+  from: playbook.md:22
+  item: R10 Text-first scope (voice/video transcribed first; images out)
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:529
+  what it requires (short): core pipeline reads text
+  code or file where it lives: n/a
+  runs?: unknown (scope rule)
+  measure: never measured
+- stage: read
+  from: playbook.md:23
+  item: 'R11 Intake tool candidates: language ID, simhash/minhash, Presidio/regex PII, trafilatura'
+  kind: technique
+  source (file:line): 08-compute-and-runs.md:93; 08-compute-and-runs.md:94; 08-compute-and-runs.md:95; 08-compute-and-runs.md:96
+  what it requires (short): route non-English, near-duplicates, keep private text local, clean bodies
+  code or file where it lives: not found as named tools; near-duplicate checks exist (`projects/world-state/leakage_check.py` `projects/world-state/neardup_check.py` `projects/world-state/journal.py`)
+  runs?: 'no (playbook: not tested)'
+  measure: never measured
+- stage: understand
+  from: playbook.md:29
+  item: 'U1 G3a sparse classify: hashed char/word n-grams + logistic / fastText-like'
+  kind: gate
+  source (file:line): 00-knowledge-pipeline-v1.md:53; 00-knowledge-pipeline-v1.md:65; 00-knowledge-pipeline-v1.md:122; 00-knowledge-pipeline-v1.md:521; 04-student-model.md:23
+  what it requires (short): multilabel Domain, Area, function, conditions; benchmark first
+  code or file where it lives: 'partial: `projects/world-state/build_sparse_heads.py` `projects/world-state/kind_cascade.py` `projects/world-state/sparse_topic_human.py`; hashed model not in the chain (foundation-map
+    G3a)'
+  runs?: yes offline (`projects/world-state/runs/pulse/kind_cascade.json`); no in live chain
+  measure: per kind F1 in `projects/world-state/runs/pulse/kind_cascade.json`; sparse word+char n-grams +0.03 AUC over static embedding (L211)
+- stage: understand
+  from: playbook.md:30
+  item: U2 G3b compact quantized encoder on unresolved heads; abstain
+  kind: gate
+  source (file:line): 00-knowledge-pipeline-v1.md:54; 00-knowledge-pipeline-v1.md:59; 00-knowledge-pipeline-v1.md:95; 04-student-model.md:23
+  what it requires (short): invoke per unresolved head, not per document
+  code or file where it lives: '`projects/world-state/expert1_runtime.py` `projects/world-state/live_trace.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`) (encoder heads); selective escalation per head not shown'
+  measure: heads on vs off MN-DS top-2 0.795 vs 0.793, encoder skipped 17.7% (`projects/world-state/runs/pulse/lap1_exit.json`); cascade 9.3 ms mean (04-student-model.md:23)
+- stage: understand
+  from: playbook.md:31
+  item: 'U3 Classification cascade: rules, sparse, calibration gate, encoder, abstain, journal'
+  kind: technique
+  source (file:line): 00-knowledge-pipeline-v1.md:89; 00-knowledge-pipeline-v1.md:100
+  what it requires (short): accept per head; keep uncertainty; journal provenance
+  code or file where it lives: 'partial: `projects/world-state/kind_cascade.py` `projects/world-state/route.py` `projects/world-state/decider.py` `projects/world-state/live_trace.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`) (rules/heads/decider; not the full sparse-first order)'
+  measure: rules/sparse/encoder compared per kind (`projects/world-state/runs/pulse/kind_cascade.json`)
+- stage: understand
+  from: playbook.md:32
+  item: U4 Calibrated confidence and per-head thresholds on held-out data; recheck under drift
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:120; 14-routing-and-anchors.md:13
+  what it requires (short): raw scores are not confidence; cut-off set on dev, applied once
+  code or file where it lives: '`projects/world-state/selective_check.py` `projects/world-state/landing_calibrate.py` `projects/world-state/calibrate_topic.py`'
+  runs?: yes (`projects/world-state/runs/pulse/selective_check.json`)
+  measure: sealed story type 0.950 at coverage 0.921; topic top-2 0.955 at 0.870 (14-routing-and-anchors.md:13); topic calibration error about 0.09. Agreement with Sonnet for story type
+- stage: understand
+  from: playbook.md:33
+  item: U5 Sparse-first escalation versus encoder-on-every-item experiment
+  kind: proof
+  source (file:line): 00-knowledge-pipeline-v1.md:122; 00-knowledge-pipeline-v1.md:453; 00-knowledge-pipeline-v1.md:542
+  what it requires (short): equal data and hardware; per-head accuracy and throughput
+  code or file where it lives: '`projects/world-state/round1_cascade.py` `projects/world-state/kind_cascade.py`; card `kit/live/round_cards/R1_sparse_first.json`'
+  runs?: unknown (prediction L1117; score line not opened)
+  measure: never measured as a registered live-chain comparison
+- stage: understand
+  from: playbook.md:34
+  item: U6 BitMob Domain (topic)
+  kind: model
+  source (file:line): 15-bitmob-stack.md:91; README.md:43; 08-compute-and-runs.md:103
+  what it requires (short): two best topic guesses; judged on public human labels
+  code or file where it lives: '`projects/world-state/expert1_runtime.py` `projects/world-state/reranker.py` `projects/world-state/sparse_topic_human.py` `projects/world-state/runs/expert1/expert1_v6b_student.pkl`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: MN-DS fresh top-2 0.799, n=1,600 (`projects/world-state/runs/pulse/anchor_mnds_fresh_v6b-student.json`); re-ranker top-1 0.696, top-2 0.850 (`integration-2026-12-05/foundation/f5.md`)
+- stage: understand
+  from: playbook.md:35
+  item: U7 BitMob Function (story type / content function)
+  kind: model
+  source (file:line): 00-knowledge-pipeline-v1.md:109; 15-bitmob-stack.md:92
+  what it requires (short): fact, opinion, forecast, unclear; outside fact-vs-opinion judge
+  code or file where it lives: '`projects/world-state/runs/expert1/expert1_v6b_student.pkl` `projects/world-state/runs/pulse/function_head_v1/function_head.pkl`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`) (story head; sentence head on slow clock, `integration-2026-12-05/foundation/f4.md`)'
+  measure: CheckThat balanced accuracy 0.684 story type (`projects/world-state/runs/pulse/anchor_checkthat_v6b-student.json`); sentence head AUC 0.791, bar 0.85 not met (L2795)
+- stage: understand
+  from: playbook.md:36
+  item: U8 BitMob Condition (change type and direction; Conditions head)
+  kind: model
+  source (file:line): 00-knowledge-pipeline-v1.md:110; 15-bitmob-stack.md:93; 00-knowledge-pipeline-v1.md:553
+  what it requires (short): rising/falling/delayed/disrupted/expanded with direction, multilabel
+  code or file where it lives: '`projects/world-state/expert1_runtime.py` `projects/world-state/direction_v1.py` `projects/world-state/build_pulse_kind_heads_v2.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`) (direction abstains often)'
+  measure: 'SENTiVENT finance direction all-items 0.859 (`integration-2026-12-05/foundation/f5.md`); presence: no outside score (15:93 ''none found'')'
+- stage: understand
+  from: playbook.md:37
+  item: U9 BitMob Area (seeded or accepted Areas)
+  kind: model
+  source (file:line): 00-knowledge-pipeline-v1.md:108; 15-bitmob-stack.md:94
+  what it requires (short): one or more Areas from anchors + evidence record
+  code or file where it lives: 'partial: `projects/world-state/t84_area_head.py` `projects/world-state/live_trace.py` (chain ''area_function'' stage is topic+story heads); judge not defined'
+  runs?: yes offline (T84); Area model not in chain
+  measure: never measured against human Areas (topic roll-up only); L1846 outside accuracy 0.58 level-1
+- stage: understand
+  from: playbook.md:38
+  item: U10 BitMob Capability (known ids or candidates; reusable across Areas)
+  kind: model
+  source (file:line): 00-knowledge-pipeline-v1.md:111; 00-knowledge-pipeline-v1.md:257; 15-bitmob-stack.md:95
+  what it requires (short): recurring verb-object phrases across Areas
+  code or file where it lives: '`projects/world-state/t99_capability.py` `projects/world-state/t222_capability_rows.py` `projects/world-state/concepts_v0.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`) (capability_list stage per status.json 11-26)'
+  measure: never measured
+- stage: understand
+  from: playbook.md:39
+  item: U11 BitMob Novelty (known/emerging/unsupported; routing only)
+  kind: model
+  source (file:line): 00-knowledge-pipeline-v1.md:112; 00-knowledge-pipeline-v1.md:554; 15-bitmob-stack.md:96
+  what it requires (short): never invents ontology; unknowns to a review queue
+  code or file where it lives: 'partial: `projects/world-state/t85_novelty.py` `projects/world-state/t169_novelty_pilot.py` `projects/world-state/journal.py`; no model'
+  runs?: 'no model (`integration-2026-12-05/foundation/f4.md`: duplicate-key proxy only)'
+  measure: pilot AUROC 0.51, rejected (L2791)
+- stage: understand
+  from: playbook.md:40
+  item: U12 One question per head; output shape fits question; abstain cases stated
+  kind: rule
+  source (file:line): 01-frame-the-task.md:8; 01-frame-the-task.md:10; 01-frame-the-task.md:23
+  what it requires (short): task card lists questions, shapes, budget, floors, owner sign-off
+  code or file where it lives: '`templates/task-card.md`'
+  runs?: unknown
+  measure: never measured
+- stage: understand
+  from: playbook.md:41
+  item: U13 Shared encoder, many heads; one read per article
+  kind: technique
+  source (file:line): 04-student-model.md:10; 11-model-selection.md:12
+  what it requires (short): one forward pass; extra heads cheap
+  code or file where it lives: '`projects/world-state/expert1_runtime.py` `projects/world-state/build_v6_student.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: reads 95% under 22.6 ms, 643 MB (11-model-selection.md:168)
+- stage: understand
+  from: playbook.md:42
+  item: U14 Trunk mdbr-leaf-mt (adopted); bge-small and granite retired
+  kind: model
+  source (file:line): 11-model-selection.md:36; 11-model-selection.md:168; 11-model-selection.md:174
+  what it requires (short): shared encoder, 512 tokens
+  code or file where it lives: '`projects/world-state/build_expert_trunk.py` `projects/world-state/trunk_compare.py`'
+  runs?: yes (L381; inside v6b student)
+  measure: topic top-2 0.883, story 0.911 vs Sonnet (L381); joining 0.683 vs 0.648
+- stage: understand
+  from: playbook.md:43
+  item: U15 Field-scan encoder shortlist (F2LLM-v2, harrier, gte, GIST, nomic, e5, UltraBERT and others)
+  kind: model
+  source (file:line): 11-model-selection.md:34; 11-model-selection.md:48; 11-model-selection.md:60; 11-model-selection.md:82
+  what it requires (short): screen only; decide on our own items; custom code needs yes
+  code or file where it lives: '`projects/world-state/mteb_field.py` `projects/world-state/stack_field.py`'
+  runs?: yes scan (L376-L377); most models not run
+  measure: leaderboard figures only (11-model-selection.md:28); no own measure for unrun models
+- stage: understand
+  from: playbook.md:44
+  item: 'U16 Tags and spans: trunk token head vs GLiNER2.5-small / GLiNER family; free-form tags merged to canonical tag'
+  kind: model
+  source (file:line): 11-model-selection.md:22; 11-model-selection.md:89; 11-model-selection.md:112; 11-model-selection.md:175
+  what it requires (short): tags naming capabilities, concepts, entities on full articles
+  code or file where it lives: '`projects/world-state/tag_pilot.py` `projects/world-state/tag_head2.py` `projects/world-state/t73_gliner.py`; GLiNER2.5 not found'
+  runs?: yes pilots (L384, L389); not in chain
+  measure: Clef-verified acceptance only (agreement); never measured against outside truth
+- stage: understand
+  from: playbook.md:45
+  item: U17 Long-context / Matryoshka / prefix features
+  kind: technique
+  source (file:line): 11-model-selection.md:156; 11-model-selection.md:157; 11-model-selection.md:176
+  what it requires (short): use only if coarse clustering or long input needs it
+  code or file where it lives: '`projects/world-state/long_context_test.py`'
+  runs?: yes test (L373)
+  measure: Granite 8k late recall@1 0.643 (11-model-selection.md:170)
+- stage: understand
+  from: playbook.md:46
+  item: 'U18 Local cheap-tool registry: TF-IDF+LR, potion static embeddings, HDBSCAN, Qwen2.5-0.5B next-token'
+  kind: technique
+  source (file:line): 08-compute-and-runs.md:56; 08-compute-and-runs.md:62; 08-compute-and-runs.md:63; 08-compute-and-runs.md:64; 08-compute-and-runs.md:65
+  what it requires (short): print majority baseline and per-class scores
+  code or file where it lives: '`projects/world-state/ontology_probe.py` `projects/world-state/compare_tools.py` `projects/world-state/density_probe.py` `projects/world-state/calibrate_probe.py`'
+  runs?: yes (08 table, 2026-10-30)
+  measure: topic 0.54/0.62; HDBSCAN purity 0.5-0.6; 0.5B story 0.72 below baseline 0.89 (agreement with Sonnet)
+- stage: understand
+  from: playbook.md:47
+  item: 'U19 Candidate tools by position: spaCy, compromise, wink, GLiNER, dateparser, quantulum, e5/bge, GLiClass, NLI zero-shot, SetFit, fastText, LightGBM, calibration, lexicons, VADER, YAKE/KeyBERT,
+    tiny LLM'
+  kind: technique
+  source (file:line): 08-compute-and-runs.md:87; 08-compute-and-runs.md:97; 08-compute-and-runs.md:109; 08-compute-and-runs.md:119
+  what it requires (short): survey; prove each on a test before use; data stays private
+  code or file where it lives: spaCy and e5 used (`projects/world-state/live_trace.py`); KeyBERT in `projects/world-state/article_techniques.py`; compromise, wink, dateparser, quantulum, SetFit, LightGBM,
+    GLiClass, VADER, YAKE not found
+  runs?: 'yes (partly): mixed: spaCy/e5 yes; rest unknown or no'
+  measure: only rows marked measured in 08:103-08:117
+- stage: understand
+  from: playbook.md:48
+  item: U20 Whole-contract cheap probe (ontology_probe) incl. any-change gate and short Haiku gate
+  kind: technique
+  source (file:line): 08-compute-and-runs.md:70; 08-compute-and-runs.md:74; 08-compute-and-runs.md:115
+  what it requires (short): gate in front of the expensive question
+  code or file where it lives: '`projects/world-state/ontology_probe.py` `projects/world-state/pregate_test.py` `projects/world-state/specs/world_state_gate_v1.json`'
+  runs?: yes (2026-10-30)
+  measure: AUC 0.88 any condition moving; Haiku gate finds 25 of 27 Sonnet yeses (08:74, 08:115). Agreement
+- stage: understand
+  from: playbook.md:49
+  item: 'U21 Encoder recipe: small student 4 layers/384, backbone variants, new-head learning rate, class weights'
+  kind: technique
+  source (file:line): 04-student-model.md:7; 04-student-model.md:12; 04-student-model.md:26
+  what it requires (short): stop growing when dev stops; heads 2e-3 vs 4e-5
+  code or file where it lives: '`kit/student/train.py` `projects/world-state/finetune_cpu3.py` `projects/world-state/build_v6_student.py`'
+  runs?: yes (students exist `projects/world-state/runs/expert1/expert1_v6b_student.pkl`)
+  measure: Ettin-17M 44 ms vs own 77 ms per window (04:13); encoder cascade topic +0.054 (10-lessons.md:101)
+- stage: understand
+  from: playbook.md:50
+  item: U22 What did not help (larger encoder, more positives, more rows, static distil, joint softmax, third voters)
+  kind: rule
+  source (file:line): 04-student-model.md:31; 10-lessons.md:40; 10-lessons.md:41; 10-lessons.md:42; 10-lessons.md:43
+  what it requires (short): do not repeat without a new reason
+  code or file where it lives: '`projects/world-state/runs/pulse/`'
+  runs?: yes (L624-L662, L233-L297)
+  measure: presence alpha within +-0.03 (04:32)
+- stage: understand
+  from: playbook.md:51
+  item: U23 Function and factuality heads attached to chain
+  kind: gate
+  source (file:line): 00-knowledge-pipeline-v1.md:109; 15-bitmob-stack.md:56
+  what it requires (short): trained heads answer per sentence
+  code or file where it lives: '`projects/world-state/runs/pulse/function_head_v1/function_head.pkl` `projects/world-state/runs/pulse/factuality_v1/factuality_head.pkl`'
+  runs?: 'yes: slow clock yes (303 of 303, `integration-2026-12-05/foundation/f4.md`); fast chain no'
+  measure: factuality balanced acc 0.56-0.63, bar 0.80 not met (L2795)
+- stage: extract
+  from: playbook.md:57
+  item: E1 G1 fused structural scan (SIMD/bit masks, precompiled FSMs; spot map; clause cues; entity candidates)
+  kind: gate
+  source (file:line): 00-knowledge-pipeline-v1.md:25; 00-knowledge-pipeline-v1.md:51; 00-knowledge-pipeline-v1.md:183; 00-knowledge-pipeline-v1.md:531
+  what it requires (short): word/span offsets; preserve raw source on unsupported structure
+  code or file where it lives: 'Python only: `projects/world-state/scan_gate.py` `projects/world-state/span_rules.py`; Rust/SIMD scan not found'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`) (Python)'
+  measure: never measured for Rust; Python span rules median 2.3 ms (`projects/world-state/runs/pulse/parity_span.json`)
+- stage: extract
+  from: playbook.md:58
+  item: E2 Scan tool (11 spot classes)
+  kind: tool
+  source (file:line): 15-bitmob-stack.md:48
+  what it requires (short): one pass of fixed patterns
+  code or file where it lives: '`projects/world-state/scan_gate.py` `projects/world-state/span_rules.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: never measured
+- stage: extract
+  from: playbook.md:59
+  item: E3 Date resolver
+  kind: tool
+  source (file:line): 15-bitmob-stack.md:49
+  what it requires (short): calendar date or relation to article date
+  code or file where it lives: '`projects/world-state/scan_gate.py` `projects/world-state/span_rules.py` `projects/world-state/lean/SpanDates.lean`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: never measured against truth; date recall 0.335 vs spaCy NER (`projects/world-state/runs/harvest/recall_audit.json`, agreement)
+- stage: extract
+  from: playbook.md:60
+  item: E4 Sentence splitter
+  kind: tool
+  source (file:line): 15-bitmob-stack.md:50
+  what it requires (short): end at . ! ? before capital, digit, quote
+  code or file where it lives: '`projects/world-state/facts_lib.py` `projects/world-state/extract.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: never measured
+- stage: extract
+  from: playbook.md:61
+  item: 'E5 G2 semantic constraint solver: bounded predicate-role templates; entities, roles, actions, negation, time, attribution'
+  kind: gate
+  source (file:line): 00-knowledge-pipeline-v1.md:26; 00-knowledge-pipeline-v1.md:52; 00-knowledge-pipeline-v1.md:71; 00-knowledge-pipeline-v1.md:17
+  what it requires (short): subject/predicate/object with qualifiers; escalate ambiguous roles; never skipped because Area is confident (0:59)
+  code or file where it lives: '`projects/world-state/facts_lib.py` `projects/world-state/spo_chains.py` `projects/world-state/claims_v1.py` `projects/world-state/claims_units.py`; Rust solver not found'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`) (claims on slow clock)'
+  measure: CaRB test F1 0.565, in-house scorer (L2863; `integration-2026-12-05/foundation/f5.md`)
+- stage: extract
+  from: playbook.md:62
+  item: E6 Parse (spaCy POS, dependency, entity types); replace glue with heads over time
+  kind: tool
+  source (file:line): 15-bitmob-stack.md:51; 04-student-model.md:21
+  what it requires (short): external parser; POS head planned
+  code or file where it lives: '`projects/world-state/extract.py` `projects/world-state/live_trace.py`; POS head not found'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: spaCy 57 of 228 ms per article (04:21)
+- stage: extract
+  from: playbook.md:63
+  item: E7 Fact extractors (amount, date, name, triple)
+  kind: tool
+  source (file:line): 15-bitmob-stack.md:52
+  what it requires (short): facts as observation/event-time/anchor candidates
+  code or file where it lives: '`projects/world-state/facts_lib.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: verb-of-triple recall on MAVEN-FACT triggers 0.609 (`projects/world-state/runs/harvest/toolchain_measure/toolchain_measure.json`); amount recall 0.911 vs spaCy (agreement)
+- stage: extract
+  from: playbook.md:64
+  item: E8 Binder
+  kind: tool
+  source (file:line): 15-bitmob-stack.md:53
+  what it requires (short): attach fact to counted noun and governing verb
+  code or file where it lives: '`projects/world-state/facts_lib.py` `projects/world-state/binder_rules.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: rule binder agrees 0.854 with spaCy binder on amounts (`projects/world-state/runs/pulse/binder_rules.json`, agreement)
+- stage: extract
+  from: playbook.md:65
+  item: E9 Validator (literal, reads back, bound, one sentence)
+  kind: gate
+  source (file:line): 15-bitmob-stack.md:54; 15-bitmob-stack.md:20
+  what it requires (short): stated/unbound/invalid; only all-four = proved
+  code or file where it lives: '`projects/world-state/facts_lib.py` `projects/world-state/stated_facts.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: 'newer mechanical validator on 100 drawn claims: 56 pass literal+binding, bar 0.80 not met (L3283)'
+- stage: extract
+  from: playbook.md:66
+  item: E10 Independent counter
+  kind: tool
+  source (file:line): 15-bitmob-stack.md:55
+  what it requires (short): separate rule to measure extractor coverage
+  code or file where it lives: '`projects/world-state/facts_lib.py`'
+  runs?: 'yes (status.json 11-26: ran 463 of 464)'
+  measure: never measured
+- stage: extract
+  from: playbook.md:67
+  item: E11 Factuality tagger and mapping to six factuality values
+  kind: tool
+  source (file:line): 15-bitmob-stack.md:56; 15-bitmob-stack.md:73; 00-knowledge-pipeline-v1.md:139
+  what it requires (short): first-match rules per sentence; keep Planned/Predicted/Denied
+  code or file where it lives: '`projects/world-state/analyze2.py` `projects/world-state/extract.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`) (tags_bundles stage)'
+  measure: MAVEN-FACT acc3 0.878, balanced 0.47, below constant 0.948 (`projects/world-state/runs/harvest/toolchain_measure/factuality_maven.json`); v2 0.920 / 0.54 (`projects/world-state/runs/harvest/toolchain_measure/factuality_v2.json`)
+- stage: extract
+  from: playbook.md:68
+  item: E12 Change lexicon (condition, direction, changing thing, negated)
+  kind: tool
+  source (file:line): 15-bitmob-stack.md:57; 03-teacher-labels.md:45; 08-compute-and-runs.md:112
+  what it requires (short): predicate cue tied through parse tree
+  code or file where it lives: '`projects/world-state/analyze2.py` `projects/world-state/extract.py` `projects/world-state/dir_lexicon.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`) (tags_bundles stage)'
+  measure: direction balanced accuracy 0.69 vs model consensus (03-teacher-labels.md:45)
+- stage: extract
+  from: playbook.md:69
+  item: E13 Place linker
+  kind: tool
+  source (file:line): 15-bitmob-stack.md:58; 00-knowledge-pipeline-v1.md:552
+  what it requires (short): ordered match rules to a country
+  code or file where it lives: '`projects/world-state/structure_pack.py` `projects/world-state/extract.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: 'GeoNames 125 names: mislinks 64 to 0, answered 122 (`integration-2026-12-05/foundation/f5.md`); country share 0.743 on 300 (`projects/world-state/runs/harvest/extract_score.json`, coverage)'
+- stage: extract
+  from: playbook.md:70
+  item: E14 Entity types / unseen-entity extraction
+  kind: model
+  source (file:line): 00-knowledge-pipeline-v1.md:206; 00-knowledge-pipeline-v1.md:465
+  what it requires (short): never require a catalog name; strict entity and relation F1 incl. unseen names
+  code or file where it lives: '`projects/world-state/fewnerd_typing.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: Few-NERD test F1 0.713 coarse, 0.566 fine (L2883); unseen-name split never measured
+- stage: extract
+  from: playbook.md:71
+  item: 'E15 Semantic data contract: SemanticFragment / ClassifiedObservation (spans, predicate, factuality, polarity, ids, model and ontology version)'
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:124; 00-knowledge-pipeline-v1.md:143; 00-knowledge-pipeline-v1.md:156; 00-knowledge-pipeline-v1.md:520; 15-bitmob-stack.md:61
+  what it requires (short): compact observations with evidence offsets and versions
+  code or file where it lives: 'partial: `projects/world-state/live_trace_schema.json` `projects/world-state/live_trace_schema_v4.json` `projects/world-state/facts_lib.py`; ids, polarity, tenant, hash unfilled
+    (15:75)'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`) (Python records, not the Rust types)'
+  measure: fragments with sentence found in story 7,507 of 7,507; term spans outside sentence 288 (L3355)
+- stage: extract
+  from: playbook.md:72
+  item: E16 Evidence record and label strength (proved / rule / weak)
+  kind: rule
+  source (file:line): 15-bitmob-stack.md:14; 15-bitmob-stack.md:15; 15-bitmob-stack.md:19; 15-bitmob-stack.md:21; 15-bitmob-stack.md:23
+  what it requires (short): tools first on every article; each item tool+version+span; model never 'proved'
+  code or file where it lives: '`projects/world-state/extract.py`'
+  runs?: yes harvest (L1043-L1044); live chain keeps its own trace rows
+  measure: 5,000 records, 92.6 per second without reader (`projects/world-state/runs/harvest/extract_score.json`)
+- stage: extract
+  from: playbook.md:73
+  item: 'E17 Toolchain rules: each tool has a point, a measured value test, live if it adds value, add/retire by test'
+  kind: rule
+  source (file:line): 15-bitmob-stack.md:77; 15-bitmob-stack.md:79; 15-bitmob-stack.md:80; 15-bitmob-stack.md:81; 15-bitmob-stack.md:82
+  what it requires (short): unmeasured tools listed as unmeasured on Solver page
+  code or file where it lives: '`projects/world-state/solver_shape_page.py` `projects/world-state/toolchain_measure.py`'
+  runs?: 'yes (partly): partly: L1118 12 of 22 tools in live chain, source capture not wired'
+  measure: many tools never measured (rows above)
+- stage: extract
+  from: playbook.md:74
+  item: E18 Rust compiled tool rules with Python as differential reference
+  kind: rule
+  source (file:line): 15-bitmob-stack.md:26; 15-bitmob-stack.md:133; 00-knowledge-pipeline-v1.md:168; 00-knowledge-pipeline-v1.md:174
+  what it requires (short): Rust target, packed ids, bounded buffers, Lean rule holds
+  code or file where it lives: 'only the decider: `projects/world-state/rust_pulse/src/decider.rs`; other tools not found'
+  runs?: 'yes (partly): decider only (L1013)'
+  measure: 6.01 ns per decide (`projects/world-state/runs/pulse/rust_decider_flat.json`)
+- stage: extract
+  from: playbook.md:75
+  item: E19 No full AMR on intake
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:17; 00-knowledge-pipeline-v1.md:532
+  what it requires (short): minimal roles/predicates/context
+  code or file where it lives: '`projects/world-state/facts_lib.py`'
+  runs?: yes (none in chain; read from F1 stage list)
+  measure: never measured
+- stage: extract
+  from: playbook.md:76
+  item: E20 Structure layer and claim pattern (NER, reporting verbs, claimer, quotes, modals, hedges, negation, realis, entity linking)
+  kind: technique
+  source (file:line): 03-teacher-labels.md:44; 03-teacher-labels.md:51
+  what it requires (short): sentence split to claim and claimer
+  code or file where it lives: '`projects/world-state/structure.py` `projects/world-state/claims_v1.py` `projects/world-state/span_quotes.py`'
+  runs?: 'yes (partly): partly (claims on slow clock, T)'
+  measure: story type balanced accuracy 0.64 (03:44, agreement)
+- stage: connect
+  from: playbook.md:82
+  item: 'C1 G4 Align: stable ids, inverted indexes, typed relation matching; linked observations, evidence sets, conflicts'
+  kind: gate
+  source (file:line): 00-knowledge-pipeline-v1.md:28; 00-knowledge-pipeline-v1.md:55; 00-knowledge-pipeline-v1.md:523
+  what it requires (short): async journal consumer; escalate unresolved identity/contradiction
+  code or file where it lives: '`projects/world-state/g4_align.py` `projects/world-state/fact_join.py` `projects/world-state/consolidate.py` `simulation/g4-align.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`) (consolidation)'
+  measure: ECB+ fact join F1 0.513 fixture, 0.506 full (`integration-2026-12-05/foundation/f5.md`)
+- stage: connect
+  from: playbook.md:83
+  item: C2 Candidate lookup (entity, predicate, area indexes, tenant-scoped)
+  kind: technique
+  source (file:line): 00-knowledge-pipeline-v1.md:265; 00-knowledge-pipeline-v1.md:268
+  what it requires (short): indexed candidates, bounded search (0:476)
+  code or file where it lives: '`projects/world-state/g4_align.py`; tenant scoping not found'
+  runs?: yes (alignment ran); tenant no
+  measure: never measured
+- stage: connect
+  from: playbook.md:84
+  item: C3 Match score w_e E + w_p P + w_r R + w_t T + w_c C; weights evaluated on labeled pairs
+  kind: technique
+  source (file:line): 00-knowledge-pipeline-v1.md:274; 00-knowledge-pipeline-v1.md:277
+  what it requires (short): design, to be evaluated on same/nonmatch pairs
+  code or file where it lives: formula not found as written; learned pair scorer `projects/world-state/fact_join.py` `projects/world-state/fact-join-model.json`
+  runs?: 'yes: substitute yes'
+  measure: ECB+ F1 0.513 (L2956)
+- stage: connect
+  from: playbook.md:85
+  item: C4 Contradictions kept as explicit conflict edges, never overwritten
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:277; 00-knowledge-pipeline-v1.md:324
+  what it requires (short): preserve both claims
+  code or file where it lives: '`projects/world-state/g4_align.py` `projects/world-state/consolidate.py` `simulation/check-contradictions.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`) (0 contested on 303)'
+  measure: synthetic 6 of 6 pairs (L2857); never measured on outside truth
+- stage: connect
+  from: playbook.md:86
+  item: 'C5 Cross-document identity: same name vs same entity; same_as needs strong evidence'
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:248; 00-knowledge-pipeline-v1.md:322
+  what it requires (short): identity resolution
+  code or file where it lives: '`projects/world-state/g4_align.py` `projects/world-state/wikidata_cache.py` `projects/world-state/identity_audit.py`; same_as relation name not found'
+  runs?: yes (T)
+  measure: Wikidata name check conflict 0.90, 85 of 94 (L2885); 1 wrong merge in 61 internal (L2900)
+- stage: connect
+  from: playbook.md:87
+  item: C6 Entity linking / canonical identity (ReFinED, entity-linkings)
+  kind: model
+  source (file:line): 11-model-selection.md:24; 11-model-selection.md:114; 11-model-selection.md:178
+  what it requires (short): one stable entity per mention, after tags
+  code or file where it lives: not found (only named in `projects/world-state/build_chapter11.py`)
+  runs?: 'no'
+  measure: never measured
+- stage: connect
+  from: playbook.md:88
+  item: 'C7 Claim comparison: NLI cross-encoder (nli-deberta-v3 xsmall/small, ModernCE, EttinX) and rerankers'
+  kind: model
+  source (file:line): 11-model-selection.md:25; 11-model-selection.md:118; 11-model-selection.md:130; 11-model-selection.md:140; 11-model-selection.md:177
+  what it requires (short): agree/contradict/extend/gap
+  code or file where it lives: '`projects/world-state/claim_pairs.py` `projects/world-state/claim_test.py` `projects/world-state/run_claim.py` `projects/world-state/run_pairs.py`; not in chain'
+  runs?: yes pilot (L419, L1420 snapshot `projects/world-state/runs/snapshots/claim_test_nli-deberta-v3-small.json`)
+  measure: never measured against a passed outside bar; L1420 closes without stating one
+- stage: connect
+  from: playbook.md:89
+  item: C8 Joining and clustering articles and tag variants
+  kind: technique
+  source (file:line): 11-model-selection.md:23; 11-model-selection.md:176
+  what it requires (short): trunk embeddings + chunking, joined at tag level
+  code or file where it lives: '`projects/world-state/trunk_compare.py` `projects/world-state/developments_v0.py`'
+  runs?: 'yes'
+  measure: neighbour topic agreement 0.683 (11-model-selection.md:168, agreement)
+- stage: connect
+  from: playbook.md:90
+  item: C9 Duplicates are counts; syndication detected; independent publishers = strength
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:304; 00-knowledge-pipeline-v1.md:551; 00-knowledge-pipeline-v1.md:385
+  what it requires (short): merged edge keeps fragments; copies not independent
+  code or file where it lives: '`projects/world-state/consolidate.py` `projects/world-state/repeat_census.py` `projects/world-state/journal.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: 22 of 22 structural checks (L2859); syndication never scored against truth; AP copies found undetected earlier (L2952)
+- stage: connect
+  from: playbook.md:91
+  item: 'C10 Knowledge layer check of each new article: confirm, contradict, extend, gap, traced to source'
+  kind: technique
+  source (file:line): 11-model-selection.md:19
+  what it requires (short): per-article comparison with what is known
+  code or file where it lives: 'partial: `projects/world-state/consolidate.py` `projects/world-state/concepts_v0.py` (new/reinforced/contested/bridging)'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: 7,190 new, 100 reinforced, 0 contested, 72 bridging (`integration-2026-12-05/foundation/f1.md`); accuracy never measured
+- stage: connect
+  from: playbook.md:92
+  item: C11 Seeded versioned ontology Domains-Areas-Subareas-Capabilities, typed graph not tree
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:281; 00-knowledge-pipeline-v1.md:534; 00-knowledge-pipeline-v1.md:555; 15-bitmob-stack.md:25
+  what it requires (short): versioned; split children inherit label, items re-map by id
+  code or file where it lives: '`projects/world-state/structure_pack.py` `projects/world-state/evolve.py` `projects/world-state/consolidate.py`; reviewed Area seed not found'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`) (IPTC/WordNet linking)'
+  measure: 57% of entities get IPTC place only from article topic (L2796); structure never measured
+- stage: connect
+  from: playbook.md:93
+  item: 'C12 Typed relations and invariants: is_a acyclic, part_of, enables, requires, related_to, same_as, supported_by, contradicts'
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:317; 00-knowledge-pipeline-v1.md:319; 00-knowledge-pipeline-v1.md:326
+  what it requires (short): typed edges with rules
+  code or file where it lives: is_a/part_of/contradict in `projects/world-state/consolidate.py` `projects/world-state/structure_pack.py` `projects/world-state/g4_align.py`; enables, requires, related_to,
+    same_as, supported_by not found by name
+  runs?: 'yes: is_a yes'
+  measure: is_a acyclicity proved on model (`projects/world-state/lean/Props.lean`, L2878)
+- stage: connect
+  from: playbook.md:94
+  item: 'C13 G5 Evolve: residual micro-clusters, novelty and promotion checks (diversity, coherence, distinctiveness, reuse, explanatory gain, valid relations)'
+  kind: gate
+  source (file:line): 00-knowledge-pipeline-v1.md:29; 00-knowledge-pipeline-v1.md:56; 00-knowledge-pipeline-v1.md:300; 00-knowledge-pipeline-v1.md:302; 00-knowledge-pipeline-v1.md:524
+  what it requires (short): candidate or approved revisions; human-reviewed regime before automatic promotion; never block intake (0:477)
+  code or file where it lives: '`projects/world-state/evolve.py`; coherence, explanatory gain and promote step not found'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: 0 promotions, 0 candidates on real stores (L2881); promotion precision never measured; 19 of 19 checks (L2881)
+- stage: connect
+  from: playbook.md:95
+  item: C14 DenStream-style stream clustering compared with bounded micro-cluster baseline
+  kind: technique
+  source (file:line): 00-knowledge-pipeline-v1.md:67; 00-knowledge-pipeline-v1.md:300
+  what it requires (short): comparison before choosing
+  code or file where it lives: not found (evolve.py:6 says no DenStream)
+  runs?: 'no'
+  measure: never measured
+- stage: connect
+  from: playbook.md:96
+  item: C15 Concept lifecycle states Unaligned-Accumulating-Candidate-Validated-Promoted-Archived
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:290
+  what it requires (short): retain history
+  code or file where it lives: 'partial: `projects/world-state/evolve.py` (accumulating, candidate, archived; no validated/promoted)'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: never measured
+- stage: connect
+  from: playbook.md:97
+  item: C16 Novelty is routing only; frequent unsupported claim may be a topic, never asserted true
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:112; 00-knowledge-pipeline-v1.md:311; 00-knowledge-pipeline-v1.md:554
+  what it requires (short): review queue
+  code or file where it lives: '`projects/world-state/evolve.py` `projects/world-state/queue_unsure.py`; novelty review queue not found as such'
+  runs?: unknown
+  measure: never measured
+- stage: connect
+  from: playbook.md:98
+  item: C17 Domain/Area/Capability as one graph, Capability shared across Areas
+  kind: technique
+  source (file:line): 00-knowledge-pipeline-v1.md:250; 00-knowledge-pipeline-v1.md:552
+  what it requires (short): reuse without duplication; roll-up
+  code or file where it lives: 'partial: `projects/world-state/consolidate.py` `projects/world-state/concepts_v0.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: 72 bridging (f1.md) count only; accuracy never measured
+- stage: knowledge
+  from: playbook.md:104
+  item: K1 Durable observation journal (persist before graph work)
+  kind: gate
+  source (file:line): 00-knowledge-pipeline-v1.md:27; 00-knowledge-pipeline-v1.md:43; 00-knowledge-pipeline-v1.md:206; 00-knowledge-pipeline-v1.md:537; 15-bitmob-stack.md:38
+  what it requires (short): versioned batch; replay-safe asynchronous consumers
+  code or file where it lives: '`projects/world-state/journal.py` `projects/world-state/live_trace.py` `simulation/check-durable.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: replay adds 0 duplicate ticks (L2848)
+- stage: knowledge
+  from: playbook.md:105
+  item: K2 Observation / assertion / concept kept as three layers
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:240; 00-knowledge-pipeline-v1.md:244
+  what it requires (short): observation immutable; assertion supported; concept reusable; an event is not automatically a node
+  code or file where it lives: '`projects/world-state/slow_consolidate.py` `projects/world-state/consolidate.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: never measured
+- stage: knowledge
+  from: playbook.md:106
+  item: 'K3 Two clocks: per-article cascade plus checkpoint consolidation (example every 10k)'
+  kind: technique
+  source (file:line): 00-knowledge-pipeline-v1.md:42; 00-knowledge-pipeline-v1.md:550
+  what it requires (short): slow pass merges and promotes/splits
+  code or file where it lives: '`projects/world-state/slow_clock.py` `projects/world-state/slow_consolidate.py` `projects/world-state/consolidate.py` `kit/live/chain_windows.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`); gated runner refused 12-05 (L3347)'
+  measure: whole window 1,214 s for 303 stories (f1.md); 10k checkpoint never run
+- stage: knowledge
+  from: playbook.md:107
+  item: K4 Level 5 developments
+  kind: technique
+  source (file:line): 00.1-knowledge-enhancement-v1.md:48; 00.1-knowledge-enhancement-v1.md:124
+  what it requires (short): stable groups; beat headline-only by >= 0.05
+  code or file where it lives: '`projects/world-state/developments_v0.py`'
+  runs?: yes (11-26 pages; re-scored 12-05)
+  measure: ECB+ F1 0.636 / 0.705 vs headline 0.740-0.778 FAIL (`integration-2026-12-05/foundation/f5.md`)
+- stage: knowledge
+  from: playbook.md:108
+  item: 'K5 Level 6 change over time: stable development ids and history (round D)'
+  kind: technique
+  source (file:line): 00.1-knowledge-enhancement-v1.md:49; 00.1-knowledge-enhancement-v1.md:77; 00.1-knowledge-enhancement-v1.md:136
+  what it requires (short): at least 90% ids survive, 0 collisions, seeded reorder control
+  code or file where it lives: '`projects/world-state/developments_history.py` `projects/world-state/developments_v0.py` `simulation/check-developments.py`'
+  runs?: yes (L3016)
+  measure: stream survival 97.5%, real rebuild 83% (0.1:77); PASS L3016
+- stage: knowledge
+  from: playbook.md:109
+  item: K6 Ladder over the window and concept layer (breakdown view in code, not named in playbook text)
+  kind: technique
+  source (file:line): 00.1-knowledge-enhancement-v1.md:41
+  what it requires (short): levels shown as gaps when missing (0.1:64)
+  code or file where it lives: '`projects/world-state/ladder_v0.py` `projects/world-state/concepts_v0.py`'
+  runs?: yes (L3036); not in the 303-story F1 run list
+  measure: placement ties 45 of 96 (L3036); concepts never measured against truth
+- stage: knowledge
+  from: playbook.md:110
+  item: 'K7 Round A: unseen window, frozen parameters'
+  kind: gate
+  source (file:line): 00.1-knowledge-enhancement-v1.md:68; 00.1-knowledge-enhancement-v1.md:75
+  what it requires (short): gates pass with 0 code edits on unseen
+  code or file where it lives: '`simulation/check-developments.py` `projects/world-state/developments_v0.py`'
+  runs?: yes (L3014)
+  measure: PASS, 34 articles single event (0.1:75)
+- stage: knowledge
+  from: playbook.md:111
+  item: 'K8 Round E and standing rule 2: lexicons as data with provenance and lexicons-off test'
+  kind: rule
+  source (file:line): 00.1-knowledge-enhancement-v1.md:69; 00.1-knowledge-enhancement-v1.md:78
+  what it requires (short): no area/story/publisher words in code
+  code or file where it lives: '`projects/world-state/lexicons.py` `projects/world-state/lexicons.json` `simulation/check-lexicons.py`'
+  runs?: yes (L3013)
+  measure: 'outputs identical on; off: contested 7 to 0 (0.1:78)'
+- stage: knowledge
+  from: playbook.md:112
+  item: 'K9 Round B: ECB+ document groups as outside truth for developments'
+  kind: gate
+  source (file:line): 00.1-knowledge-enhancement-v1.md:84
+  what it requires (short): F1 beats headline-only by >= 0.05; gap <= 0.05
+  code or file where it lives: '`simulation/check-developments-ecb.py`'
+  runs?: yes (`integration-2026-12-05/foundation/f5.md`)
+  measure: FAIL (L3020, L3039, L3043)
+- stage: knowledge
+  from: playbook.md:113
+  item: 'K10 Round C: second source adapter (Wikipedia current events)'
+  kind: gate
+  source (file:line): 00.1-knowledge-enhancement-v1.md:85
+  what it requires (short): levels 2-11 with 0 edits outside adapter; 0 ungrounded
+  code or file where it lives: '`projects/world-state/source_adapters.py` `simulation/build-ce-fixture.py`'
+  runs?: yes (L3021)
+  measure: PASS bar items, 64 items (L3021)
+- stage: knowledge
+  from: playbook.md:114
+  item: 'K11 Round S: 10k items/day replay in <=60 min chunks; identity index (goal S3)'
+  kind: gate
+  source (file:line): 00.1-knowledge-enhancement-v1.md:38; 00.1-knowledge-enhancement-v1.md:88; 00.1-knowledge-enhancement-v1.md:138
+  what it requires (short): throughput and identity latency flat in store size
+  code or file where it lives: not found
+  runs?: no (not started)
+  measure: never measured
+- stage: knowledge
+  from: playbook.md:115
+  item: K12 Levels 2 to 4 confidence and promotion bars (assertions, entities, corroboration)
+  kind: gate
+  source (file:line): 00.1-knowledge-enhancement-v1.md:121; 00.1-knowledge-enhancement-v1.md:122; 00.1-knowledge-enhancement-v1.md:123
+  what it requires (short): holds on unseen window; type error rate; at-or-better
+  code or file where it lives: '`projects/world-state/claims_v1.py` `projects/world-state/fewnerd_typing.py` `projects/world-state/consolidate.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: who-did-it 94/93% automatic (L2962); reinforced precision 95/88% internal (0.1:123)
+- stage: knowledge
+  from: playbook.md:116
+  item: K13 Fingerprint store (parts per item to outcomes, log-odds, repeat on independent sample)
+  kind: technique
+  source (file:line): 03-teacher-labels.md:53; 03-teacher-labels.md:55; 03-teacher-labels.md:56; 03-teacher-labels.md:57
+  what it requires (short): test statistic on an ever-present part; promote only after repeat
+  code or file where it lives: '`projects/world-state/fingerprint_store.py`'
+  runs?: yes (store runs, git-ignored)
+  measure: top-50 parts repeat 12%/42%/52% at 1k/5k/12k (03:56)
+- stage: knowledge
+  from: playbook.md:117
+  item: K14 Knowledge depth vs ontology refinement; shared core, knowledge view of same edges
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:283; 00-knowledge-pipeline-v1.md:549
+  what it requires (short): independent support and change over time; new use = configuration
+  code or file where it lives: '`projects/world-state/consolidate.py` `projects/world-state/ledger_split.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: never measured
+- stage: world-state
+  from: playbook.md:123
+  item: W1 Macro Pulse dimensions V, dV, N, C, U; coverage and freshness reported apart
+  kind: technique
+  source (file:line): 00-knowledge-pipeline-v1.md:337; 00-knowledge-pipeline-v1.md:340; 00-knowledge-pipeline-v1.md:343; 00-knowledge-pipeline-v1.md:538
+  what it requires (short): never one certainty number
+  code or file where it lives: '`projects/world-state/ledger_split.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`) (505 states, 43 countries, 2 days)'
+  measure: event-peak 0.205 vs chance 0.206 (L2885; `integration-2026-12-05/foundation/f5.md`)
+- stage: world-state
+  from: playbook.md:124
+  item: W2 Domain as top-level profile with place and time
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:552
+  what it requires (short): Pulse characteristics plus place and time; grow by roll-up
+  code or file where it lives: 'partial: `projects/world-state/ledger_split.py` `projects/world-state/live_trace.py` `projects/world-state/specs/topic_to_iptc_v1.json`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`) (domain_rollup)'
+  measure: never measured
+- stage: world-state
+  from: playbook.md:125
+  item: W3 Resources as anchor kind with Conditions head and direction
+  kind: technique
+  source (file:line): 00-knowledge-pipeline-v1.md:553
+  what it requires (short): seed list is an open owner decision
+  code or file where it lives: '`projects/world-state/ledger_split.py` `projects/world-state/resource_truth.py` `projects/world-state/resource_rule.py` `projects/world-state/specs/resource_status_v1.json`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: 0 of 26 resources meet 4 of 4 conditions (L3153)
+- stage: world-state
+  from: playbook.md:126
+  item: W4 Level 9 relevance and rank / round F ranking truth
+  kind: gate
+  source (file:line): 00.1-knowledge-enhancement-v1.md:52; 00.1-knowledge-enhancement-v1.md:86; 00.1-knowledge-enhancement-v1.md:128; 00.1-knowledge-enhancement-v1.md:137
+  what it requires (short): persistence after freeze must beat recency and random on two windows
+  code or file where it lives: '`simulation/check-ranking-hindsight.py`'
+  runs?: 'yes: script ran (L3119)'
+  measure: no ranking signal (L3119)
+- stage: world-state
+  from: playbook.md:127
+  item: W5 ADWIN-style drift detection on class distributions
+  kind: technique
+  source (file:line): 00-knowledge-pipeline-v1.md:68; 00-knowledge-pipeline-v1.md:80
+  what it requires (short): monitor changes
+  code or file where it lives: not found
+  runs?: 'no'
+  measure: never measured; gap noted L782
+- stage: decision
+  from: playbook.md:133
+  item: 'D1 G6 Educate: indexed retrieval, claim/evidence selection, templates; six-part answer (what, changing, why, known, uncertain, adjacent)'
+  kind: gate
+  source (file:line): 00-knowledge-pipeline-v1.md:31; 00-knowledge-pipeline-v1.md:57; 00-knowledge-pipeline-v1.md:326; 00-knowledge-pipeline-v1.md:330; 00-knowledge-pipeline-v1.md:525
+  what it requires (short): short sourced answers; no unsupported statement (0:345)
+  code or file where it lives: '`projects/world-state/educate.py` `simulation/check-educate.py`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`) (answer index)'
+  measure: 16 checks pass, pointers 100% on fixtures (L2882); 18 of 18 statements resolve (L3355); answer quality never measured
+- stage: decision
+  from: playbook.md:134
+  item: 'D2 Local non-frontier AI exception path: hard arbitration, narration; budgeted'
+  kind: technique
+  source (file:line): 00-knowledge-pipeline-v1.md:9; 00-knowledge-pipeline-v1.md:32; 00-knowledge-pipeline-v1.md:225; 00-knowledge-pipeline-v1.md:345; 00-knowledge-pipeline-v1.md:533
+  what it requires (short): only select cases; proposals validated
+  code or file where it lives: not found in chain (educate is templates)
+  runs?: 'no'
+  measure: never measured
+- stage: decision
+  from: playbook.md:135
+  item: 'D3 BitMob Router: tools, then admitted model, then teacher'
+  kind: gate
+  source (file:line): 15-bitmob-stack.md:100; 15-bitmob-stack.md:102; 15-bitmob-stack.md:104; 15-bitmob-stack.md:117
+  what it requires (short): per head; teacher labels the queue and uncovered heads
+  code or file where it lives: 'partial: `projects/world-state/route.py` `projects/world-state/decider.py` `projects/world-state/jev_wire.py`; call-or-not half open (L1059)'
+  runs?: 'yes: decider yes; live router no'
+  measure: never measured end to end on outside truth
+- stage: decision
+  from: playbook.md:136
+  item: D4 Decider outcomes (7) and training-data codes
+  kind: gate
+  source (file:line): 15-bitmob-stack.md:105; 15-bitmob-stack.md:107
+  what it requires (short): one outcome from source, validation, confidence, gate marker
+  code or file where it lives: '`projects/world-state/decider.py` `projects/world-state/lean/Decide.lean` `projects/world-state/rust_decider/vectors.txt`'
+  runs?: 'yes: 303-story window 12-05, no network (`integration-2026-12-05/foundation/f1.md`)'
+  measure: '0 plain answers; 666 provisional, 909 not admitted, 243 low confidence on 303 (f1.md); 160 of 160 Lean cases (`projects/world-state/runs/pulse/decider_replay.json`); its test passed=false: acc
+    0.823, low end 0.793'
+- stage: decision
+  from: playbook.md:137
+  item: D5 Level 7 meaning / round G entailment harness with shuffled-citation control; owner D1
+  kind: gate
+  source (file:line): 00.1-knowledge-enhancement-v1.md:50; 00.1-knowledge-enhancement-v1.md:70; 00.1-knowledge-enhancement-v1.md:87; 00.1-knowledge-enhancement-v1.md:126; 00.1-knowledge-enhancement-v1.md:133
+  what it requires (short): no model text in render without D1
+  code or file where it lives: not found
+  runs?: no (blocked D1)
+  measure: never measured
+- stage: decision
+  from: playbook.md:138
+  item: D6 Level 8 projection (forward statements)
+  kind: technique
+  source (file:line): 00.1-knowledge-enhancement-v1.md:51; 00.1-knowledge-enhancement-v1.md:127
+  what it requires (short): precision stated on unseen
+  code or file where it lives: '`projects/world-state/developments_v0.py`'
+  runs?: yes (11-26)
+  measure: speaker named 8 of 17 (0.1:127)
+- stage: decision
+  from: playbook.md:139
+  item: D7 Level 10 reader state (remember since last look)
+  kind: technique
+  source (file:line): 00.1-knowledge-enhancement-v1.md:32; 00.1-knowledge-enhancement-v1.md:53; 00.1-knowledge-enhancement-v1.md:129
+  what it requires (short): deterministic test
+  code or file where it lives: 'partial: across-cuts view (L3022); stored per-reader state not found'
+  runs?: 'yes: view yes'
+  measure: PASS 72 checks (L3022)
+- stage: decision
+  from: playbook.md:140
+  item: 'D8 Level 11 render: views = reader state x knowledge state x scale; type-to-encoding rules; never invent a level'
+  kind: technique
+  source (file:line): 00.1-knowledge-enhancement-v1.md:54; 00.1-knowledge-enhancement-v1.md:58; 00.1-knowledge-enhancement-v1.md:60; 00.1-knowledge-enhancement-v1.md:63; 00.1-knowledge-enhancement-v1.md:130
+  what it requires (short): grounding gate plus owner timed check
+  code or file where it lives: '`playbook/design/presentation-process/type-encoding-rules.json` `simulation/check-agent-grounding.py` `simulation/server.py`'
+  runs?: 'yes: page server running (ps today); owner timed check unknown'
+  measure: grounding c1 0.941, mix 0.930, u1 0.919 (L3022)
+- stage: decision
+  from: playbook.md:141
+  item: 'D9 Round V: view shows changes since last look across days with gaps'
+  kind: gate
+  source (file:line): 00.1-knowledge-enhancement-v1.md:79
+  what it requires (short): check-raw-complete passes; 0 ungrounded
+  code or file where it lives: '`simulation/check-raw-complete.py`'
+  runs?: yes (L3022)
+  measure: 72 ok 0 fail (L3022); pre-existing ungrounded edges 4/3/12
+- stage: decision
+  from: playbook.md:142
+  item: D10 Reader goals G1-G6 and system goals S1-S4
+  kind: rule
+  source (file:line): 00.1-knowledge-enhancement-v1.md:27; 00.1-knowledge-enhancement-v1.md:36
+  what it requires (short): know changed, meaning, trust, connections, next, keep
+  code or file where it lives: goals; partial coverage via rows K4-K5, D1, D5-D8
+  runs?: unknown
+  measure: never measured; presentation test 24/24 and 22/22 by Jev (0.1:143, model judge)
+- stage: cross-stage
+  from: playbook.md:148
+  item: 'X1 Task framing numbers: items/min, hardware, $/million, quality floor; vCPU-ms budget; reuse vocabularies and check licences'
+  kind: rule
+  source (file:line): 01-frame-the-task.md:19; 01-frame-the-task.md:24
+  what it requires (short): written before data; owner sign-off
+  code or file where it lives: '`templates/task-card.md`'
+  runs?: unknown
+  measure: never measured for the current seven-stage goal
+- stage: cross-stage
+  from: playbook.md:149
+  item: X2 Guideline v1 before labels; IAA on 30-50 items; kappa<0.4 rewrite; staged gold; freeze and hash; hold out by cluster; private text
+  kind: gate
+  source (file:line): 02-guidelines-and-gold.md:10; 02-guidelines-and-gold.md:12; 02-guidelines-and-gold.md:15; 02-guidelines-and-gold.md:19; 02-guidelines-and-gold.md:22; 02-guidelines-and-gold.md:24;
+    02-guidelines-and-gold.md:26; 02-guidelines-and-gold.md:29
+  what it requires (short): gate per layer 0.8 x IAA
+  code or file where it lives: '`kit/eval/agreement.py` `templates/task-card.md`'
+  runs?: yes for first project (L294)
+  measure: 'span gates: entity .739, event verb .754 (02:33)'
+- stage: cross-stage
+  from: playbook.md:150
+  item: 'X3 Field qualifier: pilot 50-100, five checks, GO/REVISE/PARK'
+  kind: gate
+  source (file:line): 13-field-qualifier.md:7; 13-field-qualifier.md:11; 13-field-qualifier.md:15; 13-field-qualifier.md:17; 02-guidelines-and-gold.md:6; 03-teacher-labels.md:5
+  what it requires (short): no scale labelling without GO
+  code or file where it lives: '`projects/world-state/qualify.py` `projects/world-state/field_check_run.py` `projects/world-state/lean/FieldGate.lean`'
+  runs?: yes (L546, L742)
+  measure: presence NOT VALID AS DEFINED, panel alpha 0.575 (`projects/world-state/runs/pulse/presence_validity.json`)
+- stage: cross-stage
+  from: playbook.md:151
+  item: 'X4 Teacher label rules: CPU candidates then LLM verify; constrained JSON; two families; Batch+caching, spend cap; short per-layer calls; weak labels; licence'
+  kind: rule
+  source (file:line): 03-teacher-labels.md:9; 03-teacher-labels.md:13; 03-teacher-labels.md:15; 03-teacher-labels.md:18; 03-teacher-labels.md:20; 03-teacher-labels.md:23; 03-teacher-labels.md:25; 03-teacher-labels.md:26;
+    03-teacher-labels.md:29
+  what it requires (short): provenance, agreement, spend recorded
+  code or file where it lives: '`kit/teacher/candidates.py` `kit/teacher/claude_batch.py` `kit/teacher/open_model.py` `kit/teacher/task_spec.py`'
+  runs?: yes (L284-L294)
+  measure: 6/6 gates at $0.75 per 1,000 (03:12)
+- stage: cross-stage
+  from: playbook.md:152
+  item: X5 Active learning only against random comparison
+  kind: rule
+  source (file:line): 03-teacher-labels.md:20
+  what it requires (short): random or stratified by default
+  code or file where it lives: '`projects/world-state/active_sim.py`'
+  runs?: 'yes'
+  measure: ENT +.009, interval crosses zero (03:21); later sim `projects/world-state/runs/pulse/active_sim.json` (agreement)
+- stage: cross-stage
+  from: playbook.md:153
+  item: 'X6 CPU-first cascade and learned fusion: probe library, short probes, structure, change words, claim re-score; guards'
+  kind: technique
+  source (file:line): 03-teacher-labels.md:34; 03-teacher-labels.md:42; 03-teacher-labels.md:47; 03-teacher-labels.md:50
+  what it requires (short): stack signals, report majority baseline
+  code or file where it lives: '`projects/world-state/gen_probe_library.py` `projects/world-state/gen_probe_library_short.py` `projects/world-state/embed_probe.py` `projects/world-state/cosine_lib.py` `projects/world-state/fusion.py`'
+  runs?: yes (runs/embedprobe, cosinelib)
+  measure: fusion AUC 0.905 vs 0.889 (03:47, agreement)
+- stage: cross-stage
+  from: playbook.md:154
+  item: X7 Label store, pool only agreeing versions, yield pilot, batch sizing
+  kind: rule
+  source (file:line): 03-teacher-labels.md:60; 03-teacher-labels.md:61; 03-teacher-labels.md:62; 03-teacher-labels.md:63; 03-teacher-labels.md:65; 15-bitmob-stack.md:23
+  what it requires (short): one store with labeller/model/prompt version
+  code or file where it lives: '`projects/world-state/build_label_store.py`'
+  runs?: yes (`projects/world-state/runs/label_store/labels.jsonl`)
+  measure: 180,889 rows, 50,354 items (03:61)
+- stage: cross-stage
+  from: playbook.md:155
+  item: X8 Weak supervision (Snorkel-style) and weak-label reconciliation; leakage-safe split by source/event/time
+  kind: technique
+  source (file:line): 00-knowledge-pipeline-v1.md:66; 00-knowledge-pipeline-v1.md:439; 00-knowledge-pipeline-v1.md:453
+  what it requires (short): weak and LLM labels are not truth
+  code or file where it lives: Snorkel not found; `projects/world-state/leakage_check.py`
+  runs?: 'yes: split check yes'
+  measure: sealed near-duplicate 0.0053 (`projects/world-state/runs/pulse/leakage_check.json`)
+- stage: cross-stage
+  from: playbook.md:156
+  item: 'X9 Training and rollout loop: train sparse heads, calibrate, gates, deploy versioned, monitor drift, hard examples'
+  kind: technique
+  source (file:line): 00-knowledge-pipeline-v1.md:433; 00-knowledge-pipeline-v1.md:442; 00-knowledge-pipeline-v1.md:449; 00-knowledge-pipeline-v1.md:522
+  what it requires (short): retrain on collected hard cases
+  code or file where it lives: '`projects/world-state/learn_loop.py` `projects/world-state/lap_retrain.py` `projects/world-state/t144_loop.py` `projects/world-state/forward_test.py`'
+  runs?: yes build-time (L2850); drift monitor no
+  measure: forward re-ranker +10.7 points publisher-section agreement (L2850)
+- stage: cross-stage
+  from: playbook.md:157
+  item: X10 Retrain every 10,000 articles; definitions change by version
+  kind: rule
+  source (file:line): 15-bitmob-stack.md:24; 15-bitmob-stack.md:25; 15-bitmob-stack.md:133
+  what it requires (short): stored labels reach retrain job automatically
+  code or file where it lives: order proved `projects/world-state/lean/BitMobFlow.lean`; job not found (L1059 open)
+  runs?: 'no'
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:158
+  item: 'X11 Student recipe: distillation from consensus, pick on dev by prior rule, linear heads on GPU'
+  kind: rule
+  source (file:line): 04-student-model.md:17; 04-student-model.md:19; 04-student-model.md:28
+  what it requires (short): score pick once
+  code or file where it lives: '`kit/student/train.py` `projects/world-state/gpu_lr.py` `projects/world-state/finetune_distill.py`'
+  runs?: 'yes'
+  measure: GPU linear 1.1 s vs 703 s (04:28)
+- stage: cross-stage
+  from: playbook.md:159
+  item: X12 Export fp32 ONNX, int8 pick on dev, fused graph, pinned tokenizer, drift across hosts, CPU flags, sha
+  kind: gate
+  source (file:line): 05-quantize-and-export.md:7; 05-quantize-and-export.md:8; 05-quantize-and-export.md:16; 05-quantize-and-export.md:19; 05-quantize-and-export.md:21; 05-quantize-and-export.md:23; 05-quantize-and-export.md:25;
+    05-quantize-and-export.md:27
+  what it requires (short): dev agreement with fp32 recorded
+  code or file where it lives: '`kit/student/export.py` `kit/student/tokenizer_parity.py` `templates/model-card.md` `projects/world-state/int8_check.py` `projects/world-state/export_student.py`'
+  runs?: yes (L291-L297)
+  measure: QA int8 max dev drop .0007, 29.8 ms (05:10)
+- stage: cross-stage
+  from: playbook.md:160
+  item: 'X13 Evaluation gate: 0.8 x IAA on bootstrap lower bound; exact+overlap F1; consensus ruler; baselines; score once; harness self-check; stream weighting'
+  kind: gate
+  source (file:line): 06-evaluate-and-gate.md:7; 06-evaluate-and-gate.md:8; 06-evaluate-and-gate.md:10; 06-evaluate-and-gate.md:12; 06-evaluate-and-gate.md:16; 06-evaluate-and-gate.md:17; 06-evaluate-and-gate.md:19;
+    06-evaluate-and-gate.md:22
+  what it requires (short): gate report with scorer sha
+  code or file where it lives: '`kit/eval/score_spans.py` `kit/eval/gate.py` `kit/eval/consensus.py` `kit/eval/compare.py` `templates/gate-report.md`'
+  runs?: yes (first project)
+  measure: ruler intervals 5.6x narrower (10-lessons.md:97)
+- stage: cross-stage
+  from: playbook.md:161
+  item: X14 Never score on training teacher; export check on 200 items; pre-register replacement; named baseline; noise floor +-0.03
+  kind: rule
+  source (file:line): 06-evaluate-and-gate.md:24; 06-evaluate-and-gate.md:25; 06-evaluate-and-gate.md:26; 06-evaluate-and-gate.md:31; 06-evaluate-and-gate.md:35
+  what it requires (short): name score file; post-training-cutoff items
+  code or file where it lives: '`projects/world-state/compare_voters.py` `projects/world-state/score_version.py` `projects/world-state/score_end2end.py`'
+  runs?: yes (L587-L600)
+  measure: registered story 0.919, topic 0.79 vs Sonnet (`projects/world-state/runs/pulse/end2end_v6b-student_devq.json`, agreement)
+- stage: cross-stage
+  from: playbook.md:162
+  item: X15 Ceiling before training; bar 0.80 x ceiling (Sonnet vs itself)
+  kind: rule
+  source (file:line): 06-evaluate-and-gate.md:32; README.md:35; README.md:72
+  what it requires (short): written before scoring; agreement bar, see old-frame note
+  code or file where it lives: '`projects/world-state/run_ceiling_sonnet.py`'
+  runs?: yes (L619)
+  measure: ceiling story 0.99, topic 0.98, presence alpha 0.94 (06:32, self-agreement)
+- stage: cross-stage
+  from: playbook.md:163
+  item: 'X16 Rare fields: curves; Lean check for counted rules with planted bugs'
+  kind: rule
+  source (file:line): 06-evaluate-and-gate.md:33; 06-evaluate-and-gate.md:34
+  what it requires (short): AUC and recall at fixed precision
+  code or file where it lives: '`projects/world-state/lean/PresenceReady.lean`'
+  runs?: yes (L662)
+  measure: AUC 0.928 vs 0.927 (06:33)
+- stage: cross-stage
+  from: playbook.md:164
+  item: 'X17 Routing teacher disagreement: accept unanimous, soft target for splits, agreement not a gate'
+  kind: rule
+  source (file:line): 14-routing-and-anchors.md:7; 14-routing-and-anchors.md:8; 15-bitmob-stack.md:22
+  what it requires (short): never drop split silently
+  code or file where it lives: '`projects/world-state/lean/Routing.lean` `projects/world-state/t27_soft.py` `projects/world-state/consensus_rescore.py`; consensus_rescore.py still skips splits'
+  runs?: 'yes: soft-target test yes; fix in rescore unknown'
+  measure: 'soft vs hard: agreement 0.91 both, recall lower (`projects/world-state/runs/pulse/t27_soft.json`; 14:18)'
+- stage: cross-stage
+  from: playbook.md:165
+  item: X18 Outside anchors (MN-DS, MAVEN-FACT one-sided), anchor guards, aggregation limits, change control
+  kind: rule
+  source (file:line): 14-routing-and-anchors.md:9; 14-routing-and-anchors.md:10; 14-routing-and-anchors.md:11; 14-routing-and-anchors.md:12; 14-routing-and-anchors.md:15; 00-knowledge-pipeline-v1.md:431
+  what it requires (short): agreement is not accuracy; anchor or written reason
+  code or file where it lives: '`projects/world-state/mnds_codes.py` `projects/world-state/lean/MavenFactFit.lean`'
+  runs?: 'yes'
+  measure: Clef/Gemma agreed answers match MN-DS 0.689 (14:9; L748)
+- stage: cross-stage
+  from: playbook.md:166
+  item: 'X19 Cross-family test: frozen bundle, adapters, fairness F1-F10, verdict alpha bands'
+  kind: gate
+  source (file:line): 12-cross-family-test.md:5; 12-cross-family-test.md:12; 12-cross-family-test.md:21; 12-cross-family-test.md:33; 12-cross-family-test.md:36
+  what it requires (short): same content and decoding for every rater
+  code or file where it lives: '`xtest/run.py` `xtest/bundle.py` `projects/world-state/presence_fair.py` `projects/world-state/build_suite_m.py` `projects/world-state/suite_m_analyze.py`; OpenAI/Google
+    runs not done (12:16)'
+  runs?: yes partial (12:37)
+  measure: presence panel alpha 0.575 (`projects/world-state/runs/pulse/presence_validity.json`)
+- stage: cross-stage
+  from: playbook.md:167
+  item: 'X20 Model selection rules: scan from data, stack as one design, measured fit under 50 ms one thread, decide on own items, flags, test quantization'
+  kind: rule
+  source (file:line): 11-model-selection.md:7; 11-model-selection.md:12; 11-model-selection.md:14; 11-model-selection.md:15; 11-model-selection.md:16; 11-model-selection.md:20
+  what it requires (short): tie keeps incumbent; reports are leads
+  code or file where it lives: '`projects/world-state/stack_field.py` `projects/world-state/mteb_field.py` `projects/world-state/score_version.py` `projects/world-state/footprint.py`'
+  runs?: yes (L376-L381)
+  measure: see U14
+- stage: cross-stage
+  from: playbook.md:168
+  item: 'X21 Speed and cost: four numbers, stage breakdown, processes vs threads, representative sample, cost per million'
+  kind: rule
+  source (file:line): 07-speed-and-cost.md:7; 07-speed-and-cost.md:10; 07-speed-and-cost.md:12; 07-speed-and-cost.md:14; 07-speed-and-cost.md:16; 07-speed-and-cost.md:27; 07-speed-and-cost.md:29
+  what it requires (short): in gate report against budget
+  code or file where it lives: '`kit/student/bench.py` `projects/world-state/footprint.py` `projects/world-state/latency_encoder.py` `projects/world-state/timing_analyze2.py`'
+  runs?: 'yes'
+  measure: encoder 17.1 ms median, 19.3 p95 (`projects/world-state/runs/pulse/latency_encoder.json`); chain p50 335 / p90 654 ms (f1.md)
+- stage: cross-stage
+  from: playbook.md:169
+  item: 'X22 Release gate metrics: provenance 100%, tenant access, stream invariance, replay safety, structural correctness, classification, open-world F1, AI utilization, latency p50/p95/p99, ontology'
+  kind: gate
+  source (file:line): 00-knowledge-pipeline-v1.md:455; 00-knowledge-pipeline-v1.md:457; 00-knowledge-pipeline-v1.md:459; 00-knowledge-pipeline-v1.md:464; 00-knowledge-pipeline-v1.md:466; 00-knowledge-pipeline-v1.md:468
+  what it requires (short): all ten with criteria
+  code or file where it lives: 'partial: `simulation/check-durable.py` `simulation/check-evolve.py`; tenant, stream, utilization tests not found'
+  runs?: 'yes (partly): partly'
+  measure: provenance 4,556 of 4,556 state rows (L2848); replay strict FAIL 7 of 8 files (L3352); tenant, stream, escalations, p99, promotion precision never measured
+- stage: cross-stage
+  from: playbook.md:170
+  item: 'X23 Performance objectives: 10 MiB scan 1 ms stretch, solver vs 20 ms NER, sparse sub-ms, encoder <50 ms, async alignment, ontology batched'
+  kind: gate
+  source (file:line): 00-knowledge-pipeline-v1.md:73; 00-knowledge-pipeline-v1.md:470; 00-knowledge-pipeline-v1.md:472; 00-knowledge-pipeline-v1.md:474; 00-knowledge-pipeline-v1.md:479; 00-knowledge-pipeline-v1.md:519
+  what it requires (short): measure cost components separately
+  code or file where it lives: not found (no 10 MiB bench)
+  runs?: 'no'
+  measure: 10 MiB never measured; encoder p95 19.3 ms (`projects/world-state/runs/pulse/latency_encoder.json`)
+- stage: cross-stage
+  from: playbook.md:171
+  item: X24 Test corpus T01-T10 plus hard negatives; human-reviewed held-out for accuracy
+  kind: proof
+  source (file:line): 00-knowledge-pipeline-v1.md:416; 00-knowledge-pipeline-v1.md:420; 00-knowledge-pipeline-v1.md:429; 00-knowledge-pipeline-v1.md:431
+  what it requires (short): ten expected behaviours
+  code or file where it lives: not found (no fixture; T07 cited by `projects/world-state/leakage_check.py` only)
+  runs?: 'no'
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:172
+  item: 'X25 Lean boundaries: proofs on reference kernel; Rust compared by differential/property tests'
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:349; 00-knowledge-pipeline-v1.md:536; 15-bitmob-stack.md:129
+  what it requires (short): proof is not accuracy
+  code or file where it lives: '`projects/world-state/lean/Props.lean` `projects/world-state/props_mirror.py`'
+  runs?: 'yes: offline'
+  measure: never measured (proofs)
+- stage: cross-stage
+  from: playbook.md:173
+  item: X26 P0 bounds / valid span (ValidSpan)
+  kind: proof
+  source (file:line): 00-knowledge-pipeline-v1.md:390; 00-knowledge-pipeline-v1.md:406
+  what it requires (short): valid source offsets
+  code or file where it lives: not found (no ValidSpan in lean/)
+  runs?: 'no'
+  measure: 'empirical: offsets inside text 7,507 of 7,507 (L3355)'
+- stage: cross-stage
+  from: playbook.md:174
+  item: X27 P1 evidence merge associative, commutative, idempotent
+  kind: proof
+  source (file:line): 00-knowledge-pipeline-v1.md:354; 00-knowledge-pipeline-v1.md:407
+  what it requires (short): replay vs syndication not proved by union
+  code or file where it lives: '`projects/world-state/lean/Props.lean` `projects/world-state/props_mirror.py`'
+  runs?: yes offline (L2878); props_mirror later failed once (L2959)
+  measure: exit 0, no sorry (L2878)
+- stage: cross-stage
+  from: playbook.md:175
+  item: X28 P2 stream chunk invariance; P3 role/type and qualifiers; P5 lineage across splits
+  kind: proof
+  source (file:line): 00-knowledge-pipeline-v1.md:408; 00-knowledge-pipeline-v1.md:409; 00-knowledge-pipeline-v1.md:411; 00-knowledge-pipeline-v1.md:414
+  what it requires (short): x++y equals x then y; qualifiers preserved
+  code or file where it lives: not found (P5 lineage tested in `simulation/check-evolve.py`, not proved)
+  runs?: 'no'
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:176
+  item: X29 P4 is_a acyclicity and typed changes
+  kind: proof
+  source (file:line): 00-knowledge-pipeline-v1.md:410
+  what it requires (short): acyclic
+  code or file where it lives: '`projects/world-state/lean/Props.lean`'
+  runs?: yes offline (L2878)
+  measure: 44,023 adds, 0 failures (L2878)
+- stage: cross-stage
+  from: playbook.md:177
+  item: X30 P6 optimized solver equals reference model
+  kind: proof
+  source (file:line): 00-knowledge-pipeline-v1.md:412
+  what it requires (short): same normalized output
+  code or file where it lives: 'decider only: `projects/world-state/rust_pulse/src/decider.rs`'
+  runs?: 'yes: decider replay yes (L1013); solver no'
+  measure: 160 Lean cases (`projects/world-state/runs/pulse/rust_decider_flat.json`)
+- stage: cross-stage
+  from: playbook.md:178
+  item: 'X31 Chapter 15 Lean claims: BitMobFlow order, Decide, Routing, TrainReady, PulseDone'
+  kind: proof
+  source (file:line): 15-bitmob-stack.md:123; 15-bitmob-stack.md:124; 15-bitmob-stack.md:125; 15-bitmob-stack.md:126; 15-bitmob-stack.md:127
+  what it requires (short): rules consistent
+  code or file where it lives: '`projects/world-state/lean/BitMobFlow.lean` `projects/world-state/lean/Decide.lean` `projects/world-state/lean/Routing.lean` `projects/world-state/lean/TrainReady.lean` `projects/world-state/lean/PulseDone.lean`'
+  runs?: 'yes: checked once (L979, L1029, L1058, L968); not re-run here'
+  measure: never measured (proofs)
+- stage: cross-stage
+  from: playbook.md:179
+  item: X32 Suggested repository structure (Rust crates, proofs/, tests/, benches/)
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:483; 00-knowledge-pipeline-v1.md:515
+  what it requires (short): knowledge-engine layout
+  code or file where it lives: not found (Python prototypes in `projects/world-state`)
+  runs?: 'no'
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:180
+  item: X33 Implementation checklist 1-7, none ticked; two first experiments in parallel
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:519; 00-knowledge-pipeline-v1.md:525; 00-knowledge-pipeline-v1.md:542
+  what it requires (short): baseline bench, contract, sparse, solver, alignment, ontology, pulse
+  code or file where it lives: covered by E1, E15, U1, E5, C1, C13, D1
+  runs?: 'unknown: see those rows'
+  measure: never measured as a list
+- stage: cross-stage
+  from: playbook.md:181
+  item: 'X34 Design principles: deterministic Rust engine, CPU first, three systems Extract/Learn/Educate, source material in owner envelope'
+  kind: rule
+  source (file:line): 00-knowledge-pipeline-v1.md:9; 00-knowledge-pipeline-v1.md:11; 00-knowledge-pipeline-v1.md:533; 00-knowledge-pipeline-v1.md:535
+  what it requires (short): extraction, truth, graph invariants, explanation judged separately
+  code or file where it lives: 'Python, CPU: `projects/world-state/live_trace.py`; Rust engine not found'
+  runs?: 'yes (partly): partly (T)'
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:182
+  item: 'X35 00.1 boundary and standing rules: frozen params on unseen window; every round names stage, gate, prior bar, outside truth; <=1 h; prediction and score; 00 never edited from 00.1; dated addendum
+    with owner yes'
+  kind: rule
+  source (file:line): 00.1-knowledge-enhancement-v1.md:17; 00.1-knowledge-enhancement-v1.md:20; 00.1-knowledge-enhancement-v1.md:22; 00.1-knowledge-enhancement-v1.md:67; 00.1-knowledge-enhancement-v1.md:69;
+    00.1-knowledge-enhancement-v1.md:71
+  what it requires (short): one track, no second pipeline
+  code or file where it lives: ledger `.ledger/ledger.jsonl`; `kit/live/run_round.py`
+  runs?: yes (rounds A-E, V, B, C scored)
+  measure: never measured (rule)
+- stage: cross-stage
+  from: playbook.md:183
+  item: X36 00.1 owner decisions D1-D7
+  kind: rule
+  source (file:line): 00.1-knowledge-enhancement-v1.md:133; 00.1-knowledge-enhancement-v1.md:139
+  what it requires (short): D1 off; D7 commit wait
+  code or file where it lives: n/a
+  runs?: unknown (current state of each not checked)
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:184
+  item: X37 Compute tiers, status tags, state words, running-now table with why/success/next/need
+  kind: rule
+  source (file:line): 08-compute-and-runs.md:16; 08-compute-and-runs.md:24; 08-compute-and-runs.md:38; 08-compute-and-runs.md:54
+  what it requires (short): every status line tagged
+  code or file where it lives: '`kit/live/heartbeat.py` `kit/live/poll_live.py` `projects/world-state/phases.json`'
+  runs?: yes (poll_live process running today)
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:185
+  item: 'X38 Run rules: 5-min smoke, iterate locally, cheap teacher first, one owner per GPU, scripted loud-fail loop, no edit while running, pinned versions, spawn guard, frozen-input shas, per-task budgets'
+  kind: rule
+  source (file:line): 08-compute-and-runs.md:123; 08-compute-and-runs.md:126; 08-compute-and-runs.md:128; 08-compute-and-runs.md:130; 08-compute-and-runs.md:134; 08-compute-and-runs.md:137; 08-compute-and-runs.md:138
+  what it requires (short): cap and smoke recorded
+  code or file where it lives: '`kit/ops/kaggle_run.sh` `kit/ops/local_gpu_run.sh` `kit/ops/preflight.mjs`'
+  runs?: yes (kit used); compliance unknown
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:186
+  item: X39 Claude Console / ant CLI practice (workspace, vault, budget ceiling)
+  kind: rule
+  source (file:line): 08-compute-and-runs.md:141; 08-compute-and-runs.md:149
+  what it requires (short): 'hosted: owner only now'
+  code or file where it lives: no code needed
+  runs?: unknown
+  measure: cost under 1 cent per Haiku session (08:152)
+- stage: cross-stage
+  from: playbook.md:187
+  item: X40 Footprint rule, where a run goes, ops notes (GPU shared, smoke first, wait on pid, heartbeat for every process)
+  kind: rule
+  source (file:line): 08-compute-and-runs.md:159; 08-compute-and-runs.md:160; 08-compute-and-runs.md:165; 08-compute-and-runs.md:170; 08-compute-and-runs.md:175
+  what it requires (short): serving path portable, no Java/GPU/server
+  code or file where it lives: '`kit/live/heartbeat.py` `projects/world-state/log_run.py`'
+  runs?: 'yes'
+  measure: not measured; footprint 643 MB (11:168)
+- stage: cross-stage
+  from: playbook.md:188
+  item: 'X41 Ship: one entry point, pinned env, clean-env test; same file in Python and browser; offsets + model sha in output'
+  kind: gate
+  source (file:line): 09-ship-and-monitor.md:7; 09-ship-and-monitor.md:10; 09-ship-and-monitor.md:13; 09-ship-and-monitor.md:23
+  what it requires (short): clean test, model card
+  code or file where it lives: '`kit/student/runtime.py` `kit/student/ship_check.py` `kit/student/web/runtime.js`'
+  runs?: yes for first student (T65, T67 per 09:9); not for current chain
+  measure: never measured for current chain
+- stage: cross-stage
+  from: playbook.md:189
+  item: X42 Shadow before replace
+  kind: gate
+  source (file:line): 09-ship-and-monitor.md:15
+  what it requires (short): run new beside old on live input
+  code or file where it lives: 'partial: `projects/world-state/t101_engine_shadow.py` (old consumer)'
+  runs?: yes once (L1805)
+  measure: 0.436 agreement with engine (L1805, old frame)
+- stage: cross-stage
+  from: playbook.md:190
+  item: 'X43 Drift monitor: counts per 1,000, low-margin share, weekly teacher re-label sample'
+  kind: gate
+  source (file:line): 09-ship-and-monitor.md:16; 09-ship-and-monitor.md:21
+  what it requires (short): jump means re-check
+  code or file where it lives: not found
+  runs?: 'no'
+  measure: never measured; gap noted L782
+- stage: cross-stage
+  from: playbook.md:191
+  item: X44 Release decisions are the owner's
+  kind: rule
+  source (file:line): 09-ship-and-monitor.md:18
+  what it requires (short): confirm before public weights
+  code or file where it lives: n/a
+  runs?: unknown
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:192
+  item: X45 Lessons rules (failures table, process drift C1-C8, what to copy)
+  kind: rule
+  source (file:line): 10-lessons.md:8; 10-lessons.md:22; 10-lessons.md:38; 10-lessons.md:49; 10-lessons.md:60; 10-lessons.md:77; 10-lessons.md:90
+  what it requires (short): name baseline, check arithmetic, pilot yields, restate goal
+  code or file where it lives: '`kit/live/note_guard.py` `kit/live/run_round.py` `LESSONS_LEARNED.md`'
+  runs?: 'yes: guard yes'
+  measure: guard caught 6 of 8 known-bad notes, flagged 22 of 48 others (10:75)
+- stage: cross-stage
+  from: playbook.md:193
+  item: X46 Round cycle and round card fields; runner writes prediction and score; baseline read from file; cap<=60
+  kind: gate
+  source (file:line): 16-the-working-loop.md:7; 16-the-working-loop.md:24; 16-the-working-loop.md:44; 16-the-working-loop.md:50
+  what it requires (short): one question, one change
+  code or file where it lives: '`kit/live/run_round.py` `kit/live/round_cards/example_ok.json`'
+  runs?: yes (47 entries in round_cards/done)
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:194
+  item: X47 Queue, backlog, wake on done file, sweep
+  kind: technique
+  source (file:line): 16-the-working-loop.md:37; 16-the-working-loop.md:39; 16-the-working-loop.md:41; 16-the-working-loop.md:42
+  what it requires (short): start next ready card
+  code or file where it lives: '`kit/live/backlog.py` `kit/live/backlog.enabled` `kit/live/sweep.py` `kit/live/tick.py`'
+  runs?: yes (sweep row updated today; 177 history lines)
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:195
+  item: X48 Smoke test on 5 items to output; lint for hidden code
+  kind: gate
+  source (file:line): 16-the-working-loop.md:65; 16-the-working-loop.md:67; 16-the-working-loop.md:69
+  what it requires (short): no full run without smoke
+  code or file where it lives: '`kit/live/lint_swallow.py` `kit/live/run_round.py`'
+  runs?: unknown per round
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:196
+  item: X49 Prediction writing and fixed scoring words; agreement never called accuracy
+  kind: rule
+  source (file:line): 16-the-working-loop.md:73; 16-the-working-loop.md:75; 16-the-working-loop.md:82; 16-the-working-loop.md:94
+  what it requires (short): ranges, miss meaning, judge named
+  code or file where it lives: '`kit/live/note_guard.py` `kit/live/ledger_pairs.py`'
+  runs?: 'yes'
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:197
+  item: X50 Sealed set read once; degenerate check; n vs gold; near-twin check
+  kind: gate
+  source (file:line): 16-the-working-loop.md:96; 16-the-working-loop.md:98; 16-the-working-loop.md:102
+  what it requires (short): 1,499 items, agreement with Sonnet
+  code or file where it lives: '`projects/world-state/label_sealed.py` `projects/world-state/neardup_check.py`'
+  runs?: yes (L440, L765)
+  measure: 1 of 1,499 near-twin (16:102)
+- stage: cross-stage
+  from: playbook.md:198
+  item: 'X51 Job running rules: heartbeat, one owner of row end, alive_pid, watcher, isolation, caps, no GPU/hosted'
+  kind: rule
+  source (file:line): 16-the-working-loop.md:104; 16-the-working-loop.md:106; 16-the-working-loop.md:111; 16-the-working-loop.md:112
+  what it requires (short): rows self-describing
+  code or file where it lives: '`kit/live/heartbeat.py` `kit/live/job.py`'
+  runs?: 'yes'
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:199
+  item: X52 Health check and reality check
+  kind: gate
+  source (file:line): 16-the-working-loop.md:114; 16-the-working-loop.md:118; 16-the-working-loop.md:129
+  what it requires (short): BROKEN/WORKING/WAITING/IDLE every 3 min
+  code or file where it lives: '`kit/live/health.py` `kit/live/tick.py` `runs-live/health.json`'
+  runs?: yes (updated 12-05; 24,353 history lines)
+  measure: tested on fake rows, six paths (16:127)
+- stage: cross-stage
+  from: playbook.md:200
+  item: X53 Model rollout stages and trust grid
+  kind: gate
+  source (file:line): 16-the-working-loop.md:132; 16-the-working-loop.md:136; 16-the-working-loop.md:150
+  what it requires (short): 11 stages from files only
+  code or file where it lives: '`projects/world-state/flow_audit.py` `projects/world-state/build_training.py`'
+  runs?: yes (training.json modified, git status)
+  measure: state of 11-10 grid (16:150)
+- stage: cross-stage
+  from: playbook.md:201
+  item: 'X54 Process self-improvement: five numbers, retrospective every 10 rounds, may/may-not lists'
+  kind: rule
+  source (file:line): 16-the-working-loop.md:152; 16-the-working-loop.md:158; 16-the-working-loop.md:168; 16-the-working-loop.md:172; 16-the-working-loop.md:174
+  what it requires (short): one process change with prediction; revert on miss
+  code or file where it lives: '`kit/live/retro.py` `kit/live/next_delay.py` `runs/retro.json`; five numbers ''to build'' (16:251)'
+  runs?: 'yes: retro ran (L1793); five numbers no'
+  measure: never measured (targets provisional)
+- stage: cross-stage
+  from: playbook.md:202
+  item: X55 Stall ladder rungs 0-6 and source inventory
+  kind: rule
+  source (file:line): 16-the-working-loop.md:176; 16-the-working-loop.md:179; 16-the-working-loop.md:189; 16-the-working-loop.md:190
+  what it requires (short): one measurement per rung; do not stop
+  code or file where it lives: playbook rule; no ladder runner found
+  runs?: unknown
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:203
+  item: X56 Permissions file and gate; never human raters
+  kind: gate
+  source (file:line): 16-the-working-loop.md:192; 16-the-working-loop.md:194; 16-the-working-loop.md:198; 16-the-working-loop.md:200
+  what it requires (short): exit 2 needs owner yes
+  code or file where it lives: '`kit/live/loop_gate.py` `kit/live/loop_permissions.json`'
+  runs?: 'yes'
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:204
+  item: X57 What went wrong table and round start checklist
+  kind: rule
+  source (file:line): 16-the-working-loop.md:202; 16-the-working-loop.md:208; 16-the-working-loop.md:221
+  what it requires (short): smoke, one row owner, duplicate ids
+  code or file where it lives: covered by X46-X52, X56
+  runs?: 'unknown: see those'
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:205
+  item: 'X58 Built / to-build list: cached pair list (to build), process numbers (to build), poller restart (owner)'
+  kind: rule
+  source (file:line): 16-the-working-loop.md:234; 16-the-working-loop.md:248; 16-the-working-loop.md:251; 16-the-working-loop.md:252
+  what it requires (short): order of building
+  code or file where it lives: 'cached pairs: not verified; others per X46-X54'
+  runs?: 'unknown: see rows'
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:206
+  item: 'X59 Loop update: teacher-read label loop (Jev, decider, label rows, retrain, outside truth) and nine rules'
+  kind: technique
+  source (file:line): 16-the-working-loop.md:262; 16-the-working-loop.md:266; 16-the-working-loop.md:269
+  what it requires (short): scope never shrinks; leakage check; compare with majority guess
+  code or file where it lives: '`projects/world-state/jev_wire.py` `projects/world-state/t135_full_read.py` `projects/world-state/t143_jev_retrain.py` `projects/world-state/t144_loop.py`'
+  runs?: yes (L-lines per T143/T144; `projects/world-state/runs/pulse/t144/t144_eval.json`); hosted
+  measure: queue held-out topic abstain 0.087, base variant C (`projects/world-state/runs/pulse/t144/t144_eval.json`)
+- stage: cross-stage
+  from: playbook.md:207
+  item: X60 Executable pipeline check (8 invariants), first in every session
+  kind: gate
+  source (file:line): 16-the-working-loop.md:283
+  what it requires (short): add a check whenever a mistake costs time
+  code or file where it lives: '`kit/live/pipeline_check.py` `runs/checks/pipeline_check.json`'
+  runs?: 'yes: ran 2026-11-12 (result file); not since, per that file'
+  measure: decider replay 160 PASS; 0 overlap of 1,030 ids (runs/checks file)
+- stage: cross-stage
+  from: playbook.md:208
+  item: X61 Vocabulary (main loop/check/groundwork, ceiling, registered student, BitMob terms) and one-page checklist
+  kind: rule
+  source (file:line): README.md:28; README.md:34; README.md:41; README.md:50
+  what it requires (short): tag every status line and note
+  code or file where it lives: README only
+  runs?: unknown
+  measure: never measured
+- stage: cross-stage
+  from: playbook.md:209
+  item: 'X62 Plan open items: owner decisions list (Area support bar, Kaggle kernel; T48 answered)'
+  kind: rule
+  source (file:line): 16-the-working-loop.md:256; 16-the-working-loop.md:260
+  what it requires (short): owner only
+  code or file where it lives: ledger
+  runs?: unknown
+  measure: Area support 11% two-of-three, 4.5% exact (16:259)
+- stage: cross-stage
+  from: playbook.md:210
+  item: X63 How to ask Clef and Jev (question wording standard)
+  kind: rule
+  source (file:line): 08-compute-and-runs.md:80; 08-compute-and-runs.md:82
+  what it requires (short): narrow question, cannot-tell option, wording tested per model
+  code or file where it lives: '`projects/world-state/ask_better.py` `projects/world-state/clef_wording_test.py` `projects/world-state/jev_wording_test.py` `projects/world-state/gold_q.py`'
+  runs?: yes (2026-10-30)
+  measure: Jev 2-of-3 finds 5 of 6 on 50 items (08:84)
+- stage: read
+  from: stage-code.md:13
+  file: '`projects/world-state/live_trace.py`'
+  tool / technique / model: fast-chain runner (G0 and per-article stages)
+  what it does: reads queue rows by column allowlist, builds the text, runs every fast stage, hash-chained trace
+  on the run path? (runner): '**yes**: `kit/live/chain_windows.py` step 1 (L); also imported by S and P'
+  models or data it loads: queue `/workspace/data/newsreader/queue.sqlite` (read only); all fast-chain models in "Models". Model ids `BAAI/bge-small-en-v1.5`, `intfloat/e5-small-v2` hard-coded
+  measure (source): fast chain p50 335, p90 654 ms on 303 stories (`integration-2026-12-05/foundation/f1.md`); G0 accuracy never measured
+  old frame?: 'no'
+- stage: read
+  from: stage-code.md:14
+  file: '`projects/world-state/journal.py`'
+  tool / technique / model: story keys, duplicate class, durable journal (rules)
+  what it does: first / copy / republished per story; append-only record
+  on the run path? (runner): '**yes**: L (also C via consolidate)'
+  models or data it loads: no model; default dir `projects/world-state/runs/journal`
+  measure (source): p90 541 ms with it on (L2898, `projects/world-state/live_trace_v4.py` comment); duplicate accuracy never measured
+  old frame?: 'no'
+- stage: read
+  from: stage-code.md:15
+  file: '`projects/world-state/verify_trace.py`'
+  tool / technique / model: trace checker
+  what it does: recomputes the hash chain and checks a trace folder against the schema
+  on the run path? (runner): no (text mention only; run by hand)
+  models or data it loads: none
+  measure (source): never measured (structural check)
+  old frame?: 'no'
+- stage: read
+  from: stage-code.md:16
+  file: '`projects/world-state/live_gaps.py`'
+  tool / technique / model: gap codes (rules)
+  what it does: per-article gap codes and run.json totals; no accuracy columns
+  on the run path? (runner): '**yes**: L'
+  models or data it loads: none
+  measure (source): never measured
+  old frame?: 'no'
+- stage: understand
+  from: stage-code.md:22
+  file: '`projects/world-state/expert1_runtime.py`'
+  tool / technique / model: 'BitMob Domain v6b-student: ONNX encoder + sparse linear heads'
+  what it does: story type, topic, condition present / which, direction, size
+  on the run path? (runner): '**yes**: L, S (class ExpertS)'
+  models or data it loads: '`projects/world-state/runs/expert1/expert1_v6b_student.pkl`, `projects/world-state/runs/embeds/student_v6b-student.onnx`, `projects/world-state/runs/embeds/leaf_tokenizer.json`;
+    static `minishlab/potion-base-8M` (id inside the pickle; loaded, not used by ExpertS.read)'
+  measure (source): 'MN-DS 1,600 human topics: top-1 0.676, top-2 0.799, p50 15.5 ms (`projects/world-state/runs/pulse/anchor_mnds_fresh_v6b-student.json`); CheckThat proxy for story type, balanced acc
+    0.684 (`projects/world-state/runs/pulse/anchor_checkthat_v6b-student.json`); condition parked (L758, `/workspace/demo/models.json`)'
+  old frame?: 'yes: trained on teacher labels; condition vocabulary is the engine''s'
+- stage: understand
+  from: stage-code.md:23
+  file: '`projects/world-state/analyze2.py`'
+  tool / technique / model: whole-article windows reader + change bundles + Analyzer
+  what it does: averages the student over up to 12 windows of 64 pieces; builds change/size evidence bundles
+  on the run path? (runner): '**yes**: L (Reader, build_bundles); bench `simulation/server.py` (Analyzer)'
+  models or data it loads: student ONNX above; sparse heads `projects/world-state/runs/expert1/sparse_heads_v2.pkl` (bench only)
+  measure (source): whole article within-two 0.825 vs title+teaser 0.794 (`projects/world-state/runs/pulse/fulltext_topic.json`, scored by fulltext_topic.py); bundles never measured
+  old frame?: 'no (heads: as above)'
+- stage: understand
+  from: stage-code.md:24
+  file: '`projects/world-state/pack_view.py`'
+  tool / technique / model: 'topic landing: bge-small cosine to IPTC Media Topics cards; WordNet word family'
+  what it does: places an article on 1,059 IPTC cards; sentence vote
+  on the run path? (runner): '**yes**: L (Landing); bench (section 8 view)'
+  models or data it loads: '`BAAI/bge-small-en-v1.5` (hard-coded default), `/workspace/data/ontology_src/iptc/medtop.json`, WordNet; Wikidata alias slice only if alias=True (off in chain); GeoNames `/workspace/data/geo/`'
+  measure (source): landing alone top-1 0.523 on MN-DS confirm 872 (L2754, `integration-2026-12-05/foundation/f5.md` T4)
+  old frame?: 'no'
+- stage: understand
+  from: stage-code.md:25
+  file: '`projects/world-state/landing_calibrate.py`'
+  tool / technique / model: logistic calibration of the landing
+  what it does: probability the level-1 code is right; abstain line
+  on the run path? (runner): '**yes**: L (load/features/prob); fit is offline'
+  models or data it loads: '`projects/world-state/specs/landing_calibration_v1.json`; fit data `/workspace/data/anchors/mn_ds`'
+  measure (source): no separate re-run figure; superseded in the answer by the re-ranker
+  old frame?: 'no'
+- stage: understand
+  from: stage-code.md:26
+  file: '`projects/world-state/reranker.py`'
+  tool / technique / model: topic re-ranker (scaler + logistic regression)
+  what it does: level-1 IPTC answer from the landing cosines, calibrated p, abstain
+  on the run path? (runner): '**yes**: L (topic_landing stage)'
+  models or data it loads: '`projects/world-state/runs/pulse/topic_loop/r1/primary_reranker.pkl`, `projects/world-state/specs/rerank_calibration_v1.json`'
+  measure (source): MN-DS confirm top-1 0.696, macro recall 0.714, top-2 0.850 (L2754; F5 T1-T3)
+  old frame?: no (MN-DS human labels)
+- stage: understand
+  from: stage-code.md:27
+  file: '`projects/world-state/mnds_codes.py`'
+  tool / technique / model: label-name to IPTC code table
+  what it does: joins MN-DS names to codes
+  on the run path? (runner): '**yes**: L'
+  models or data it loads: '`projects/world-state/specs/mnds_name_to_code_v1.json`, medtop.json'
+  measure (source): never measured (lookup)
+  old frame?: 'no'
+- stage: understand
+  from: stage-code.md:28
+  file: '`projects/world-state/decider.py`'
+  tool / technique / model: decider rules (Python mirror of Lean)
+  what it does: 'outcome per field: answer / provisional / abstain; harvest route'
+  on the run path? (runner): '**yes**: L, S (listed here as G3b; see Decision)'
+  models or data it loads: '`projects/world-state/rust_decider/vectors.txt` (check cases)'
+  measure (source): replays 160/160 Lean cases (rule consistency, not accuracy)
+  old frame?: 'no'
+- stage: understand
+  from: stage-code.md:29
+  file: '`projects/world-state/direction_v1.py`'
+  tool / technique / model: direction rules over claims + sentence extension
+  what it does: up / down / unknown per claim and story
+  on the run path? (runner): '**yes**: S (read_claims, read_story)'
+  models or data it loads: parses word lists from `projects/world-state/direction_gate.py`; `projects/world-state/specs/iptc_condition_v0.json`; `/workspace/probes/persona/rules_v2/resources.csv`; en_core_web_lg
+    only in its own scoring path
+  measure (source): SENTiVENT confirm all-items 0.859, answered 0.959, coverage 0.896, finance only (L2895); blind v1 0.567 (L2879)
+  old frame?: 'yes: resource/condition links come from engine files'
+- stage: understand
+  from: stage-code.md:30
+  file: '`projects/world-state/direction_gate.py`'
+  tool / technique / model: change-word lexicon UP 62 / DOWN 55
+  what it does: direction from story words
+  on the run path? (runner): 'partly: its word lists are read as data by direction_v1 (S); script itself no'
+  models or data it loads: '`projects/world-state/runs/pulse/queue_texts.jsonl`, label files (script)'
+  measure (source): coverage 0.389, precision when answered 0.799 against model labels (`projects/world-state/runs/pulse/direction_gate.json`)
+  old frame?: no (labels are model labels)
+- stage: understand
+  from: stage-code.md:31
+  file: '`projects/world-state/dir_lexicon.py`'
+  tool / technique / model: earlier direction lexicon
+  what it does: compares word counts with two-model agreement
+  on the run path? (runner): no (solver page text mention)
+  models or data it loads: '`runs/p7*` label files'
+  measure (source): not read; agreement-based
+  old frame?: 'yes: agreement bar (two Claude/model labellers)'
+- stage: understand
+  from: stage-code.md:32
+  file: '`projects/world-state/saved-heads.py`'
+  tool / technique / model: loader for saved sentence heads
+  what it does: Function (opinion/fact) and Factuality per sentence
+  on the run path? (runner): '**yes**: S (via raw_core, RAW_HEADS forced on); off in L'
+  models or data it loads: '`projects/world-state/runs/pulse/function_head_v1/function_head.pkl`, `projects/world-state/runs/pulse/factuality_v1/factuality_head.pkl`; bge-small, e5-small (ids hard-coded),
+    student ONNX'
+  measure (source): function AUC 0.791 on CheckThat 300 (bar 0.85 not met); factuality CV balanced acc 0.56-0.63 on MAVEN-FACT (bar 0.80) (L2795; F5 F1-M3)
+  old frame?: 'yes: labels are hosted Jev copies'
+- stage: understand
+  from: stage-code.md:33
+  file: '`projects/world-state/t210_save_function_head.py`'
+  tool / technique / model: trainer for the Function head (logistic on 1,792 dims)
+  what it does: fits and saves the head
+  on the run path? (runner): no (build time; named in chain text)
+  models or data it loads: v6b + bge-small + e5-small embeddings; Jev labels
+  measure (source): 'held-out CheckThat 300: head alone balanced acc 0.704, teacher 0.758 (`projects/world-state/runs/pulse/t210/t210_function_head.json`)'
+  old frame?: 'yes: Jev labels'
+- stage: understand
+  from: stage-code.md:34
+  file: '`projects/world-state/t178_factuality_student.py`'
+  tool / technique / model: trainer/scorer for Factuality head
+  what it does: logistic head on Jev "happened"
+  on the run path? (runner): no (build time; named in chain text)
+  models or data it loads: bge-small, MAVEN-FACT `/workspace/data/anchors/maven_fact/items_T33b.jsonl`
+  measure (source): AUC vs gold 0.758 (bge_small), Jev 0.874 (`projects/world-state/runs/pulse/t178/t178_factuality_student.json`)
+  old frame?: 'yes: Jev labels'
+- stage: understand
+  from: stage-code.md:35
+  file: '`projects/world-state/t162_time_judge.py`'
+  tool / technique / model: time judge from publish dates
+  what it does: scores Jev "recent" against date-resolution truth
+  on the run path? (runner): no (named in chain text)
+  models or data it loads: queue DB; stored Jev readings
+  measure (source): 40 stories, AUROC 1.0 on 29 decidable (`projects/world-state/runs/pulse/t162/t162_time_judge.json`); overturned by the strict rule below
+  old frame?: 'yes: scores a hosted teacher'
+- stage: understand
+  from: stage-code.md:36
+  file: '`projects/world-state/t164_time_judge_strict.py`'
+  tool / technique / model: stricter time judge
+  what it does: same with strict date evidence
+  on the run path? (runner): 'no'
+  models or data it loads: queue DB; `/workspace/data/newsreader/labels/`
+  measure (source): Jev AUROC 0.607 on 836 (`projects/world-state/runs/pulse/t162/t164_strict.json`)
+  old frame?: 'yes'
+- stage: understand
+  from: stage-code.md:37
+  file: '`projects/world-state/t165_time_head.py`'
+  tool / technique / model: CPU time head trial
+  what it does: logistic head on student embedding
+  on the run path? (runner): no (no model saved)
+  models or data it loads: student pickle
+  measure (source): AUROC 0.517 vs strict truth (`projects/world-state/runs/pulse/t165/t165_time_head.json`)
+  old frame?: 'yes: Jev labels'
+- stage: understand
+  from: stage-code.md:38
+  file: '`projects/world-state/t135_full_read.py`'
+  tool / technique / model: one-pass hosted read, every head (Jev)
+  what it does: reads 100 stories with all questions
+  on the run path? (runner): 'no'
+  models or data it loads: '**hosted**: URL `https://api.typesafe.ai/v1/systemone` and model `jev-1.14.0` hard-coded; API key read from file; reads `/workspace/data/newsreader/labels/clef-q4km.jsonl`'
+  measure (source): pilot read; no accuracy figure taken here
+  old frame?: 'yes: engine stories and Clef readings'
+- stage: understand
+  from: stage-code.md:39
+  file: '`projects/world-state/t149_domain_wording.py`'
+  tool / technique / model: Domain question wording test (Jev)
+  what it does: three wordings of a 17-way choice
+  on the run path? (runner): 'no'
+  models or data it loads: '**hosted** Jev, URL and `jev-1.14.0` hard-coded; MN-DS fresh2'
+  measure (source): pick-set accuracy 0.60 / 0.613 / 0.607 (`projects/world-state/runs/pulse/t149/t149_domain_wording.json`)
+  old frame?: 'yes: imports the engine read of t135'
+- stage: understand
+  from: stage-code.md:40
+  file: '`projects/world-state/t169_novelty_pilot.py`'
+  tool / technique / model: Novelty pilot (Jev)
+  what it does: known vs removed area list
+  on the run path? (runner): no (named in chain text)
+  models or data it loads: '**hosted** Jev, URL and model hard-coded; `/workspace/exports/world-engine-ontology-rules_v2.json`'
+  measure (source): AUROC 0.508, fail (`projects/world-state/runs/pulse/t169/t169_novelty_pilot.json`)
+  old frame?: 'yes'
+- stage: understand
+  from: stage-code.md:41
+  file: '`projects/world-state/article_reader.py`'
+  tool / technique / model: earlier whole-article topic reader
+  what it does: windows + averaged 49 topics
+  on the run path? (runner): no (superseded by analyze2.Reader)
+  models or data it loads: student pickle
+  measure (source): see fulltext_topic row
+  old frame?: 'no'
+- stage: understand
+  from: stage-code.md:42
+  file: '`projects/world-state/analyze.py`'
+  tool / technique / model: first consolidated one-article tool
+  what it does: reader + solver + decider
+  on the run path? (runner): no (replaced by analyze2)
+  models or data it loads: student pickle, field table
+  measure (source): never measured on its own
+  old frame?: 'no'
+- stage: understand
+  from: stage-code.md:43
+  file: '`projects/world-state/check_analyze2.py`'
+  tool / technique / model: parity check and timing
+  what it does: proves analyze2 against golden set
+  on the run path? (runner): no (test)
+  models or data it loads: student pickle, `projects/world-state/runs/pulse/golden/articles.jsonl`
+  measure (source): parity check; timing file below
+  old frame?: 'no'
+- stage: understand
+  from: stage-code.md:44
+  file: '`projects/world-state/timing_analyze2.py`'
+  tool / technique / model: timing run
+  what it does: saves analyze2 timings
+  on the run path? (runner): 'no'
+  models or data it loads: same
+  measure (source): 8 threads total median 77 ms, p95 165 (`projects/world-state/runs/pulse/timing_analyze2.json`)
+  old frame?: 'no'
+- stage: understand
+  from: stage-code.md:45
+  file: '`projects/world-state/trace_articles.py`'
+  tool / technique / model: layer-by-layer trace for a page
+  what it does: records inputs and outputs of 8 articles
+  on the run path? (runner): 'no'
+  models or data it loads: student pickle, field table
+  measure (source): never measured
+  old frame?: 'no'
+- stage: understand
+  from: stage-code.md:46
+  file: '`projects/world-state/route.py`'
+  tool / technique / model: field table builder + decider routing
+  what it does: writes `field_table.json` from result files
+  on the run path? (runner): no at run time; **its output is loaded by L**
+  models or data it loads: student pickle; Lean mirrors
+  measure (source): mirrors checked against Lean cases; no accuracy
+  old frame?: no (field_table cites agreement and outside sources)
+- stage: understand
+  from: stage-code.md:47
+  file: '`projects/world-state/fulltext_topic.py`'
+  tool / technique / model: whole vs teaser test
+  what it does: MN-DS full articles
+  on the run path? (runner): 'no'
+  models or data it loads: student pickle, MN-DS
+  measure (source): whole 0.825, title+teaser 0.794, title 0.804 within two (`projects/world-state/runs/pulse/fulltext_topic.json`)
+  old frame?: 'no'
+- stage: understand
+  from: stage-code.md:48
+  file: '`projects/world-state/sparse_topic_human.py`'
+  tool / technique / model: sparse word model on human labels
+  what it does: TF-IDF-type topic baseline on MN-DS
+  on the run path? (runner): 'no'
+  models or data it loads: MN-DS
+  measure (source): word12 top-1 0.778, top-2 0.917 on 1,600 (`projects/world-state/runs/pulse/sparse_topic_human.json`); beats the chain encoder figures, different training
+  old frame?: 'no'
+- stage: understand
+  from: stage-code.md:49
+  file: '`projects/world-state/sparse_leak_check.py`'
+  tool / technique / model: leakage check of the sparse result
+  what it does: publisher hold-out, near-duplicates
+  on the run path? (runner): 'no'
+  models or data it loads: MN-DS
+  measure (source): publisher hold-out top-2 0.958 on 309 (`projects/world-state/runs/pulse/sparse_leak_check.json`)
+  old frame?: 'no'
+- stage: understand
+  from: stage-code.md:50
+  file: '`projects/world-state/sparse_topic_embed.py`'
+  tool / technique / model: same split with student embeddings
+  what it does: head on v6b embeddings
+  on the run path? (runner): no (imported pattern for t165)
+  models or data it loads: student pickle, MN-DS
+  measure (source): score file not opened
+  old frame?: 'no'
+- stage: understand
+  from: stage-code.md:51
+  file: '`projects/world-state/forward_test.py`'
+  tool / technique / model: forward test of the frozen topic chain
+  what it does: scores only queue stories after a freeze
+  on the run path? (runner): no (hand run)
+  models or data it loads: re-ranker pickle; queue DB
+  measure (source): re-ranker minus landing +10.7 points agreement with publisher section; no forward gain (L2850)
+  old frame?: 'no'
+- stage: understand
+  from: stage-code.md:52
+  file: '`projects/world-state/head_on_embeddings.py`'
+  tool / technique / model: head trainer on cached vectors
+  what it does: kinds and size heads
+  on the run path? (runner): 'no'
+  models or data it loads: '`projects/world-state/runs/label_store/labels.jsonl`, `/workspace/data/hf`'
+  measure (source): not read
+  old frame?: 'yes: engine condition kinds, teacher labels'
+- stage: extract
+  from: stage-code.md:58
+  file: '`projects/world-state/scan_gate.py`'
+  tool / technique / model: G1 regex scanner
+  what it does: one-pass spots (money, date, quote, attribution, change, entity ...) and sentences
+  on the run path? (runner): '**yes**: L, S'
+  models or data it loads: none
+  measure (source): dates and spans never measured
+  old frame?: 'no'
+- stage: extract
+  from: stage-code.md:59
+  file: '`projects/world-state/size_quantity.py`'
+  tool / technique / model: quantity rules and unit classes
+  what it does: number + unit + counted noun
+  on the run path? (runner): '**yes** (imported by scan_gate for units); script part no'
+  models or data it loads: label store (script)
+  measure (source): coverage of any quantity 0.273 on 4,102 kinded items, not accuracy (`projects/world-state/runs/pulse/size_quantity.json`)
+  old frame?: script yes (engine kinds); units no
+- stage: extract
+  from: stage-code.md:60
+  file: '`projects/world-state/span_rules.py`'
+  tool / technique / model: regex spans
+  what it does: dates, years, durations, ages, number words
+  on the run path? (runner): '**yes**: L'
+  models or data it loads: none
+  measure (source): never measured
+  old frame?: 'no'
+- stage: extract
+  from: stage-code.md:61
+  file: '`projects/world-state/facts_lib.py`'
+  tool / technique / model: fact finder with literal validator (spaCy sm)
+  what it does: amounts, dates, names, triples, checked against text
+  on the run path? (runner): '**yes**: L, S (generated copy of stated_facts)'
+  models or data it loads: '`en_core_web_sm` (hard-coded)'
+  measure (source): facts never measured against outside truth; internal validity amounts 0.975, dates 0.909 (`projects/world-state/runs/pulse/stated_facts.json`)
+  old frame?: 'no'
+- stage: extract
+  from: stage-code.md:62
+  file: '`projects/world-state/stated_facts.py`'
+  tool / technique / model: source of facts_lib + its 4,102-story job
+  what it does: same rules, scoring job
+  on the run path? (runner): no (text mention)
+  models or data it loads: '`en_core_web_sm`, label store'
+  measure (source): as above
+  old frame?: 'job: no'
+- stage: extract
+  from: stage-code.md:63
+  file: '`projects/world-state/extract.py`'
+  tool / technique / model: 'extraction record: places alias table, GeoNames, boilerplate, sentence tags'
+  what it does: tools into one record; init() supplies place data
+  on the run path? (runner): '**yes**: L (init, sentence_tags, ALIAS); batch job no'
+  models or data it loads: '`en_core_web_sm`, `/workspace/data/geo/`, `projects/world-state/runs/harvest/boilerplate.json`'
+  measure (source): never measured as a whole
+  old frame?: 'no'
+- stage: extract
+  from: stage-code.md:64
+  file: '`projects/world-state/harvest.py`'
+  tool / technique / model: label harvester (URL section rules + facts)
+  what it does: tool labels with evidence
+  on the run path? (runner): imported by extract.init (L); its job not run
+  models or data it loads: '`projects/world-state/runs/harvest/sample.jsonl`'
+  measure (source): not read
+  old frame?: 'no'
+- stage: extract
+  from: stage-code.md:65
+  file: '`projects/world-state/structure_pack.py`'
+  tool / technique / model: IPTC + WordNet + GeoNames placement and place linker
+  what it does: places unknown words; links place names to countries
+  on the run path? (runner): '**yes**: L (place_linker, structure_pack stages), C reads the same packs'
+  models or data it loads: '`/workspace/data/ontology_src` (IPTC CC BY 4.0, WordNet 3.0), `projects/world-state/specs/demonyms_wordnet_v0.json`'
+  measure (source): 'GeoNames 125 names: mislinks 64 to 0 (L2852; F5 P1-P2 answered 122); 57% of entities placed only from article topic (L2796, map)'
+  old frame?: 'no'
+- stage: extract
+  from: stage-code.md:66
+  file: '`projects/world-state/build-demonyms.py`'
+  tool / technique / model: builds demonym list from WordNet
+  what it does: country adjectives and people nouns
+  on the run path? (runner): no (build time; output loaded)
+  models or data it loads: '`/workspace/data/geo/countryInfo.txt`, WordNet'
+  measure (source): never measured
+  old frame?: 'no'
+- stage: extract
+  from: stage-code.md:67
+  file: '`projects/world-state/fewnerd_typing.py`'
+  tool / technique / model: spaCy tok2vec+NER trained on Few-NERD (66 types)
+  what it does: entity types per article
+  on the run path? (runner): '**yes**: L (ner_fewnerd, default on), S'
+  models or data it loads: '`projects/world-state/runs/pulse/names_fewnerd_v2/model`'
+  measure (source): Few-NERD test F1 0.713 coarse, 0.566 fine (L2883; F5 E1-E2)
+  old frame?: 'no'
+- stage: extract
+  from: stage-code.md:68
+  file: '`projects/world-state/spo_chains.py`'
+  tool / technique / model: dependency-parse triples (open information extraction rules)
+  what it does: subject-predicate-object and chains
+  on the run path? (runner): '**yes**: S (base of claims v1)'
+  models or data it loads: spaCy parse passed in; `en_core_web_sm` in scripts
+  measure (source): CaRB test base F1 0.402 (F5 C2)
+  old frame?: 'no'
+- stage: extract
+  from: stage-code.md:69
+  file: '`projects/world-state/claims_v1.py`'
+  tool / technique / model: claims rules v1
+  what it does: claims with negation, modality, attribution
+  on the run path? (runner): '**yes**: S (not in L: p90 676 over budget, L2898)'
+  models or data it loads: '`en_core_web_lg`; `projects/world-state/lexicons.json`'
+  measure (source): CaRB test F1 0.563, in-house scorer (L2863; F5 C1 0.565)
+  old frame?: 'no'
+- stage: extract
+  from: stage-code.md:70
+  file: '`projects/world-state/claims_units.py`'
+  tool / technique / model: claims as units
+  what it does: one lg parse per article
+  on the run path? (runner): '**yes**: S; flag in L off'
+  models or data it loads: '`en_core_web_lg` (hard-coded)'
+  measure (source): as claims_v1
+  old frame?: 'no'
+- stage: extract
+  from: stage-code.md:71
+  file: '`projects/world-state/claims-v1.py`'
+  tool / technique / model: loader shim for claims_v1
+  what it does: keeps old path imports working
+  on the run path? (runner): only via direction_v1.v1(), not called by S functions used
+  models or data it loads: none
+  measure (source): as claims_v1
+  old frame?: 'no'
+- stage: extract
+  from: stage-code.md:72
+  file: '`projects/world-state/claims-round.py`'
+  tool / technique / model: CaRB scoring round
+  what it does: dev/test scoring of extractors
+  on the run path? (runner): no (scorer)
+  models or data it loads: '`/workspace/data/anchors/carb`, en_core_web_sm/lg'
+  measure (source): produces the L2863 figures
+  old frame?: 'no'
+- stage: extract
+  from: stage-code.md:73
+  file: '`projects/world-state/claims-causes.py`'
+  tool / technique / model: CaRB error cause table
+  what it does: miss reasons
+  on the run path? (runner): 'no'
+  models or data it loads: saved predictions
+  measure (source): diagnostic only
+  old frame?: 'no'
+- stage: extract
+  from: stage-code.md:74
+  file: '`projects/world-state/carb_score.py`'
+  tool / technique / model: CaRB-style scorer (not official)
+  what it does: triple extractor scoring
+  on the run path? (runner): 'no'
+  models or data it loads: '`/workspace/data/anchors/carb`'
+  measure (source): '`projects/world-state/runs/harvest/relations/carb_score.json` (results not re-read)'
+  old frame?: 'no'
+- stage: extract
+  from: stage-code.md:75
+  file: '`projects/world-state/raw_core.py`'
+  tool / technique / model: 'record builder: units, lg entity typing, claims funnel v0, saved heads'
+  what it does: turns a traced line into units for identity
+  on the run path? (runner): '**yes**: S, P; in L only if identity flag on (off)'
+  models or data it loads: '`en_core_web_lg`; saved heads; `projects/world-state/runs/journal`'
+  measure (source): claims v0 CaRB test F1 0.136 (F5 C3); rest never measured
+  old frame?: no (loads ledger_split resources only if ledger on)
+- stage: extract
+  from: stage-code.md:76
+  file: '`projects/world-state/gates_v2.py`'
+  tool / technique / model: earlier production-shaped G1-G3a for a mock-up
+  what it does: replaces mock-up gate outputs
+  on the run path? (runner): no (scan_gate was split out of it)
+  models or data it loads: student ONNX, label store, `en_core_web_sm`
+  measure (source): not measured
+  old frame?: 'yes: engine labels'
+- stage: connect
+  from: stage-code.md:82
+  file: '`projects/world-state/live_trace_v4.py`'
+  tool / technique / model: stage switchboard (flags)
+  what it does: journal, Few-NERD on; claims, identity, contradictions deferred to slow clock
+  on the run path? (runner): '**yes**: L, S'
+  models or data it loads: flags LT_V4_*
+  measure (source): journal p90 541, Few-NERD 551, claims 676 ms (L2898)
+  old frame?: 'no'
+- stage: connect
+  from: stage-code.md:83
+  file: '`projects/world-state/g4_align.py`'
+  tool / technique / model: G4/G5 v1 alignment (rules)
+  what it does: entity identity, assertions, hierarchy, contradiction edges, durable store
+  on the run path? (runner): '**yes**: S, P (L only if flag)'
+  models or data it loads: '`projects/world-state/lexicons.json`; store in the window folder (g4)'
+  measure (source): marked unmeasured in its own header; 1 wrong merge in 61 internal review (L2900, map); contradictions never measured (0 contested on 303, F1)
+  old frame?: 'no'
+- stage: connect
+  from: stage-code.md:84
+  file: '`projects/world-state/fact_join.py`'
+  tool / technique / model: 'fact join: gradient-boosted pair scorer + clustering (numpy)'
+  what it does: says whether two event mentions are the same event
+  on the run path? (runner): '**yes**: C (via consolidate)'
+  models or data it loads: '`projects/world-state/fact-join-model.json`, `intfloat/e5-small-v2`; ECB+ Apache-2.0. Silent fallback without numpy (map, replay isolation)'
+  measure (source): ECB+ F1 0.513 fixture, 0.506 full test (L2956; F5 J1-J2)
+  old frame?: 'no'
+- stage: connect
+  from: stage-code.md:85
+  file: '`projects/world-state/consolidate.py`'
+  tool / technique / model: slow consolidation (rules)
+  what it does: merge assertions, independent publishers, IsA, contested
+  on the run path? (runner): '**yes**: C'
+  models or data it loads: journal, G4 stores, medtop.json, WordNet, fact_join
+  measure (source): 'sealed replay: 7 of 8 files byte-equal (`integration-2026-12-05/foundation/f2.md`); merge quality only via fact join'
+  old frame?: 'no'
+- stage: connect
+  from: stage-code.md:86
+  file: '`projects/world-state/evolve.py`'
+  tool / technique / model: G5 ontology evolution v0
+  what it does: residual clusters, promotion gates, versioned labels
+  on the run path? (runner): '**yes**: C'
+  models or data it loads: consolidate inputs
+  measure (source): check 19/19, no promotion (L2881); quality never measured
+  old frame?: 'no'
+- stage: connect
+  from: stage-code.md:87
+  file: '`projects/world-state/lexicons.py`'
+  tool / technique / model: word lists as data loader
+  what it does: classes of words, switchable off
+  on the run path? (runner): '**yes**: S, C inputs, P'
+  models or data it loads: '`projects/world-state/lexicons.json`'
+  measure (source): gate script `simulation/check-lexicons.py`; no accuracy
+  old frame?: 'no'
+- stage: connect
+  from: stage-code.md:88
+  file: '`projects/world-state/wikidata_cache.py`'
+  tool / technique / model: Wikidata name search cache
+  what it does: identity truth cache
+  on the run path? (runner): 'imported by C (resource_truth) and P (concepts): cache read only; network only with --fetch'
+  models or data it loads: '`/workspace/data/anchors/wikidata_cache`; **internet** `wikidata.org/w/api.php` in fetch mode'
+  measure (source): 'used by identity check: 85 of 94 conflict (L2885), check judged unable to settle short names'
+  old frame?: 'no'
+- stage: connect
+  from: stage-code.md:89
+  file: '`projects/world-state/props_mirror.py`'
+  tool / technique / model: property tests of evidence merge and no-cycle
+  what it does: Python mirror of Lean P1/P4
+  on the run path? (runner): no (test; named by status check)
+  models or data it loads: imports consolidate
+  measure (source): 0 mirror failures (L2878)
+  old frame?: 'no'
+- stage: knowledge
+  from: stage-code.md:95
+  file: '`projects/world-state/knowledge_yield.py`'
+  tool / technique / model: yield counts
+  what it does: share reinforced, contested, bridging per window
+  on the run path? (runner): '**yes**: C'
+  models or data it loads: none
+  measure (source): counts only; F1 window 7,190 new, 100 reinforced, 0 contested, 72 bridging (`integration-2026-12-05/foundation/f1.md`)
+  old frame?: 'no'
+- stage: knowledge
+  from: stage-code.md:96
+  file: '`projects/world-state/slow_consolidate.py`'
+  tool / technique / model: consolidation runner
+  what it does: writes consolidated, evolved, resource state, truth, answer index (sealed)
+  on the run path? (runner): '**yes**: `kit/live/chain_windows.py` step 3 (C)'
+  models or data it loads: calls venv python for ledger_split; default store runs/g4/store.jsonl is absent on disk; the window store is used
+  measure (source): 'F1: rc 0; replay see F2'
+  old frame?: no itself (pulls resource files)
+- stage: knowledge
+  from: stage-code.md:97
+  file: '`projects/world-state/slow_clock.py`'
+  tool / technique / model: slow per-article pass runner
+  what it does: claims, direction, change proposal, saved heads, identity, contradictions
+  on the run path? (runner): '**yes**: `kit/live/chain_windows.py` step 2 (S)'
+  models or data it loads: Chain models + lg + saved heads
+  measure (source): 303 of 303 records (F1); about 3.1 s a story on window 102 (map)
+  old frame?: 'no'
+- stage: knowledge
+  from: stage-code.md:98
+  file: '`projects/world-state/developments_v0.py`'
+  tool / technique / model: TF-IDF agglomerative developments
+  what it does: groups articles into developments, projections
+  on the run path? (runner): 'page request only: `simulation/server.py` (P)'
+  models or data it loads: reads window files; no model
+  measure (source): 'ECB+ F1 0.636 / 0.705 vs headline-only 0.778: fail (L3020, L3043; F5 V1-V4)'
+  old frame?: 'no'
+- stage: knowledge
+  from: stage-code.md:99
+  file: '`projects/world-state/ladder_v0.py`'
+  tool / technique / model: ladder placement
+  what it does: all news to IPTC level 1, area, development
+  on the run path? (runner): page request only (P)
+  models or data it loads: none beyond developments
+  measure (source): arithmetic verified (L3036); no placement truth
+  old frame?: 'no'
+- stage: knowledge
+  from: stage-code.md:100
+  file: '`projects/world-state/concepts_v0.py`'
+  tool / technique / model: concept cards and links (rules)
+  what it does: concept graph, triage, time-boxed deep pass
+  on the run path? (runner): page request only (P)
+  models or data it loads: Wikidata cache, medtop.json, WordNet, `/workspace/probes/persona/rules_v2/resources.csv`, demonyms
+  measure (source): never measured; fact coverage internal (L2991)
+  old frame?: 'yes: seed resource definitions from engine file'
+- stage: world-state
+  from: stage-code.md:106
+  file: '`projects/world-state/ledger_split.py`'
+  tool / technique / model: resource ledger v0 / ResourceState (rules)
+  what it does: V, change, novelty, conflict, uncertainty per resource, country, day
+  on the run path? (runner): '**yes**: C (subprocess); imported by raw_core'
+  models or data it loads: '`projects/world-state/specs/iptc_condition_v0.json`, `/workspace/probes/persona/rules_v2/resources.csv`'
+  measure (source): event peak 25/122 = 0.205, chance 0.206, bar 0.80 (L2885; F5 W1-W2); 0 of 26 resources earn a row (L3153)
+  old frame?: 'yes: resources and condition map are the engine''s'
+- stage: world-state
+  from: stage-code.md:107
+  file: '`projects/world-state/resource_truth.py`'
+  tool / technique / model: outside-truth checks (Wikipedia Current Events, Wikidata)
+  what it does: event-peak and identity scores, reported not gating
+  on the run path? (runner): '**yes**: C'
+  models or data it loads: '`/workspace/data/anchors/current_events` (CC BY-SA 4.0), `/workspace/data/anchors/truth`; no network'
+  measure (source): as above; identity conflict 0.904 (F5 I1)
+  old frame?: 'yes: resource keyword map over engine resources'
+- stage: world-state
+  from: stage-code.md:108
+  file: '`projects/world-state/current-events-fetch.py`'
+  tool / technique / model: Wikipedia Current Events fetcher
+  what it does: saves daily snapshots
+  on the run path? (runner): no (manual fetch)
+  models or data it loads: '**internet**: en.wikipedia.org API'
+  measure (source): not a measure
+  old frame?: 'no'
+- stage: decision
+  from: stage-code.md:114
+  file: '`projects/world-state/decider.py`'
+  tool / technique / model: see Understand row (same file)
+  what it does: field outcomes
+  on the run path? (runner): '**yes**: L, S'
+  models or data it loads: field markers in `projects/world-state/runs/pulse/field_table.json`
+  measure (source): 'F4: 0 plain answers; change, size, traits not admitted on 303 of 303 (`integration-2026-12-05/foundation/f4.md`)'
+  old frame?: 'no'
+- stage: decision
+  from: stage-code.md:115
+  file: '`projects/world-state/educate.py`'
+  tool / technique / model: template answers over stored edges
+  what it does: answers with pointers, or one abstain line
+  on the run path? (runner): '**yes**: C (answer index); P'
+  models or data it loads: consolidated + resource state; seed `/workspace/probes/persona/rules_v2/resources.csv`
+  measure (source): '16 checks pass, fixture 5/5 resolve, structural (L2882); F3: 18/18 statements, 163/163 refs resolve (`integration-2026-12-05/foundation/f3.md`); answer quality never measured'
+  old frame?: 'yes: seed definitions from engine file'
+- stage: decision
+  from: stage-code.md:116
+  file: '`projects/world-state/rust_pulse/src/main.rs`'
+  tool / technique / model: Rust decider timing binary
+  what it does: 50M decide+harvest calls; build replays Lean vectors
+  on the run path? (runner): no (Python decider is used)
+  models or data it loads: '`projects/world-state/rust_pulse/vectors.txt`, `projects/world-state/rust_pulse/src/decider.rs`'
+  measure (source): prints ns per call; no recorded figure read
+  old frame?: 'no'
+- stage: decision
+  from: stage-code.md:117
+  file: '`projects/world-state/rust_pulse/src/decider.rs`'
+  tool / technique / model: Rust copy of the decider
+  what it does: same outcome rules; build fails on any Lean case mismatch
+  on the run path? (runner): no (Python `projects/world-state/decider.py` is used)
+  models or data it loads: '`projects/world-state/rust_pulse/vectors.txt`'
+  measure (source): build-time replay of Lean cases (rule consistency)
+  old frame?: 'no'
+- stage: cross-stage
+  from: stage-code.md:123
+  file: '`projects/world-state/learn_queue.py`'
+  tool / technique / model: 'learn loop: queue weak items for a hosted teacher'
+  what it does: Jev labels, then retrain
+  on the run path? (runner): no (reached from funnel_view)
+  models or data it loads: '**hosted** Jev via registry `/workspace/demo/backends.py`; MN-DS, medtop.json; `projects/world-state/runs/pulse/learn`'
+  measure (source): not read
+  old frame?: no (hosted teacher)
+- stage: cross-stage
+  from: stage-code.md:124
+  file: '`projects/world-state/funnel_view.py`'
+  tool / technique / model: funnel counts over a trace
+  what it does: Read to Learn counts
+  on the run path? (runner): no (report)
+  models or data it loads: journal, learn_queue, ledger_split
+  measure (source): counts only
+  old frame?: 'no'
+- stage: cross-stage
+  from: stage-code.md:125
+  file: '`projects/world-state/scoreboard.py`'
+  tool / technique / model: one row per step against outside truth
+  what it does: reads result files
+  on the run path? (runner): no (report)
+  models or data it loads: result JSONs
+  measure (source): is a collector
+  old frame?: 'no'
+- stage: cross-stage
+  from: stage-code.md:126
+  file: '`projects/world-state/flow_audit.py`'
+  tool / technique / model: trust matrix over BitMob models
+  what it does: rollout stage per model
+  on the run path? (runner): no (Training tab)
+  models or data it loads: result files, label store
+  measure (source): collector
+  old frame?: 'yes: Clef comparisons are columns/rows'
+- stage: cross-stage
+  from: stage-code.md:127
+  file: '`projects/world-state/build_training.py`'
+  tool / technique / model: builds Training tab JSON
+  what it does: '`training/training.json`'
+  on the run path? (runner): no (viewer)
+  models or data it loads: result files
+  measure (source): collector
+  old frame?: 'yes: shows Clef bars'
+- stage: cross-stage
+  from: stage-code.md:128
+  file: '`projects/world-state/gates_heads.py`'
+  tool / technique / model: head numbers for gates page
+  what it does: four numbers per head
+  on the run path? (runner): no (monitoring page)
+  models or data it loads: harvest result files, label store
+  measure (source): collector
+  old frame?: 'yes: mentions Clef/engine'
+- stage: cross-stage
+  from: stage-code.md:129
+  file: '`projects/world-state/head_coverage.py`'
+  tool / technique / model: coverage per head
+  what it does: who settles, how often, how right
+  on the run path? (runner): no (session start report)
+  models or data it loads: result files
+  measure (source): collector (`projects/world-state/runs/pulse/head_coverage.json`)
+  old frame?: 'yes: teacher/Clef based'
+- stage: cross-stage
+  from: stage-code.md:130
+  file: '`projects/world-state/bitmob_map_page.py`'
+  tool / technique / model: builds a BitMob map page
+  what it does: static page
+  on the run path? (runner): 'no'
+  models or data it loads: result files, queue DB
+  measure (source): page builder
+  old frame?: 'no'
+- stage: cross-stage
+  from: stage-code.md:131
+  file: '`projects/world-state/learned_page_data.py`'
+  tool / technique / model: data for a "learned" page
+  what it does: collects result files
+  on the run path? (runner): 'no'
+  models or data it loads: result files
+  measure (source): page builder
+  old frame?: 'no'
+- stage: cross-stage
+  from: stage-code.md:132
+  file: '`projects/world-state/pulse_state_page.py`'
+  tool / technique / model: story-of-Pulse page
+  what it does: static page
+  on the run path? (runner): 'no'
+  models or data it loads: result files
+  measure (source): page builder
+  old frame?: 'yes: engine references'
+- stage: cross-stage
+  from: stage-code.md:133
+  file: '`projects/world-state/solver_shape_page.py`'
+  tool / technique / model: six-step solver page
+  what it does: static page
+  on the run path? (runner): 'no'
+  models or data it loads: result JSONs under `projects/world-state/runs/pulse`
+  measure (source): page builder
+  old frame?: 'no'
+- stage: read
+  from: kit-proofs-draft.md:17
+  File: '`simulation/build-ce-fixture.py`'
+  Tool / gate / proof / rule: tool (second source)
+  What it does or proves: Builds the staged window from the Wikipedia current-events adapter (`projects/world-state/source_adapters.py`)
+  Run path or standalone: standalone fixture builder
+  Runs? (evidence): ran 11-24 (L3021)
+  Measure or check result (source): 'round C passed its registered items: 64 of 64 traced, 27 outlets (L3021); structural, not outside truth'
+- stage: read
+  from: kit-proofs-draft.md:18
+  File: '`simulation/fetch-ce-articles.py`'
+  Tool / gate / proof / rule: tool (public page fetch)
+  What it does or proves: Saves the first cited page of each bullet, obeys robots.txt; uses the public internet at build time
+  Run path or standalone: standalone, not in the chain
+  Runs? (evidence): not run today (network)
+  Measure or check result (source): round C2 predicted in L3023; its score was not read
+- stage: understand
+  from: kit-proofs-draft.md:26
+  File: '`projects/world-state/lean/BitMobFlow.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: 'Six theorems on a rule model: a settled and validated tool answer never calls the teacher; teacher and model are reached only when open; only a tools answer has strength "proved";
+    no model means no model call; unvalidated is never "proved". Plus 10 decided examples (retrain trigger and others). Says nothing about the Python or accuracy'
+  Run path or standalone: standalone; no Python mirror found by search
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): never measured
+- stage: understand
+  from: kit-proofs-draft.md:27
+  File: '`projects/world-state/lean/Routing.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: 'One theorem, `route_total`, is trivial (the function returns some value). The real content is 4 decidable examples: unanimous votes accept, 2-2 split keeps a soft target, soft
+    counts sum to 4. General sum identity stated as NOT proved'
+  Run path or standalone: standalone (labelling rule)
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): never measured
+- stage: understand
+  from: kit-proofs-draft.md:28
+  File: '`projects/world-state/lean/TopicMap.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: 'Six `decide` theorems on the 49-row topic table: 49 rows, every topic but `other` has a category, `other` maps to none, ids under 17, at most 3 per topic, no category unreachable'
+  Run path or standalone: mirrors `projects/world-state/specs/topic_to_iptc_v1.json`, which `projects/world-state/live_trace.py` loads
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): 'table equals the spec today: 49 of 49 rows (my compare). Coverage only, no accuracy'
+- stage: understand
+  from: kit-proofs-draft.md:29
+  File: '`projects/world-state/lean/FieldGate.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: Three theorems on the go / revise / park rule (fail of check 1 or 5 parks; go needs the checks; no third revise round) and 2 examples
+  Run path or standalone: mirrored by `projects/world-state/traits_gate_outcomes.py`; offline
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): never measured (logic only)
+- stage: understand
+  from: kit-proofs-draft.md:30
+  File: '`projects/world-state/lean/TraitsGate.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: 'No theorems: 4 decidable examples applying a copy of FieldGate to four traits (generated)'
+  Run path or standalone: standalone record
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): record of T40, not a measure
+- stage: understand
+  from: kit-proofs-draft.md:31
+  File: '`projects/world-state/lean/TraitsGateV1.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: 'No theorems: 7 decidable examples, same copied rule, two revised trait wordings'
+  Run path or standalone: standalone record
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): record of T41; its reliability inputs were model raters
+- stage: understand
+  from: kit-proofs-draft.md:32
+  File: '`projects/world-state/lean/TrainReady.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: 'Three theorems (Claude agreement is never trainable; a rising curve is never trainable; "trainable" implies the low end clears the bar, beats the guess, plateaued, admissible
+    judge) plus 22 decidable examples: 6 synthetic and 16 recorded target rows'
+  Run path or standalone: generated rows via `projects/world-state/train_ready_gen.py`; offline
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): recorded rows are old measurements, not re-measured
+- stage: understand
+  from: kit-proofs-draft.md:33
+  File: '`projects/world-state/lean/PairStats.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: 'Two theorems, `balanced_case` and `skewed_case`: exact fractions for two worked 2x2 tables only (concrete cases)'
+  Run path or standalone: reference for agreement statistics; offline
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): never measured
+- stage: understand
+  from: kit-proofs-draft.md:34
+  File: '`projects/world-state/lean/FitChecks.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: 'Six theorems: vote status rule on four votes; binary alpha is at most 1 and equals 1 exactly under its stated condition; one worked alpha case. Proves the maths model, not the
+    fitness screen script (file header)'
+  Run path or standalone: listed as a step in `projects/world-state/field_check_run.py`; offline
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): never measured
+- stage: understand
+  from: kit-proofs-draft.md:35
+  File: '`projects/world-state/lean/Verdict.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: Six theorems on alpha bands (clear at 800, tentative 667 to 799, reject below), total, monotone, edge values
+  Run path or standalone: model of `projects/world-state/qualify.py` bands; offline
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): never measured; band source is secondary (file header)
+- stage: understand
+  from: kit-proofs-draft.md:36
+  File: '`projects/world-state/lean/MavenFactFit.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: 'Seven theorems on one outside paper''s counts: "yes" needs a certain event, certain is not enough, class totals, sample sizes needed, rare classes too small. Fixes what the check
+    can show; proves no accuracy'
+  Run path or standalone: standalone
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): never measured here (counts copied from the paper)
+- stage: understand
+  from: kit-proofs-draft.md:37
+  File: '`projects/world-state/lean/PresenceReady.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: 'Six theorems: with 1997 items the low end beats always-"no" only from 1804 correct; error budget at minimum recall; none of 45 listed ROC points of one head meets the rule (`head_never_ready`)'
+  Run path or standalone: standalone record of an older pulse reader
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): negative result; truth is Sonnet labels (file header), so agreement, not accuracy
+- stage: understand
+  from: kit-proofs-draft.md:38
+  File: '`projects/world-state/lean/PresenceWhy.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: 17 `decide` theorems counting what four raters (Sonnet, Qwen, Gemma, Jev) said on a 144-item suite and 151 positives; no theorem about why
+  Run path or standalone: standalone record, generated by `projects/world-state/lean/gen_presence_why.py`
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): rater counts only; no outside truth
+- stage: understand
+  from: kit-proofs-draft.md:39
+  File: '`kit/teacher/task_spec.py`'
+  Tool / gate / proof / rule: tool / provenance rule
+  What it does or proves: 'Spec for one labelling request: prompt version, model, spend cap, layers, guideline'
+  Run path or standalone: standalone build-side tool
+  Runs? (evidence): 'unit tests today: 14 of 14 OK, mocked clients, no network (`kit/teacher/tests/test_teacher.py`)'
+  Measure or check result (source): no accuracy measure
+- stage: understand
+  from: kit-proofs-draft.md:40
+  File: '`kit/teacher/candidates.py`'
+  Tool / gate / proof / rule: tool
+  What it does or proves: CPU proposers find candidate spans; teacher only labels candidate ids
+  Run path or standalone: standalone build-side tool
+  Runs? (evidence): 'unit tests today: 14 of 14 OK, mocked clients, no network (`kit/teacher/tests/test_teacher.py`)'
+  Measure or check result (source): 'never run on real data: no research-ledger line naming it was found'
+- stage: understand
+  from: kit-proofs-draft.md:41
+  File: '`kit/teacher/claude_batch.py`'
+  Tool / gate / proof / rule: tool (hosted teacher)
+  What it does or proves: Claude batch labelling with provenance and cost cap
+  Run path or standalone: standalone build-side tool
+  Runs? (evidence): 'unit tests today: 14 of 14 OK, mocked clients, no network (`kit/teacher/tests/test_teacher.py`); hosted path not run today'
+  Measure or check result (source): 'two paid batches recorded with its price file: 399 and 390 labels, 0.69 USD (L549)'
+- stage: understand
+  from: kit-proofs-draft.md:42
+  File: '`kit/teacher/open_model.py`'
+  Tool / gate / proof / rule: tool (GPU teacher)
+  What it does or proves: Same spec against an OpenAI-compatible endpoint
+  Run path or standalone: standalone build-side tool
+  Runs? (evidence): 'unit tests today: 14 of 14 OK, mocked clients, no network (`kit/teacher/tests/test_teacher.py`); endpoint path not run'
+  Measure or check result (source): 'never run on real data: no research-ledger line naming it was found'
+- stage: understand
+  from: kit-proofs-draft.md:43
+  File: '`kit/teacher/qualify.py`'
+  Tool / gate / proof / rule: gate D4
+  What it does or proves: Teacher pilot against gold; pass if lower bound at least 0.8 x rater agreement
+  Run path or standalone: standalone build-side tool
+  Runs? (evidence): 'unit tests today: 14 of 14 OK, mocked clients, no network (`kit/teacher/tests/test_teacher.py`)'
+  Measure or check result (source): no result from this kit file found
+- stage: understand
+  from: kit-proofs-draft.md:44
+  File: '`kit/student/core.py`'
+  Tool / gate / proof / rule: library
+  What it does or proves: Windows, span encode and decode shared by train, export, runtime, bench
+  Run path or standalone: standalone build-side tool
+  Runs? (evidence): 'unit tests today on `kit/student/core.py` only: 14 run, 1 skipped, OK (`kit/student/tests/test_core.py`)'
+  Measure or check result (source): no accuracy measure
+- stage: understand
+  from: kit-proofs-draft.md:45
+  File: '`kit/student/train.py`'
+  Tool / gate / proof / rule: tool (GPU)
+  What it does or proves: Shared encoder with span and sequence heads
+  Run path or standalone: standalone build-side tool
+  Runs? (evidence): not run (needs GPU)
+  Measure or check result (source): 'never run on real data: no research-ledger line naming it was found'
+- stage: understand
+  from: kit-proofs-draft.md:46
+  File: '`kit/student/export.py`'
+  Tool / gate / proof / rule: gate M3/M4
+  What it does or proves: ONNX export, parity, int8 pick by a rule written first
+  Run path or standalone: standalone build-side tool
+  Runs? (evidence): not run today
+  Measure or check result (source): 'never run on real data: no research-ledger line naming it was found'
+- stage: understand
+  from: kit-proofs-draft.md:47
+  File: '`kit/student/runtime.py`'
+  Tool / gate / proof / rule: tool
+  What it does or proves: 'CPU inference: text to spans and labels'
+  Run path or standalone: standalone build-side tool
+  Runs? (evidence): not run today
+  Measure or check result (source): 'never run on real data: no research-ledger line naming it was found; the article chain does not import it'
+- stage: understand
+  from: kit-proofs-draft.md:48
+  File: '`kit/student/bench.py`'
+  Tool / gate / proof / rule: gate M5
+  What it does or proves: Speed on one machine
+  Run path or standalone: standalone build-side tool
+  Runs? (evidence): not run today
+  Measure or check result (source): 'never run on real data: no research-ledger line naming it was found'
+- stage: understand
+  from: kit-proofs-draft.md:49
+  File: '`kit/student/ship_check.py`'
+  Tool / gate / proof / rule: gate M7
+  What it does or proves: Clean environment reproduces harness output byte for byte
+  Run path or standalone: standalone build-side tool
+  Runs? (evidence): not run today
+  Measure or check result (source): 'never run on real data: no research-ledger line naming it was found'
+- stage: understand
+  from: kit-proofs-draft.md:50
+  File: '`kit/student/tokenizer_parity.py`'
+  Tool / gate / proof / rule: gate M6
+  What it does or proves: Runtime tokenizer equals training tokenizer on every item
+  Run path or standalone: standalone build-side tool
+  Runs? (evidence): not run today
+  Measure or check result (source): 'never run on real data: no research-ledger line naming it was found'
+- stage: extract
+  from: kit-proofs-draft.md:56
+  File: '`projects/world-state/lean/SpanDates.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: 'Five theorems on day numbers: a bare or "last" weekday lands on that weekday inside the window; a valid day is at most 31. Plus 6 decidable calendar examples (leap years, month
+    13)'
+  Run path or standalone: spec of `projects/world-state/scan_gate.py` date resolve (run path); no differential test against the Python found
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): date accuracy never measured (foundation map, G1)
+- stage: extract
+  from: kit-proofs-draft.md:57
+  File: '`projects/world-state/lean/GistSelect.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: 'Seven theorems on greedy sentence selection for any similarity table: indices in range, no repeat, word budget kept, at most `fuel` pieces, adding a piece never lowers coverage.
+    One example uses `native_decide` (trusts the compiler)'
+  Run path or standalone: reference for `projects/world-state/gist.py`; offline experiments, not in the chain runners
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): selection quality is not proved
+- stage: extract
+  from: kit-proofs-draft.md:58
+  File: '`simulation/check-lexicons.py`'
+  Tool / gate / proof / rule: gate (00.1 round E)
+  What it does or proves: Word lists load from data, are WordNet-consistent, no literals left in code, on/off switch works
+  Run path or standalone: standalone gate over run-path modules
+  Runs? (evidence): 5 of 5 recorded (L3016); not run today
+  Measure or check result (source): 'equivalence passed: same outputs before and after the move, CaRB F1 0.565 unchanged (L3013)'
+- stage: connect
+  from: kit-proofs-draft.md:64
+  File: '`projects/world-state/lean/Props.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: '19 theorems, no examples: evidence-set merge is idempotent, commutative, associative, replay-safe (as sets) and adds no duplicate key (P1); an is_a insert that would close a cycle
+    is refused and an accepted one keeps the graph acyclic (P4)'
+  Run path or standalone: spec of `projects/world-state/consolidate.py` (run path); mirror `projects/world-state/props_mirror.py`
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): 'mirror: 0 failures, planted mutant caught (L2878); mirror not rerun today. Keys modelled as numbers; merge commutes modulo the source field'
+- stage: connect
+  from: kit-proofs-draft.md:65
+  File: '`simulation/g4-align.py`'
+  Tool / gate / proof / rule: shim
+  What it does or proves: Re-exports `projects/world-state/g4_align.py` (G4/G5 align)
+  Run path or standalone: 'not the run path: `projects/world-state/slow_clock.py` imports the underscore module; this name serves the page loader'
+  Runs? (evidence): not run today
+  Measure or check result (source): G4/G5 labelled unmeasured in its own header
+- stage: connect
+  from: kit-proofs-draft.md:66
+  File: '`simulation/check-contradictions.py`'
+  Tool / gate / proof / rule: gate (G4)
+  What it does or proves: Synthetic opposite pairs keep both with one edge; non-contradictions give none
+  Run path or standalone: standalone
+  Runs? (evidence): ALL PASS recorded (L2948); not run today
+  Measure or check result (source): synthetic only; real contradictions never scored against truth (foundation map, G4)
+- stage: connect
+  from: kit-proofs-draft.md:67
+  File: '`simulation/check-consolidate.py`'
+  Tool / gate / proof / rule: gate (00 s18)
+  What it does or proves: Replay hash, independence counting, graph and lineage on consolidation
+  Run path or standalone: standalone
+  Runs? (evidence): 22 of 22 (L2859); ALL PASS again (L2955)
+  Measure or check result (source): structural only
+- stage: connect
+  from: kit-proofs-draft.md:68
+  File: '`simulation/check-evolve.py`'
+  Tool / gate / proof / rule: gate (G5)
+  What it does or proves: Promotion gates (windows, publishers), no-cycle, lineage, determinism
+  Run path or standalone: standalone
+  Runs? (evidence): 19 of 19 (L2881)
+  Measure or check result (source): structural; 0 promotion candidates on real stores (L2881)
+- stage: connect
+  from: kit-proofs-draft.md:69
+  File: '`simulation/check-reinforced-precision.py`'
+  Tool / gate / proof / rule: heuristic measure
+  What it does or proves: Flags likely wrong merges among sampled reinforced edges
+  Run path or standalone: reached from `simulation/check-alignment.py`
+  Runs? (evidence): L2962
+  Measure or check result (source): unflagged 94.7% (c1) and 87.5% (mix), bar 80%; heuristic, not truth
+- stage: connect
+  from: kit-proofs-draft.md:70
+  File: '`simulation/check-agent-grounding.py`'
+  Tool / gate / proof / rule: automatic measure (who did it)
+  What it does or proves: Stored subject must appear in the sentence subject span
+  Run path or standalone: reached from `simulation/check-alignment.py`
+  Runs? (evidence): L2962
+  Measure or check result (source): '94.1% and 93.0%; 7 wrong-agent statements on c1 against a bar of 0: PROVISIONAL (status file 11-26); not outside truth'
+- stage: knowledge
+  from: kit-proofs-draft.md:76
+  File: '`simulation/check-knowledge.py`'
+  Tool / gate / proof / rule: gate (K1 to K8)
+  What it does or proves: Slow pass, consolidation and knowledge file checks on fixed areas
+  Run path or standalone: standalone
+  Runs? (evidence): 24 of 24 on three areas (L3016); 8 of 8 on ce1 (L3021)
+  Measure or check result (source): structural, except K8 fact-join F1 0.5133, bar 0.49, on ECB+ (L2956)
+- stage: knowledge
+  from: kit-proofs-draft.md:77
+  File: '`simulation/check-developments.py`'
+  Tool / gate / proof / rule: gate (Level 5, 6)
+  What it does or proves: Developments are grounded quotes, certainty words, stable ids
+  Run path or standalone: standalone
+  Runs? (evidence): 25 of 25 (L3016)
+  Measure or check result (source): structural
+- stage: knowledge
+  from: kit-proofs-draft.md:78
+  File: '`simulation/check-developments-ecb.py`'
+  Tool / gate / proof / rule: outside-truth score
+  What it does or proves: Developments grouping against ECB+ document groups
+  Run path or standalone: standalone
+  Runs? (evidence): ran 11-24 to 12-03; figures reproduce today (foundation F5, L3359)
+  Measure or check result (source): 'FAIL: F1 0.636, 0.636, 0.705 against headline-only 0.778 (L3020, L3039, L3043); documents are about 2 sentences'
+- stage: knowledge
+  from: kit-proofs-draft.md:79
+  File: '`simulation/check-ladder.py`'
+  Tool / gate / proof / rule: gate (ladder)
+  What it does or proves: Ladder numbers re-derived from the trace; page word and layout bars
+  Run path or standalone: standalone, needs a page server
+  Runs? (evidence): 15 of 15 on two piles (L3036)
+  Measure or check result (source): shows exact and short only; placement ties 45 of 96 and 61 of 147, no placement bar (L3059)
+- stage: knowledge
+  from: kit-proofs-draft.md:80
+  File: '`simulation/check-concepts.py`'
+  Tool / gate / proof / rule: gate (concepts)
+  What it does or proves: Contract fields and evidence resolution of the concept layer
+  Run path or standalone: standalone
+  Runs? (evidence): 43 of 43 (L3016)
+  Measure or check result (source): structural; concepts never measured against truth
+- stage: knowledge
+  from: kit-proofs-draft.md:81
+  File: '`simulation/check-coverage-per-word.py`'
+  Tool / gate / proof / rule: measure with bars
+  What it does or proves: First ladder screen against a headline list at equal words
+  Run path or standalone: standalone
+  Runs? (evidence): ran 12-03 (L3066)
+  Measure or check result (source): 'FAIL: 0.76x and 0.73x of baseline, bar 1.5x (L3066)'
+- stage: knowledge
+  from: kit-proofs-draft.md:82
+  File: '`simulation/check-triage-stream.py`'
+  Tool / gate / proof / rule: observational measure
+  What it does or proves: What is new since last look, on a real window; seeded changes
+  Run path or standalone: standalone
+  Runs? (evidence): ran (L2987)
+  Measure or check result (source): '8 of 9; compression 1.0 to 1 against bar 10 to 1: FAIL (L2987)'
+- stage: world-state
+  from: kit-proofs-draft.md:88
+  File: '`simulation/check-truth.py`'
+  Tool / gate / proof / rule: gate + outside truth
+  What it does or proves: Structure of saved Wikipedia current-events and Wikidata snapshots; prints the truth results; network blocked
+  Run path or standalone: reached from `projects/world-state/wikidata_cache.py`; standalone
+  Runs? (evidence): ALL PASS (L2948); not run today
+  Measure or check result (source): 'event peak 20.5% against chance 20.6%, bar 80%: FAIL; identity alias conflicts 85 of 94 (L2885, reproduced L3359)'
+- stage: world-state
+  from: kit-proofs-draft.md:89
+  File: '`simulation/check-ranking-hindsight.py`'
+  Tool / gate / proof / rule: outside-free truth (persistence)
+  What it does or proves: Which ranking rule predicts growth after a freeze
+  Run path or standalone: standalone
+  Runs? (evidence): ran 12-04 (L3119); output `integration-2026-12-03/evidence/conversion-monitor/i6-ranking-output.txt`
+  Measure or check result (source): 'no ranking signal: no rule beats both recency and random (L3119)'
+- stage: decision
+  from: kit-proofs-draft.md:95
+  File: '`projects/world-state/lean/Decide.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: 'Nine theorems: not admitted and too few items abstain; an answer needs admission; a full answer needs "meets"; a head answer needs confidence at or above threshold; a head output
+    never becomes a training label; a training label needs a full answer from a stated fact. No examples; prints 160 cases'
+  Run path or standalone: 'run path: spec of `projects/world-state/decider.py`; `projects/world-state/slow_clock.py` refuses to start unless all 160 replay'
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): 'today: `lean --run` output is byte-equal to `projects/world-state/rust_decider/vectors.txt`; Python replay 160. Rule consistency, not accuracy; window F1 gave 0 plain
+    answers (L3350)'
+- stage: decision
+  from: kit-proofs-draft.md:96
+  File: '`projects/world-state/lean/Admit.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: Four theorems (Claude agreement and no judge are never admissible; "meets" implies low end at bar, above guess, rare cases at bar; unconfirmed contract never meets) and 8 decidable
+    examples, 4 on old recorded results
+  Run path or standalone: 'offline: mirrors `projects/world-state/admit_mirror.py` and `projects/world-state/route.py`, which feed `projects/world-state/runs/pulse/field_table.json` read by `projects/world-state/live_trace.py`'
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): 'recorded examples: topic below bar (MN-DS low end 0.779, L761); story type and direction not admissible'
+- stage: decision
+  from: kit-proofs-draft.md:97
+  File: '`projects/world-state/lean/PulseDone.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: Four theorems (agreement or no judge is not done; done needs every field; any blocker means not done) and 8 decidable examples on five fields as read on 2026-11-05
+  Run path or standalone: standalone; definition for an older five-field pulse
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): status rows are a reading of the ledger, now dated
+- stage: decision
+  from: kit-proofs-draft.md:98
+  File: '`simulation/check-educate.py`'
+  Tool / gate / proof / rule: gate (G6)
+  What it does or proves: Every answer statement has a pointer and comes from a template
+  Run path or standalone: standalone
+  Runs? (evidence): ALL PASS, 16 checks (L2882)
+  Measure or check result (source): pointers 100% of 82 fixture and 3345 sweep statements; structural; answer truth never measured
+- stage: cross-stage
+  from: kit-proofs-draft.md:104
+  File: '`projects/world-state/lean/Certainty.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: 'Five theorems: low end over bar implies point over bar; a constant guess has balanced accuracy 1 over class count; anchored agreement bounds one rater accuracy; union bound over
+    two fields; "stated" needs four checks. Plus 5 examples. Hoeffding is cited, not proved'
+  Run path or standalone: standalone arithmetic
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): n/a
+- stage: cross-stage
+  from: kit-proofs-draft.md:105
+  File: '`projects/world-state/lean/ClaimSource.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: 'Eight theorems: the old note check accepts an unsupported number; the new path-and-key check is sound and complete on its model and rejects wrong number, missing key, missing
+    file'
+  Run path or standalone: mirrored by rule E5 in `kit/live/note_guard.py`
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): n/a; tested by `kit/live/test_note_guard.py`
+- stage: cross-stage
+  from: kit-proofs-draft.md:106
+  File: '`projects/world-state/lean/JobLifecycle.lean`'
+  Tool / gate / proof / rule: Lean proof
+  What it does or proves: '15 theorems: the old heartbeat rule could show a good job failed; the new one shows failed only on evidence; run and bundle "done" lines are sound'
+  Run path or standalone: model of `kit/live/heartbeat.py` (imported by the window runner)
+  Runs? (evidence): compiled today, Lean 4.35.0, network removed, exit 0
+  Measure or check result (source): n/a
+- stage: cross-stage
+  from: kit-proofs-draft.md:107
+  File: '`simulation/check-flow.py`'
+  Tool / gate / proof / rule: pre-flight gate (parts A to E)
+  What it does or proves: What one stage writes is what the next reads, on 5 fixtures
+  Run path or standalone: 'run path: `kit/live/chain_windows.py` refuses a window if it fails'
+  Runs? (evidence): '5 of 5 in 95.8 s in window runs-e2e-102 (its window.json). 12-05: part A fails because the queue deleted fixture text after 7 days (L3347, L3348); 5 of 5 equal on a scratch queue copy
+    filled with the saved text (L3355)'
+  Measure or check result (source): structural
+- stage: cross-stage
+  from: kit-proofs-draft.md:108
+  File: '`simulation/check-parts.py`'
+  Tool / gate / proof / rule: gate
+  What it does or proves: Each of 23 status-page parts runs on its own on fixtures; includes a Props compile
+  Run path or standalone: used by check-flow fixtures; standalone
+  Runs? (evidence): 23 of 23 (L3016)
+  Measure or check result (source): structural
+- stage: cross-stage
+  from: kit-proofs-draft.md:109
+  File: '`simulation/check-durable.py`'
+  Tool / gate / proof / rule: gate (journal, store, resource ledger)
+  What it does or proves: Reload and replay hashes, syndicated copy counted once, rows carry evidence
+  Run path or standalone: reached from `simulation/check-alignment.py`
+  Runs? (evidence): ALL PASS (L2951)
+  Measure or check result (source): journal-on p90 541.4 ms, budget 600 (L2898); structural
+- stage: cross-stage
+  from: kit-proofs-draft.md:110
+  File: '`simulation/check-alignment.py`'
+  Tool / gate / proof / rule: status tool
+  What it does or proves: Writes per-component aligned / implemented / used and quality from repo, window and ledger
+  Run path or standalone: 'run path: last step of the window runner'
+  Runs? (evidence): status file dated 11-26; step failed rc=3 on runs-e2e-102; ended rc 0 in window F1 (L3350)
+  Measure or check result (source): 'F1: 3 met, 12 provisional, 2 unmeasured of 17 core parts (`integration-2026-12-05/foundation/f1.md`)'
+- stage: cross-stage
+  from: kit-proofs-draft.md:111
+  File: '`simulation/check-raw-complete.py`'
+  Tool / gate / proof / rule: page gate
+  What it does or proves: Every stage and spot class has a rendered place; no errors or scroll
+  Run path or standalone: standalone, needs page server and browser
+  Runs? (evidence): PASS 11-26 (L3035; L3059 supersedes the PASS labels there)
+  Measure or check result (source): page completeness only
+- stage: cross-stage
+  from: kit-proofs-draft.md:112
+  File: '`simulation/server.py`'
+  Tool / gate / proof / rule: bench server
+  What it does or proves: Run one article through the pipeline by hand
+  Run path or standalone: standalone page server (:18770)
+  Runs? (evidence): not touched (owner only to restart)
+  Measure or check result (source): n/a
+- stage: cross-stage
+  from: kit-proofs-draft.md:113
+  File: '`simulation/raw-units.py`'
+  Tool / gate / proof / rule: page record builder
+  What it does or proves: Random queue articles through the chain into knowledge units and page feeds
+  Run path or standalone: page path; the shared logic is `projects/world-state/raw_core.py`
+  Runs? (evidence): not run today
+  Measure or check result (source): merge rule v0 unmeasured (its header)
+- stage: cross-stage
+  from: kit-proofs-draft.md:114
+  File: '`kit/eval/score_spans.py`'
+  Tool / gate / proof / rule: scorer (M1, R6)
+  What it does or proves: Exact and overlap span F1 with bootstrap interval
+  Run path or standalone: standalone; not on the article path
+  Runs? (evidence): 'unit tests today: 18 of 18 OK on synthetic data (`kit/eval/tests/test_eval.py`)'
+  Measure or check result (source): 'never run on real data: no research-ledger line naming it was found (same-named files elsewhere are different)'
+- stage: cross-stage
+  from: kit-proofs-draft.md:115
+  File: '`kit/eval/agreement.py`'
+  Tool / gate / proof / rule: gate D1, D2
+  What it does or proves: Rater agreement (span F1 or kappa) with interval
+  Run path or standalone: standalone; not on the article path
+  Runs? (evidence): 'unit tests today: 18 of 18 OK on synthetic data (`kit/eval/tests/test_eval.py`)'
+  Measure or check result (source): 'never run on real data: no research-ledger line naming it was found (same-named files elsewhere are different)'
+- stage: cross-stage
+  from: kit-proofs-draft.md:116
+  File: '`kit/eval/compare.py`'
+  Tool / gate / proof / rule: gate M2, M8
+  What it does or proves: Paired difference of two systems, better / worse / no difference
+  Run path or standalone: standalone; not on the article path
+  Runs? (evidence): 'unit tests today: 18 of 18 OK on synthetic data (`kit/eval/tests/test_eval.py`)'
+  Measure or check result (source): 'never run on real data: no research-ledger line naming it was found (same-named files elsewhere are different)'
+- stage: cross-stage
+  from: kit-proofs-draft.md:117
+  File: '`kit/eval/consensus.py`'
+  Tool / gate / proof / rule: tool
+  What it does or proves: Two-teacher span consensus and disagreements
+  Run path or standalone: standalone; not on the article path
+  Runs? (evidence): 'unit tests today: 18 of 18 OK on synthetic data (`kit/eval/tests/test_eval.py`)'
+  Measure or check result (source): 'never run on real data: no research-ledger line naming it was found (same-named files elsewhere are different)'
+- stage: cross-stage
+  from: kit-proofs-draft.md:118
+  File: '`kit/eval/gate.py`'
+  Tool / gate / proof / rule: gate M1
+  What it does or proves: Pass if lower bound at least 0.8 x agreement; writes gate report
+  Run path or standalone: standalone; not on the article path
+  Runs? (evidence): 'unit tests today: 18 of 18 OK on synthetic data (`kit/eval/tests/test_eval.py`)'
+  Measure or check result (source): 'never run on real data: no research-ledger line naming it was found (same-named files elsewhere are different)'
+- stage: cross-stage
+  from: kit-proofs-draft.md:119
+  File: '`kit/live/chain_windows.py`'
+  Tool / gate / proof / rule: runner
+  What it does or proves: 'One window: gate, live, slow, consolidate, status; each step logged, capped'
+  Run path or standalone: run path (root)
+  Runs? (evidence): window F1 was run step by step, not through its gate (L3348, L3350)
+  Measure or check result (source): 'runs-e2e-102: complete false, 761 slow of 904 (foundation map)'
+- stage: cross-stage
+  from: kit-proofs-draft.md:120
+  File: '`kit/live/heartbeat.py`'
+  Tool / gate / proof / rule: tool
+  What it does or proves: One status file per job
+  Run path or standalone: run path (imported by chain_windows)
+  Runs? (evidence): '`kit/live/test_heartbeat_auto.py` PASS today'
+  Measure or check result (source): n/a
+- stage: cross-stage
+  from: kit-proofs-draft.md:121
+  File: '`kit/live/test_heartbeat_auto.py`'
+  Tool / gate / proof / rule: test
+  What it does or proves: Unregistered dead process is "lost", registered is "failed"
+  Run path or standalone: standalone
+  Runs? (evidence): PASS today, temp dir
+  Measure or check result (source): n/a
+- stage: cross-stage
+  from: kit-proofs-draft.md:122
+  File: '`kit/live/hb_cli.py`'
+  Tool / gate / proof / rule: tool
+  What it does or proves: Heartbeat from shell
+  Run path or standalone: operations
+  Runs? (evidence): not run today (writes)
+  Measure or check result (source): L687
+- stage: cross-stage
+  from: kit-proofs-draft.md:123
+  File: '`kit/live/job.py`'
+  Tool / gate / proof / rule: tool
+  What it does or proves: Runs a command as a registered job
+  Run path or standalone: operations
+  Runs? (evidence): not run today (writes)
+  Measure or check result (source): never measured
+- stage: cross-stage
+  from: kit-proofs-draft.md:124
+  File: '`kit/live/run_round.py`'
+  Tool / gate / proof / rule: round runner (prediction, smoke, cap, score)
+  What it does or proves: One card per round; numbers from files
+  Run path or standalone: operations (older training loop)
+  Runs? (evidence): 'its test today: 1 PASS, 3 FAIL. Two bad test cards stop earlier at "card missing: smoke" (field required, `kit/live/run_round.py` line 19); the good card is valid in a dry run but the
+    test still expects a scored result, which a dry run no longer makes'
+  Measure or check result (source): 19 scored rounds reviewed (L1793)
+- stage: cross-stage
+  from: kit-proofs-draft.md:125
+  File: '`kit/live/test_run_round.py`'
+  Tool / gate / proof / rule: test
+  What it does or proves: Bad cards refused, good card scored (dry run)
+  Run path or standalone: standalone
+  Runs? (evidence): FAILS today 3 of 4 (test lags the runner)
+  Measure or check result (source): n/a
+- stage: cross-stage
+  from: kit-proofs-draft.md:126
+  File: '`kit/live/note_guard.py`'
+  Tool / gate / proof / rule: rule check E1 to E5
+  What it does or proves: Blocks comparison words without source, wrong quoted numbers
+  Run path or standalone: operations; also required by .ledger/AGENTS.md rule 8
+  Runs? (evidence): test PASS today
+  Measure or check result (source): cannot check a number is right (its header)
+- stage: cross-stage
+  from: kit-proofs-draft.md:127
+  File: '`kit/live/test_note_guard.py`'
+  Tool / gate / proof / rule: test
+  What it does or proves: Tests rule E5
+  Run path or standalone: standalone
+  Runs? (evidence): all printed cases PASS, exit 0, today
+  Measure or check result (source): n/a
+- stage: cross-stage
+  from: kit-proofs-draft.md:128
+  File: '`kit/live/lint_swallow.py`'
+  Tool / gate / proof / rule: lint
+  What it does or proves: Finds a comment that hides code
+  Run path or standalone: operations; called by run_round
+  Runs? (evidence): not run today
+  Measure or check result (source): L1767
+- stage: cross-stage
+  from: kit-proofs-draft.md:129
+  File: '`kit/live/loop_gate.py`'
+  Tool / gate / proof / rule: permission gate
+  What it does or proves: Round card needs owner yes or not
+  Run path or standalone: operations
+  Runs? (evidence): not run today
+  Measure or check result (source): L1839
+- stage: cross-stage
+  from: kit-proofs-draft.md:130
+  File: '`kit/live/backlog.py`'
+  Tool / gate / proof / rule: scheduler
+  What it does or proves: Starts next queued card; switch file `kit/live/backlog.enabled` is present
+  Run path or standalone: operations (reach tick.py)
+  Runs? (evidence): not run today
+  Measure or check result (source): never measured
+- stage: cross-stage
+  from: kit-proofs-draft.md:131
+  File: '`kit/live/retro.py`'
+  Tool / gate / proof / rule: report
+  What it does or proves: Prediction against score across rounds
+  Run path or standalone: operations
+  Runs? (evidence): not run today; output `runs/retro.json` exists
+  Measure or check result (source): 15 of 19 inside predicted range (L1793)
+- stage: cross-stage
+  from: kit-proofs-draft.md:132
+  File: '`kit/live/pipeline_check.py`'
+  Tool / gate / proof / rule: invariant check
+  What it does or proves: Lean vectors, label-store schema, leakage, cards, spend, canary, ledger replay
+  Run path or standalone: operations (older label and training state; reads the World Engine ontology export)
+  Runs? (evidence): 'not run today (writes); last file `runs/checks/pipeline_check.json` 2026-11-12: all PASS'
+  Measure or check result (source): stale
+- stage: cross-stage
+  from: kit-proofs-draft.md:133
+  File: '`kit/live/contract_check.py`'
+  Tool / gate / proof / rule: contract check
+  What it does or proves: Released contract intact, pending amendments, unrecorded decisions
+  Run path or standalone: operations (reach session_start)
+  Runs? (evidence): run today (read only)
+  Measure or check result (source): v1.0 intact; 6 pending (A1 to A6); unrecorded D55, D58 to D61, D63, D64, D72; GO.md older than ledger
+- stage: cross-stage
+  from: kit-proofs-draft.md:134
+  File: '`kit/live/ledger_pairs.py`'
+  Tool / gate / proof / rule: record check
+  What it does or proves: Every prediction from L1117 has a score note
+  Run path or standalone: operations
+  Runs? (evidence): run today, exit 2
+  Measure or check result (source): 193 of 193 predictions scored; 31 of 32 corrections cite (L2137 does not); does not check the scores are right
+- stage: cross-stage
+  from: kit-proofs-draft.md:135
+  File: '`kit/live/session_start.py`'
+  Tool / gate / proof / rule: briefing
+  What it does or proves: Needs-you, in progress, stale items
+  Run path or standalone: operations
+  Runs? (evidence): not run today
+  Measure or check result (source): L2849
+- stage: cross-stage
+  from: kit-proofs-draft.md:136
+  File: '`kit/live/needs_you_audit.py`'
+  Tool / gate / proof / rule: audit
+  What it does or proves: Facts showing a blocked task is stale
+  Run path or standalone: operations
+  Runs? (evidence): not run today
+  Measure or check result (source): L2385
+- stage: cross-stage
+  from: kit-proofs-draft.md:137
+  File: '`kit/live/health.py`'
+  Tool / gate / proof / rule: health verdict
+  What it does or proves: Working / active / waiting / idle / broken
+  Run path or standalone: operations
+  Runs? (evidence): writes `runs-live/health.json`; current file says ACTIVE
+  Measure or check result (source): L2157
+- stage: cross-stage
+  from: kit-proofs-draft.md:138
+  File: '`kit/live/monitor_pages.py`'
+  Tool / gate / proof / rule: page monitor
+  What it does or proves: Two monitored pages current or stale
+  Run path or standalone: operations (older page rule)
+  Runs? (evidence): not run today
+  Measure or check result (source): never measured
+- stage: cross-stage
+  from: kit-proofs-draft.md:139
+  File: '`kit/live/tick.py`'
+  Tool / gate / proof / rule: refresh
+  What it does or proves: Training tab and Kaggle heartbeats
+  Run path or standalone: operations (older loop)
+  Runs? (evidence): not run today
+  Measure or check result (source): never measured
+- stage: cross-stage
+  from: kit-proofs-draft.md:140
+  File: '`kit/live/sweep.py`'
+  Tool / gate / proof / rule: cleaner
+  What it does or proves: Dead rows and orphan processes
+  Run path or standalone: operations
+  Runs? (evidence): not run today; `runs-live/sweep.json` exists
+  Measure or check result (source): L2436
+- stage: cross-stage
+  from: kit-proofs-draft.md:141
+  File: '`kit/live/loop_beat.py`'
+  Tool / gate / proof / rule: heartbeat
+  What it does or proves: Self-improvement loop status; reads older pulse files and task T48
+  Run path or standalone: operations (older loop)
+  Runs? (evidence): not run today
+  Measure or check result (source): never measured
+- stage: cross-stage
+  from: kit-proofs-draft.md:142
+  File: '`kit/live/poll_live.py`'
+  Tool / gate / proof / rule: poller
+  What it does or proves: Hosted console and Kaggle status, read only
+  Run path or standalone: operations
+  Runs? (evidence): a `poll_live.py --every 180` process is running now
+  Measure or check result (source): L1771
+- stage: cross-stage
+  from: kit-proofs-draft.md:143
+  File: '`kit/live/next_delay.py`'
+  Tool / gate / proof / rule: scheduler helper
+  What it does or proves: Wake delay from last 10 job durations
+  Run path or standalone: operations
+  Runs? (evidence): 'run today: 355 s'
+  Measure or check result (source): n/a
+- stage: cross-stage
+  from: kit-proofs-draft.md:144
+  File: '`kit/live/backfill_live.py`'
+  Tool / gate / proof / rule: one-off
+  What it does or proves: Backfills old rounds into history
+  Run path or standalone: standalone, done
+  Runs? (evidence): not run today
+  Measure or check result (source): L1238
+- stage: cross-stage
+  from: kit-proofs-draft.md:145
+  File: '`kit/ops/ledger/ledger.mjs`'
+  Tool / gate / proof / rule: ledger tool
+  What it does or proves: Append-only hash-chained JSONL for model-factory projects (not the research ledger)
+  Run path or standalone: standalone
+  Runs? (evidence): 'synthetic test today: all passed'
+  Measure or check result (source): n/a
+- stage: cross-stage
+  from: kit-proofs-draft.md:146
+  File: '`kit/ops/ledger/test_ledger.mjs`'
+  Tool / gate / proof / rule: test
+  What it does or proves: Refusals, chain tamper detection
+  Run path or standalone: standalone
+  Runs? (evidence): all passed today
+  Measure or check result (source): n/a
+- stage: cross-stage
+  from: kit-proofs-draft.md:147
+  File: '`kit/ops/preflight.mjs`'
+  Tool / gate / proof / rule: gate (R3, S1, R5)
+  What it does or proves: Frozen file hashes, keys present, spend
+  Run path or standalone: standalone
+  Runs? (evidence): 'never run: no ledger line found'
+  Measure or check result (source): never measured
+- stage: cross-stage
+  from: kit-proofs-draft.md:148
+  File: '`kit/ops/new_project.sh`'
+  Tool / gate / proof / rule: scaffold
+  What it does or proves: New model-factory project
+  Run path or standalone: standalone
+  Runs? (evidence): not run
+  Measure or check result (source): never measured
+- stage: cross-stage
+  from: kit-proofs-draft.md:149
+  File: '`kit/ops/kaggle_dataset.sh`'
+  Tool / gate / proof / rule: ops
+  What it does or proves: Private Kaggle dataset (off machine; owner rule applies)
+  Run path or standalone: standalone
+  Runs? (evidence): not run
+  Measure or check result (source): never measured
+- stage: cross-stage
+  from: kit-proofs-draft.md:150
+  File: '`kit/ops/kaggle_run.sh`'
+  Tool / gate / proof / rule: ops
+  What it does or proves: Push, wait, fetch a Kaggle kernel
+  Run path or standalone: standalone
+  Runs? (evidence): not run
+  Measure or check result (source): never measured
+- stage: cross-stage
+  from: kit-proofs-draft.md:151
+  File: '`kit/ops/kaggle_run_lf.sh`'
+  Tool / gate / proof / rule: ops
+  What it does or proves: Variant of the same
+  Run path or standalone: standalone
+  Runs? (evidence): not run
+  Measure or check result (source): never measured
+- stage: cross-stage
+  from: kit-proofs-draft.md:152
+  File: '`kit/ops/local_gpu_run.sh`'
+  Tool / gate / proof / rule: ops (GPU; refuses a busy GPU)
+  What it does or proves: Remote or local GPU job
+  Run path or standalone: standalone
+  Runs? (evidence): not run
+  Measure or check result (source): never measured
+- stage: cross-stage
+  from: kit-proofs-draft.md:153
+  File: '`.ledger/AGENTS.md`'
+  Tool / gate / proof / rule: ledger rules 1 to 10
+  What it does or proves: Write only via the tool; never edit a released contract; read one answer; no evidence no claim; never judge own work; warnings; post-mortem; comparisons cited; prediction before
+    and score after; read before proposing
+  Run path or standalone: governs every task
+  Runs? (evidence): applied by `.ledger/engine.mjs` in part (rules 8 to 10 are practice or helper scripts)
+  Measure or check result (source): 'rule 10 names GO.md findings and CLAUDE.md goal: wording is stage-neutral'
+- stage: cross-stage
+  from: kit-proofs-draft.md:154
+  File: '`.ledger/contract/v1.0/release.yaml`'
+  Tool / gate / proof / rule: released contract lock
+  What it does or proves: 16 hashed files, released 2026-10-30
+  Run path or standalone: read by the ledger tool
+  Runs? (evidence): '`node cp.mjs verify` today: contract intact'
+  Measure or check result (source): see section 3

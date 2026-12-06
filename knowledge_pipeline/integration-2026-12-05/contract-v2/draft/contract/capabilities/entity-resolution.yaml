@@ -1,0 +1,24 @@
+id: entity-resolution
+name: Entity resolution
+definition: type entities and decide which mentions are the same thing
+tier: v2 must
+confirmed: null
+status: weak
+truth_source: Few-NERD for types; Wikidata cache for identity (cannot settle short names)
+files:
+- projects/world-state/fewnerd_typing.py
+- projects/world-state/g4_align.py
+- projects/world-state/wikidata_cache.py
+measured: 'types: Few-NERD test F1 0.713 coarse, 0.566 fine (L2883); identity: alias conflict rate 0.904 on a frozen 11-21 merge list (L2885)'
+entities:
+- name: Entity resolution
+  note: the record this capability owns
+goals:
+- id: entity-resolution.typed
+  title: Entities, seen or unseen, are typed and their identity is shown as settled or open
+  why: a wrong merge poisons every link after it
+  acceptance:
+  - Type F1 on Few-NERD with unseen names reported
+  - 'Identity is scored against an outside identity set before any merge is shown as settled (none on disk: provisional)'
+  serves_via: []
+  functions: []

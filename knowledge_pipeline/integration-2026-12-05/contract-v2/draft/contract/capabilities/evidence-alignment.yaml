@@ -1,0 +1,40 @@
+id: evidence-alignment
+name: Evidence alignment
+definition: link statements across items into support, conflict and repetition
+tier: v2 must
+confirmed: null
+status: PROVISIONAL
+truth_source: ECB+ for the fact join; none for contradiction
+files:
+- projects/world-state/fact_join.py
+- projects/world-state/consolidate.py
+- projects/world-state/slow_consolidate.py
+- projects/world-state/slow_clock.py
+measured: fact join ECB+ test F1 0.513, bar 0.49 (L2956, reproduced 12-05); contradictions never measured
+entities:
+- name: Evidence alignment
+  note: the record this capability owns
+goals:
+- id: evidence-alignment.linked
+  title: Linked observations keep every source and every conflict
+  why: a merged claim without its sources is an assertion of our own
+  acceptance:
+  - Fact join F1 on ECB+ at or above 0.49 (L2956)
+  - Copies of one story count as one independent source (00 section 12, T07)
+  - Replay adds no duplicate evidence member (00 section 14)
+  serves_via: []
+  functions: []
+- id: evidence-alignment.replay
+  title: The same inputs give the same sealed files
+  why: knowledge that changes on replay cannot be audited
+  acceptance:
+  - Two replays of one window give equal hashes for every sealed file; a model that cannot load stops the run (F2 failed this on 12-05)
+  serves_via: []
+  functions: []
+- id: evidence-alignment.private
+  title: Private evidence never reaches a public answer
+  why: one leak ends the trust
+  acceptance:
+  - 0 unauthorised disclosures in the policy test cases (00 section 14, T09; no tenant scoping in code yet)
+  serves_via: []
+  functions: []
