@@ -1,0 +1,174 @@
+--- resource_truth.py
++++ resource_truth.py
+@@ -27,7 +27,7 @@
+     "state_capacity": r"\bwar\b|attack|\bkilled\b|shooting|terror|police|protest|\briot|crime|military|airstrike|missile|drone|arrest|ceasefire|explosion|bomb|gunmen|\bkills?\b",
+     "knowledge": r"disinformation|misinformation|fake news|research|scientists|\bstudy\b|journal|fact-check|propaganda|censorship"}
+ RX = {r: re.compile(w, re.I) for r, w in KEYMAP.items()}
+-def build_snapshot(trace=TRACE, out=SNAP):
++def build_snapshot(trace=TRACE, out=SNAP, trace_label=None):
+     """ledger_split --state --persist on the trace folder (CPU), then (resource, day) mass and items and the independent items per day; the snapshot is what the tests read"""
+     d = tempfile.mkdtemp(prefix="resource-truth-"); r = subprocess.run([PYNP if os.path.exists(PYNP) else sys.executable, H + "/ledger_split.py", trace, "--state", d + "/state.json", "--persist", d + "/ticks.jsonl", "--state-only"], capture_output=True, text=True, cwd=H)
+     if r.returncode: raise SystemExit("ledger_split failed: " + r.stderr[-500:])
+@@ -37,7 +37,7 @@
+         if not t["ind"]: continue
+         ind[t["day"]] += 1
+         for e in t["events"]: c = rd[e[0]][t["day"]]; c["items"] += 1; c["mass"] += e[1] + e[2] + e[3]
+-    snap = {"version": "resource-truth-snapshot-v1", "built_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "trace": trace, "chain_sha256": hashlib.sha256(open(trace + "/chain.jsonl", "rb").read()).hexdigest(), "state_sha256": state["sha256"], "state_version": state["version"], "seed_status": "PROVISIONAL (seed resources.csv, guess)",
++    snap = {"version": "resource-truth-snapshot-v1", "trace": trace if trace_label is None else trace_label, "chain_sha256": hashlib.sha256(open(trace + "/chain.jsonl", "rb").read()).hexdigest(), "state_sha256": state["sha256"], "state_version": state["version"], "seed_status": "PROVISIONAL (seed resources.csv, guess)",
+             "traced_items_per_day": dict(sorted(allday.items())), "independent_items_per_day": dict(sorted(ind.items())), "resource_day": {r_: {d_: {"items": v["items"], "mass": round(v["mass"], 6)} for d_, v in sorted(x.items())} for r_, x in sorted(rd.items())}}
+     os.makedirs(os.path.dirname(out), exist_ok=True); json.dump(snap, open(out, "w"), indent=1); return snap
+ def day_add(d, n): return (datetime.date.fromisoformat(d) + datetime.timedelta(days=n)).isoformat()
+--- slow_consolidate.py
++++ slow_consolidate.py
+@@ -17,12 +17,19 @@
+ ROOT = os.path.dirname(os.path.dirname(HERE)); LIVE = "/workspace/demo/mockups/structure-live"
+ PYNP = "/workspace/models/embed-zs/.venv/bin/python"; VERSION = "slow-consolidate-v0"; HALF_LIFE_DAYS = 7; STATUS = "PROVISIONAL"
+ SLOW_META = {"id", "seq", "ts", "state", "version", "run_id", "prev", "sha", "line", "title", "source", "published"}   # slow.jsonl keys that name the record, not a stage output
++TRACE_ROOT = None; OUT_ROOT = None   # set by main(): sealed outputs name files relative to the window's trace folder (or <out>/, <root>/), never an absolute path, so a replay in another folder gives the same bytes
++def canon_path(p):
++    """file path -> a folder-independent name: under the output folder '<out>/x', under the trace folder 'x', under the pipeline root '<root>/x'; anything else unchanged"""
++    if not p or not os.path.isabs(p): return p
++    for base, pre in ((OUT_ROOT, "<out>/"), (TRACE_ROOT, ""), (ROOT, "<root>/")):
++        if base and (p == base or p.startswith(base.rstrip("/") + "/")): return pre + os.path.relpath(p, base)
++    return p
+ def sha_file(p): return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ def seal(body):
+     import consolidate as C
+     b = {k: v for k, v in body.items() if k != "sha256"}; return {**b, "sha256": hashlib.sha256(C.canon(b).encode()).hexdigest()}
+ def write(p, o):
+-    os.makedirs(os.path.dirname(os.path.abspath(p)), exist_ok=True); open(p, "w", encoding="utf-8").write(json.dumps(o, sort_keys=True, ensure_ascii=False, indent=1) + "\n"); return {"file": p, "sha256": o.get("sha256") or sha_file(p), "bytes": os.path.getsize(p)}
++    os.makedirs(os.path.dirname(os.path.abspath(p)), exist_ok=True); open(p, "w", encoding="utf-8").write(json.dumps(o, sort_keys=True, ensure_ascii=False, indent=1) + "\n"); return {"file": os.path.relpath(p, TRACE_ROOT) if TRACE_ROOT else p, "sha256": o.get("sha256") or sha_file(p), "bytes": os.path.getsize(p)}
+ def newest_trace():
+     c = [p for p in glob.glob(LIVE + "/runs-*/trace/chain.jsonl") if os.path.getsize(p)]; return os.path.dirname(max(c, key=os.path.getmtime)) if c else None
+ # ---------- inputs ----------
+@@ -137,7 +144,7 @@
+     """resource_truth snapshot + the two scores. Reported, never gating. Any failure is recorded as unmeasured, not raised."""
+     import resource_truth as T
+     r = {"status": STATUS, "gating": "never (scores are reported; no stage reads them)", "bars": {"event_peak": T.BAR_EVENT, "identity_conflicts": T.BAR_IDENTITY}}
+-    snap = T.build_snapshot(trace, out_snap); r["snapshot"] = {"file": os.path.relpath(out_snap, ROOT) if out_snap.startswith(ROOT) else out_snap, "state_sha256": snap["state_sha256"], "chain_sha256": snap["chain_sha256"], "days": len(snap["independent_items_per_day"]), "resources": len(snap["resource_day"])}
++    snap = T.build_snapshot(trace, out_snap, trace_label="."); r["snapshot"] = {"file": canon_path(out_snap), "state_sha256": snap["state_sha256"], "chain_sha256": snap["chain_sha256"], "days": len(snap["independent_items_per_day"]), "resources": len(snap["resource_day"])}
+     for k, f in (("event_peak", lambda: T.score_events(snap, T.load_events())), ("identity", T.score_identity)):
+         try: r[k] = f()
+         except Exception as ex: r[k] = {"unmeasured": "%s: %s" % (type(ex).__name__, str(ex)[:300])}
+@@ -236,7 +243,7 @@
+     funnel = {"observations": len(obs), "fragments": sum(e["fragments_n"] for e in A), "sources": sum(len((e.get("independent") or {}).get("sources") or []) for e in A), "facts_raw": J.get("facts_raw", len(A)), "assertions": len(A), "reinforced": len(reinf), "contested": len(cev), "capabilities": len(caps), "bridging": len(bridg), "concepts": nodes}
+     join = {k: J.get(k) for k in ("mode", "threshold", "facts_raw", "slots", "merge_rate", "merged_slots", "anchors", "anchor_merges", "gated_pairs", "independence")}
+     join.update({"contested_kept": len(contested), "contested_dropped": cdrop, "rule": "slots: one fact per anchor cluster (fact_join scorer, hard gates); reinforced: >= 2 independent sources (story root or near-identical sentence = one source); contested: a != b, same anchor, both dated, status only when the later report reverses (dead -> alive)", "status": STATUS})
+-    body = {"as_of": cons["decay_rule"]["as_of"], "window": trace, "articles": len(obs), "publishers": len({o["publisher"] for o in obs if o.get("publisher")}),
++    body = {"as_of": cons["decay_rule"]["as_of"], "window": ".", "articles": len(obs), "publishers": len({o["publisher"] for o in obs if o.get("publisher")}),
+             "counters": {"new": {"n": len(new), "evidence": new}, "reinforced": {"n": len(reinf), "evidence": reinf}, "contested": {"n": len(cev), "evidence": cev}, "bridging": {"n": len(bridg), "evidence": bridg}},
+             "edges": edges, "contested": contested, "capabilities": caps, "funnel": funnel, "growth": growth, "join": join}
+     return body
+@@ -254,21 +261,27 @@
+     opt = lambda f: a[a.index(f) + 1] if f in a else None; t0 = time.time(); cap = float(opt("--cap-min") or 60) * 60
+     trace = os.path.abspath(opt("--trace")) if opt("--trace") else newest_trace()
+     if not trace or not os.path.exists(os.path.join(trace, "chain.jsonl")): raise SystemExit("no trace folder with chain.jsonl")
+-    out = os.path.abspath(opt("--out") or os.path.join(trace, "slow_consolidate")); os.makedirs(out, exist_ok=True); man = {"version": VERSION, "status": STATUS, "pid": os.getpid(), "cap_s": cap, "trace": trace, "out": out, "started": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "state": "running"}
++    global TRACE_ROOT, OUT_ROOT
++    out = os.path.abspath(opt("--out") or os.path.join(trace, "slow_consolidate")); os.makedirs(out, exist_ok=True); TRACE_ROOT, OUT_ROOT = trace, out; rp = lambda p: os.path.relpath(p, trace)
++    man = {"version": VERSION, "status": STATUS, "pid": os.getpid(), "cap_s": cap, "trace": ".", "out": rp(out), "started": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "state": "running"}
+     open(os.path.join(out, "slow_consolidate.pid"), "w").write(str(os.getpid()) + "\n"); write(os.path.join(out, "slow_consolidate_run.json"), man)
+     def stop(sig, fr):
+         man.update({"state": "stopped: hard cap %d s reached" % cap, "ended": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")}); write(os.path.join(out, "slow_consolidate_run.json"), man); os._exit(3)
+     signal.signal(signal.SIGALRM, stop); signal.alarm(int(cap))
+     import consolidate as C, evolve as EV
+     chain = os.path.join(trace, "chain.jsonl"); items = C.load_trace(chain); meta = read_chain_meta(chain)
+-    jr = os.path.join(ROOT, "runs", "journal", "journal.jsonl"); jitems = C.load_journal(jr); items_all = items + jitems
++    jr = os.path.join(ROOT, "runs", "journal", "journal.jsonl"); jitems = C.load_journal(jr)
++    for x in items + jitems: x["file"] = canon_path(x["file"])   # the item records carry the folder-independent file name
++    items_all = items + jitems
+     slow_path = opt("--slow") or os.path.join(trace, "slow.jsonl"); slow, scount, slines = read_slow(slow_path); changes = read_slow_changes(slow_path)
+     g4p, g4missing = find_g4(a, trace); stores = [C.load_g4(p) for p in g4p]
++    for S in stores: S["file"] = canon_path(S["file"])   # lineage names the store relative to the window
+     with tempfile.TemporaryDirectory(prefix="slow-consolidate-") as work:
+         st, tk, stline = tick_state(trace, work); outs = {}; shutil.copyfile(tk, os.path.join(out, "ticks.jsonl"))
+-        ticks = C.load_ticks(os.path.join(out, "ticks.jsonl")); state = json.load(open(st))   # ticks come from the kept copy: the lineage names that file, not the temp folder (same sha every pass)
++        ticks = C.load_ticks(os.path.join(out, "ticks.jsonl")); state = json.load(open(st))
++        for t_ in ticks: t_["file"] = canon_path(t_["file"])   # ticks come from the kept copy: the lineage names that file, not the temp folder (same sha every pass)
+         # resource state (ledger_split ResourceState) -> resource_state.json: the file ledger_split wrote, kept as is (its own sha256)
+-        shutil.copyfile(st, os.path.join(out, "resource_state.json")); outs["resource_state"] = {"file": os.path.join(out, "resource_state.json"), "sha256": state["sha256"], "bytes": os.path.getsize(os.path.join(out, "resource_state.json")), "counts": state["counts"], "ledger_split": stline[:300]}
++        shutil.copyfile(st, os.path.join(out, "resource_state.json")); outs["resource_state"] = {"file": rp(os.path.join(out, "resource_state.json")), "sha256": state["sha256"], "bytes": os.path.getsize(os.path.join(out, "resource_state.json")), "counts": state["counts"], "ledger_split": stline[:300]}
+         iptc = C.load_iptc()
+         prev = json.load(open(opt("--prev"))) if opt("--prev") else None
+         evo = EV.seal(EV.evolve(items_all, stores, ticks, iptc, prev)); evo["status"] = STATUS; evo = EV.seal(evo); outs["evolved"] = write(os.path.join(out, "evolved.json"), evo); outs["evolved"]["counts"] = evo["counts"]
+@@ -281,7 +294,7 @@
+         knote = {}; kn = seal(knowledge_final(knowledge(cons, meta, items_all, stores, g4p, ix, keep["IX"], trace), cons, ix, keep["IX"], knote))
+         outs["knowledge"] = write(os.path.join(out, "knowledge.json"), kn); outs["knowledge"]["counters"] = {k: v["n"] for k, v in kn["counters"].items()}; outs["knowledge"]["yield"] = kn["yield"]; outs["knowledge"]["notes"] = knote; outs["knowledge"]["join"] = {k: kn["join"].get(k) for k in ("mode", "facts_raw", "slots", "merge_rate", "contested_kept", "contested_dropped")}
+     signal.alarm(0)
+-    man.update({"state": "done", "ended": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "seconds": round(time.time() - t0, 1), "inputs": {"chain": {"file": chain, "sha256": sha_file(chain), "traced_items": len(items)}, "journal_rows": len(jitems), "slow": {"file": slow_path, "present": os.path.exists(slow_path), "lines": slines, "ids": len(slow), "stage_counts": scount}, "g4_stores": [{"file": p, "sha256": sha_file(p), "bytes": os.path.getsize(p)} for p in g4p], "g4_missing": g4missing},
++    man.update({"state": "done", "ended": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "seconds": round(time.time() - t0, 1), "inputs": {"chain": {"file": rp(chain), "sha256": sha_file(chain), "traced_items": len(items)}, "journal_rows": len(jitems), "slow": {"file": rp(slow_path), "present": os.path.exists(slow_path), "lines": slines, "ids": len(slow), "stage_counts": scount}, "g4_stores": [{"file": rp(p), "sha256": sha_file(p), "bytes": os.path.getsize(p)} for p in g4p], "g4_missing": [rp(p) for p in g4missing]},
+                 "outputs": outs, "layers": cons["layers"], "note": "every output PROVISIONAL; truth scores reported, never gating; the half-life of the decay field is a guess"})
+     write(os.path.join(out, "slow_consolidate_run.json"), man)
+     print(json.dumps({"out": out, "state": man["state"], "seconds": man["seconds"], "slow_present": man["inputs"]["slow"]["present"], "outputs": {k: {"sha256": v["sha256"], **{x: v[x] for x in ("counts", "layers", "summary", "answers_with_statements", "counters") if x in v}} for k, v in outs.items()}}, sort_keys=True, indent=1))
+--- consolidate.py
++++ consolidate.py
+@@ -273,8 +273,10 @@
+ def _scorer():
+     if os.environ.get("FACT_JOIN") == "lemma": return None, "fallback: same predicate lemma (FACT_JOIN=lemma)", None
+     try:
+-        import fact_join as FJ; sc = FJ.Scorer(); ver = getattr(sc, "version", None) or (getattr(sc, "model", None) or {}).get("version") if isinstance(getattr(sc, "model", None), dict) else getattr(sc, "version", None); return sc, "fact_join %s (%s), threshold %.3f" % (ver or "model", getattr(sc, "mode", "?"), sc.threshold), FJ
+-    except Exception as ex: return None, "fallback: same predicate lemma (fact_join unavailable: %s)" % str(ex)[:120], None
++        import fact_join as FJ; sc = FJ.Scorer()
++        if sc.mode == "no-embedding": raise RuntimeError("embedding model %s did not load: %s" % (FJ.EMBED_MODEL, getattr(sc, "embed_error", "unknown error")))   # a scorer without its embedding is the silent fallback: stop instead
++        ver = getattr(sc, "version", None) or (getattr(sc, "model", None) or {}).get("version") if isinstance(getattr(sc, "model", None), dict) else getattr(sc, "version", None); return sc, "fact_join %s (%s), threshold %.3f" % (ver or "model", getattr(sc, "mode", "?"), sc.threshold), FJ
++    except Exception as ex: raise SystemExit("fact_join unavailable: %s: %s (scorer model file %s, embedding model %s). Stopping: no silent fallback to the lemma rule; set FACT_JOIN=lemma to choose that rule on purpose" % (type(ex).__name__, str(ex)[:200], getattr(sys.modules.get("fact_join"), "MODEL_PATH", "fact_join.MODEL_PATH (module not imported)"), getattr(sys.modules.get("fact_join"), "EMBED_MODEL", "fact_join.EMBED_MODEL (module not imported)")))
+ def _mention(e, FJ):
+     f = e["fragments"][0]; at = e.get("attrs") or {}; sent = str(f.get("sent") or ""); sent = sent.split("#", 1)[1].strip() if "#" in sent[:300] else sent
+     who = [" ".join(_name(e["subj"]))] + ([" ".join(_name(at["speaker"]))] if at.get("speaker") else []); where = [at["place"]] if at.get("place") else []
+--- live_trace.py
++++ live_trace.py
+@@ -20,7 +20,8 @@
+ import live_trace_v4 as V4M   # live-trace-v4: five chain stages behind env flags, default off (live_trace_schema_v4.json); trace() below is untouched
+ ALLOW = ["id", "url", "source", "title", "teaser", "body", "published", "ready_at"]
+ FORBIDDEN = ("category", "region", "country", "story")
+-QUEUE = "/workspace/data/newsreader/queue.sqlite"; MEDTOP = "/workspace/data/ontology_src/iptc/medtop.json"; SCHEMA_VERSION = "live-trace-v4"; SCHEMAS_OK = ("live-trace-v1", "live-trace-v2", "live-trace-v2-nojournal", "live-trace-v3", "live-trace-v4")
++QUEUE = os.environ.get("QUEUE_DB") or "/workspace/data/newsreader/queue.sqlite"   # QUEUE_DB=<window>/queue_rows.sqlite replays from the rows a window kept; unset = the live queue, as before
++MEDTOP = "/workspace/data/ontology_src/iptc/medtop.json"; SCHEMA_VERSION = "live-trace-v4"; SCHEMAS_OK = ("live-trace-v1", "live-trace-v2", "live-trace-v2-nojournal", "live-trace-v3", "live-trace-v4")
+ BUDGET = {"p50": 300, "p90": 600}; CAP_CHARS = 12000; MIN_CHARS = 40; SLOW_MS = 2000
+ def select_sql(where, limit=None):
+     sql = "select " + ", ".join(ALLOW) + " from items where " + where + " order by ready_at, id" + (" limit %d" % limit if limit else "")
+@@ -37,6 +38,15 @@
+         finally: db.close()
+     except Exception: return None
+     return {"depth": r[0], "reason": r[1], "words": r[2]} if r else None
++KEEP_COLS = ALLOW + ["depth", "reason", "words"]   # the queue columns this reader uses (select_sql + READ_SQL); same names as the queue items table
++def keep_open(path):
++    """the window's own copy of the queue rows it reads: <window>/queue_rows.sqlite, table items (same column names as the queue's items table, only the columns read), primary key id"""
++    c = sqlite3.connect(path); c.execute("create table if not exists items (id text primary key, url text, source text, title text, teaser text, body text, published text, ready_at real, depth text, reason text, words integer)"); c.commit(); return c
++def keep_row(c, row):
++    """store one selected row (the ALLOW tuple) with its read info; a failure here never stops the trace"""
++    try:
++        d = read_info(row[0]) or {}; c.execute("insert or replace into items (%s) values (%s)" % (", ".join(KEEP_COLS), ", ".join("?" * len(KEEP_COLS))), tuple(row) + (d.get("depth"), d.get("reason"), d.get("words"))); c.commit()
++    except Exception as e: print("keep_row failed for %s: %s" % (row[0], e), file=sys.stderr)
+ def novelty_proxy(d): return {"label": "novelty_proxy", "marker": "PROVISIONAL", "value": d["kind"], "why": "story-key duplicate kind (first | copy | republished | generic_title | no_key), not a Novelty model (none exists, AUROC 0.51, L2791)"}   # T158 plan 0b
+ def time_proxy(spots, date):
+     """PROVISIONAL time proxy (T158 plan 0b): days from the publish date to each resolved date of scan_dates (negative = earlier). No Time model exists (judge AUC 0.607, L2791); a spot that does not resolve to a date, or an article without a publish date, adds nothing"""
+@@ -316,14 +326,15 @@
+     db = sqlite3.connect("file:%s?mode=ro" % QUEUE, uri=True); sql = select_sql("ready_at is not null and (ready_at > ? or (ready_at = ? and id > ?))", 25)
+     chk = ["sqlite3 'file:%s?mode=ro' \"select count(*) from items where ready_at >= %s\"   # rows_ready_since_start = traced + skipped + backlog_ready" % (QUEUE, START), "sqlite3 'file:%s?mode=ro' \"select count(*) from items where found_at >= %s and ready_at is null\"   # never_ready_since_start" % (QUEUE, START)]
+     st = {"state": "running", "cursor": (START, ""), "seq": 0, "prev": run_id, "lines": [], "tail": [], "lag": [], "slow": []}; counts = {"traced": 0, "skipped": 0, "backlog_ready": 0, "rows_ready_since_start": 0, "never_ready_since_start": 0, "rows_found_since_start": 0, "ready_found_before_start": 0}
+-    cf = open(TR + "/chain.jsonl", "a"); last_w = 0.0; last_h = time.time(); agg = {}
++    kc = keep_open(TR + "/queue_rows.sqlite"); cf = open(TR + "/chain.jsonl", "a"); last_w = 0.0; last_h = time.time(); agg = {}
++    has_found = any(r[1] == "found_at" for r in db.execute("pragma table_info(items)"))   # a replay copy keeps only the columns read, so the found_at counters are skipped there
+     def counts_refresh():
+         c, i = st["cursor"]
+         counts["backlog_ready"] = db.execute("select count(*) from items where ready_at is not null and (ready_at > ? or (ready_at = ? and id > ?))", (c, c, i)).fetchone()[0]
+         counts["rows_ready_since_start"] = db.execute("select count(*) from items where ready_at >= ?", (START,)).fetchone()[0]
+-        counts["never_ready_since_start"] = db.execute("select count(*) from items where found_at >= ? and ready_at is null", (START,)).fetchone()[0]
+-        counts["rows_found_since_start"] = db.execute("select count(*) from items where found_at >= ?", (START,)).fetchone()[0]
+-        counts["ready_found_before_start"] = db.execute("select count(*) from items where found_at < ? and ready_at >= ?", (START, START)).fetchone()[0]
++        if has_found: counts["never_ready_since_start"] = db.execute("select count(*) from items where found_at >= ? and ready_at is null", (START,)).fetchone()[0]
++        if has_found: counts["rows_found_since_start"] = db.execute("select count(*) from items where found_at >= ?", (START,)).fetchone()[0]
++        if has_found: counts["ready_found_before_start"] = db.execute("select count(*) from items where found_at < ? and ready_at >= ?", (START, START)).fetchone()[0]
+     def write_run(state=None):
+         nonlocal agg, last_w
+         if state: st["state"] = state
+@@ -340,7 +351,7 @@
+             rows = db.execute(sql, (st["cursor"][0], st["cursor"][0], st["cursor"][1])).fetchall()
+             for row in rows:
+                 if time.time() >= ends: break
+-                rd = time.time(); line, text, full = ch.trace(row); line.update(seq=st["seq"], read_at=rd, lag_s=round(rd - row[7], 2))
++                rd = time.time(); line, text, full = ch.trace(row); keep_row(kc, row); line.update(seq=st["seq"], read_at=rd, lag_s=round(rd - row[7], 2))
+                 if line["state"] == "traced":
+                     _tj = time.perf_counter(); d = JD.add(line["id"], line["journal"]["story_key"], line["source"], st["seq"], run_id, code_hash, (line.get("published") or "")[:10] or None) if JD else JR.classify(kidx, line["journal"]["story_key"], line["source"], st["seq"]); _jms = (time.perf_counter() - _tj) * 1000
+                     line["journal"].update(story_key=d["keys"], dup={"kind": d["kind"], "of_seq": d["of_seq"]}, publishers=d["publishers"], novelty_proxy=novelty_proxy(d))   # skipped lines carry no journal
