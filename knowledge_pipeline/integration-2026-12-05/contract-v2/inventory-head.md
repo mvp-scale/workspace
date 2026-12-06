@@ -15,6 +15,6 @@ Blind Haiku check of 20 randomly drawn rows (`parts/sample-20-check.md`): 10 sup
 - S11: the mention of Jev is not shown by the cited result file or script.
 - S15: "larger encoder" and "more positives" are not in the cited lines.
 - S17: the 0.136 figure is in `projects/world-state/claims_units.py`, not the cited file.
-So treat a figure as unverified until its source is opened.
+So treat a figure as unverified until its source is opened. Corrected 2026-12-06 (G2): S02, S04, S08, S11, S15 and S17 now state what their sources do not support, or drop the claim; the other 14 sampled rows were not re-checked.
 
 Sources: `parts/playbook.md`, `parts/stage-code.md`, `parts/kit-proofs-draft.md`, merged unchanged by `merge.py`. Each stage below has three blocks: what the playbook requires, the stage code, and the kit, checks and proofs. Row labels (R8, U22, X44) are this inventory's own.
