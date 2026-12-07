@@ -275,12 +275,55 @@ export function historyPage(project, q) {
   return { rows: all.slice(o, o + n), total: all.length };
 }
 
+/* Operations page data: run-time side only (counts, latency, states). Reads window records read-only; never reads article text (only stage name, gate, kind, state, ms from chain.jsonl). */
+export function opsData(project) {
+  const root = resolve(project), kp = dirname(root), sl = join(kp, '..', 'demo', 'mockups', 'structure-live');
+  const jr = (p) => { try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return null; } };
+  const med = (a) => { const b = a.filter((x) => x != null).sort((x, y) => x - y); return b.length ? (b.length % 2 ? b[(b.length - 1) / 2] : (b[b.length / 2 - 1] + b[b.length / 2]) / 2) : null; };
+  const share = (dec, head) => { const m = (dec || {})[head] || {}; const t = Object.values(m).reduce((a, b) => a + b, 0); return t ? Object.entries(m).filter(([k]) => k.startsWith('ANSWER')).reduce((a, [, v]) => a + v, 0) / t : null; };
+  const dirs = existsSync(sl) ? readdirSync(sl).filter((n) => /^runs-e2e-\d+$/.test(n)).sort((a, b) => Number(a.split('-')[2]) - Number(b.split('-')[2])) : [];
+  const seen = new Set(), history = [];
+  for (const n of [...dirs, '.']) {
+    const d = jr(join(sl, n, 'trace', 'run.json')); if (!d) continue;
+    const c = d.counts || {}, t = c.traced || 0, key = `${d.code_hash}|${d.start_epoch}`; if (!t || seen.has(key)) continue; seen.add(key);
+    const gaps = Object.fromEntries((d.gaps || []).map((g) => [g.code, g.rate]));
+    history.push({ window: n === '.' ? 'trace (v1 era)' : n, version: d.version || 'live-trace-v1', date: new Date((d.start_epoch || 0) * 1000).toISOString().slice(0, 10), traced: t, skipped: c.skipped ?? null, p50: d.total_p50_ms ?? null, p90: d.total_p90_ms ?? null,
+      over: (d.over_budget_n || 0) / t, errors: Object.values(d.stages || {}).reduce((a, s) => a + (s.error || 0), 0), story_type: share(d.decider, 'story_type'), topic: share(d.decider, 'topic'), unplaced: gaps.UNPLACED_HIGH ?? null,
+      minutes: d.ends_epoch && d.start_epoch ? (d.ends_epoch - d.start_epoch) / 60 : null, budget: d.budget_ms || null, small: t < 100 });
+  }
+  history.sort((a, b) => (a.date + a.window).localeCompare(b.date + b.window));
+  const cur = [...history].reverse().find((r) => r.window.startsWith('runs-e2e')) || null;
+  const stages = [];
+  if (cur) {
+    const agg = new Map();
+    try {
+      for (const l of readFileSync(join(sl, cur.window, 'trace', 'chain.jsonl'), 'utf8').split('\n')) {
+        if (!l.trim()) continue;
+        for (const s of (JSON.parse(JSON.parse(l).line).stages || [])) {
+          const a = agg.get(s.name) || { name: s.name, gate: s.gate, kind: s.kind, version: (s.version || '').slice(0, 60) || null, states: {}, ms: [] };
+          a.states[s.state] = (a.states[s.state] || 0) + 1; if (['ran', 'empty', 'abstain'].includes(s.state)) a.ms.push(s.ms); agg.set(s.name, a);
+        }
+      }
+    } catch { /* window has no chain record */ }
+    for (const a of agg.values()) stages.push({ name: a.name, gate: a.gate, kind: a.kind, version: a.version, states: a.states, p50: med(a.ms) == null ? null : Math.round(med(a.ms) * 10) / 10 });
+  }
+  const byv = new Map();
+  for (const r of history.filter((x) => !x.small)) byv.set(r.version, [...(byv.get(r.version) || []), r]);
+  const by_version = [...byv].sort().map(([version, rs]) => ({ version, windows: rs.length, items: rs.reduce((a, r) => a + r.traced, 0), p50: Math.round(med(rs.map((r) => r.p50))), p90: Math.round(med(rs.map((r) => r.p90))), story_type: med(rs.map((r) => r.story_type)), topic: med(rs.map((r) => r.topic)) }));
+  const health = jr(join(kp, 'runs-live', 'health.json'));
+  return { built: new Date().toISOString(), window: cur, stages, history, by_version, health: health ? { verdict: health.verdict, level: health.level, progress: health.progress, last: health.last, updated: health.updated } : null };
+}
+
 export function serve(project, port = 18766) {
   const page = join(KIT, 'viewer.html');
   return createServer((req, res) => {
     const path = (req.url ?? '/').split('?')[0];
     if (req.method !== 'GET') { res.writeHead(405); return res.end('read only'); }
     if (path.endsWith('/history')) { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify(historyPage(project, Object.fromEntries(new URL(req.url, 'http://x').searchParams)))); }
+    if (path.endsWith('/ops')) {
+      try { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify(opsData(project))); }
+      catch (e) { res.writeHead(500, { 'content-type': 'text/plain' }); return res.end(String(e)); }
+    }
     if (path.endsWith('/training')) {
       try { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(readFileSync(join(resolve(project), '..', 'training', 'training.json'))); }
       catch (e) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('no training.json; run build_training.py'); }

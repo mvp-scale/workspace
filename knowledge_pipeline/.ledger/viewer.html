@@ -206,8 +206,8 @@ const set = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter((k
 const KIND = { wave: 'Phase opened', task: 'Task added', start: 'Started', step: 'Step done', done: 'Done', verdict: 'Verdict', block: 'Blocked', postmortem: 'Post-mortem', ceremony: 'Phase review',
   decision: 'Decision', focus: 'Focus', warning: 'Warning', note: 'Note', exception: 'Exception', drop: 'Dropped', opportunity: 'Opportunity' };
 const GROUPS = [['quiet', 'Waiting'], ['ready', 'Ready'], ['live', 'In progress'], ['need', 'Needs you'], ['parked', 'Finished without passing'], ['good', 'Passed'], ['done', 'Done, no verdict yet · nothing for you']];
-const ICON = { training: 'M2 13l3-5 3 2 3-6 3 3M2 14h12', engine: 'M2 12.500l3.500-4 3 2.500L14 4M10.500 4H14v3.500', live: 'M2 8a6 6 0 1012 0A6 6 0 002 8zM8 5v3.500l2 1.500', story: 'M1.5 8h3l2-5 3 10 2-5h3', map: 'M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z', work: 'M2 3h3v10H2zM6.5 3h3v6h-3zM11 3h3v8h-3z', quality: 'M8 1.5l5.5 2v4.2c0 3-2.2 5-5.5 6.8C4.700 12.700 2.500 10.700 2.500 7.700V3.500z', rules: 'M2.500 4h11M2.500 8h11M2.500 12h6' };
-const VIEWS = [['story', 'Story'], ['engine', 'Engine'], ['live', 'Live'], ['map', 'Map'], ['work', 'Work'], ['training', 'Training'], ['quality', 'Quality'], ['rules', 'Rules']];
+const ICON = { training: 'M2 13l3-5 3 2 3-6 3 3M2 14h12', engine: 'M2 12.500l3.500-4 3 2.500L14 4M10.500 4H14v3.500', live: 'M2 8a6 6 0 1012 0A6 6 0 002 8zM8 5v3.500l2 1.500', story: 'M1.5 8h3l2-5 3 10 2-5h3', map: 'M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z', work: 'M2 3h3v10H2zM6.5 3h3v6h-3zM11 3h3v8h-3z', quality: 'M8 1.5l5.5 2v4.2c0 3-2.2 5-5.5 6.8C4.700 12.700 2.500 10.700 2.500 7.700V3.500z', rules: 'M2.500 4h11M2.500 8h11M2.500 12h6', ops: 'M2 13V8M6 13V4M10 13V6M14 13V2' };
+const VIEWS = [['story', 'Story'], ['engine', 'Engine'], ['live', 'Live'], ['map', 'Map'], ['work', 'Work'], ['training', 'Training'], ['quality', 'Quality'], ['rules', 'Rules'], ['ops', 'Operations']];
 
 let D = null, view = (location.hash || '#story').slice(1).split('/')[0], sheet = null, wave = null, showDone = false, shut = new Set(), last = '', ok = true, changedAt = 0;
 if (!VIEWS.some((v) => v[0] === view)) view = 'story';
@@ -427,6 +427,30 @@ function work() {
   return [filt, h('div', { class: 'board' }, cols), history];
 }
 
+/* ---------- Operations: run-time side only, counts and latency, no article text ---------- */
+let OPS = null, opsAt = 0;
+function opsView() {
+  if (Date.now() - opsAt > 30000) { opsAt = Date.now(); fetch('./ops', { cache: 'no-store' }).then((r) => r.json()).then((j) => { OPS = j; if (view === 'ops') draw(); }).catch(() => { if (!OPS) { OPS = { error: true }; if (view === 'ops') draw(); } }); }
+  if (!OPS) return h('div', { class: 'card empty', text: 'Loading operations data.' });
+  if (OPS.error) return h('div', { class: 'card empty', text: 'No operations data. The /ops route did not answer.' });
+  const W = OPS.window, pc = (x) => (x == null ? '' : `${Math.round(x * 100)}%`), rd = (x) => (x == null ? '' : Math.round(x));
+  const tbl = (head, rows) => h('div', { class: 'wrapx', style: 'overflow-x:auto' }, h('table', { class: 'tt' }, h('tr', null, head.map((t) => h('th', { text: t }))), rows.map((r) => h('tr', null, r.map((v) => h('td', { class: 'num', text: v == null ? '' : String(v) }))))));
+  const hl = OPS.health, B = W && W.budget;
+  const chips = [];
+  if (hl) chips.push(h('span', { class: 'chip', text: hl.progress }));
+  if (W) chips.push(h('span', { class: 'chip', text: `newest window ${W.window}` }), h('span', { class: 'chip', text: `${W.traced} items traced` }), h('span', { class: 'chip', text: `${W.minutes == null ? '?' : W.minutes.toFixed(1)} minutes` }),
+    h('span', { class: 'chip', text: `p50 ${rd(W.p50)} ms${B ? ` (budget ${B.p50})` : ''}` }), h('span', { class: 'chip', text: `p90 ${rd(W.p90)} ms${B ? ` (budget ${B.p90})` : ''}` }), h('span', { class: 'chip', text: `${Math.round(W.over * W.traced)} of ${W.traced} over budget` }), h('span', { class: 'chip', text: `${W.errors} stage errors` }));
+  const stageRows = OPS.stages.map((a) => [a.name, a.kind, a.gate, Object.entries(a.states).map(([k, v]) => `${v} ${k.replace('_', ' ')}`).join(', '), a.p50 == null ? '' : a.p50]);
+  return h('div', null,
+    h('div', { class: 'chips' }, chips),
+    h('div', { class: 'sec' }, h('h2', { text: 'What each stage did in the newest window' }), h('p', { class: 'muted', text: 'Counts of items by outcome for every step of the chain, with its median time per item. Counts and times only; no article text is read.' }),
+      OPS.stages.length ? tbl(['step', 'kind', 'gate', 'outcomes', 'p50 ms'], stageRows) : h('div', { class: 'card empty', text: 'No per-step record for the newest window.' })),
+    h('div', { class: 'sec' }, h('h2', { text: 'By version' }), h('p', { class: 'muted', text: 'Windows of 100 items or more only. These are run-quality signals (speed and answered against abstained), not accuracy against outside truth.' }),
+      tbl(['version', 'windows', 'items', 'median p50 ms', 'median p90 ms', 'story type answered', 'topic answered'], OPS.by_version.map((v) => [v.version.replace('live-trace-', ''), v.windows, v.items, v.p50, v.p90, pc(v.story_type), pc(v.topic)]))),
+    h('div', { class: 'sec' }, h('h2', { text: `Every window run (${OPS.history.length})` }), h('p', { class: 'muted', text: 'Newest first. Windows under 100 items are small: compare versions on the larger ones.' }),
+      tbl(['window', 'version', 'date', 'items', 'p50 ms', 'p90 ms', 'over budget', 'story type', 'topic', 'unplaced', 'errors'], OPS.history.slice().reverse().map((r) => [r.window + (r.small ? ' (small)' : ''), r.version.replace('live-trace-', ''), r.date, r.traced, rd(r.p50), rd(r.p90), pc(r.over), pc(r.story_type), pc(r.topic), pc(r.unplaced), r.errors]))),
+    h('p', { class: 'muted', text: `Built ${OPS.built.slice(0, 19).replace('T', ' ')}Z from the window records under demo/mockups/structure-live.` }));
+}
 /* ---------- Rules ---------- */
 let TR = null, trAt = 0;
 function trainingView() {
@@ -833,10 +857,10 @@ function draw() {
       h('svg', { viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, h('path', { d: ICON[k] })), h('span', { text: l }),
       k === 'live' && liveBadge() ? liveBadge() : k === 'work' && needs ? h('span', { class: 'b hot', text: needs }) : k === 'quality' && D.ratchet.relaxations.length ? h('span', { class: 'b hot', text: D.ratchet.relaxations.length }) : k === 'rules' && W ? h('span', { class: 'b', text: W }) : null)),
     h('div', { class: 'foot' }, h('span', null, h('span', { class: `pulse${ok ? '' : ' off'}`, id: 'pulse' }), h('span', { id: 'ago', text: '' })), h('span', { class: 'num', text: `${D.lines} lines` })));
-  const sub = { live: 'What is running now, where, and what finished.', story: first(D.northStar.statement), map: 'Stage, domain, capability. Each square is a task.', work: `${live(D.tasks).length} tasks in ${D.waves.length} phases.`, engine: 'What the CPU engine can extract, how far it has come, and what we tried.', quality: 'Quality going in and coming out of each stage. A hollow square is not measured yet.', rules: 'What the ledger rules caught, and what is still defective.' }[view];
+  const sub = { live: 'What is running now, where, and what finished.', story: first(D.northStar.statement), map: 'Stage, domain, capability. Each square is a task.', work: `${live(D.tasks).length} tasks in ${D.waves.length} phases.`, engine: 'What the CPU engine can extract, how far it has come, and what we tried.', quality: 'Quality going in and coming out of each stage. A hollow square is not measured yet.', rules: 'What the ledger rules caught, and what is still defective.', ops: 'The run-time side of the pipeline: windows run, counts, latency, what is running. Not the training engine.' }[view];
   set(document.getElementById('top'), h('h1', { text: view === 'story' ? D.name : VIEWS.find((v) => v[0] === view)[1] }),
     h('p', null, sub, view === 'story' && D.northStar.statement ? h('button', { class: 'link', text: 'North star', onclick: () => open('star') }) : null));
-  { const body = { story, engine: engineView, live: liveView, map: mapView, work, training: trainingView, quality, rules }[view](); set(document.getElementById('view'), [healthLine(), alarmStrip(), body]); }
+  { const body = { story, engine: engineView, live: liveView, map: mapView, work, training: trainingView, quality, rules, ops: opsView }[view](); set(document.getElementById('view'), [healthLine(), alarmStrip(), body]); }
   const sh = document.getElementById('sheet'), sc = document.getElementById('scrim');
   const body = !sheet ? null : sheet.type === 'task' && T[sheet.id] ? taskSheet(T[sheet.id]) : sheet.type === 'cap' && CAP[sheet.id] ? capSheet(CAP[sheet.id]) : sheet.type === 'stage' && STG[sheet.id] ? stageSheet(STG[sheet.id])
     : sheet.type === 'phase' && PH[sheet.id] ? phaseSheet(PH[sheet.id]) : sheet.type === 'rule' ? ruleSheet(sheet.id) : sheet.type === 'gate' && GATE[sheet.id] ? gateSheet(GATE[sheet.id]) : sheet.type === 'star' ? starSheet() : null;
