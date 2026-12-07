@@ -13,16 +13,23 @@ Bring the mature seven-stage knowledge pipeline (Read, Understand, Extract, Conn
 - T201 and T202 are completed with blind Haiku verdicts FAIL as worded (L3489, L3490; note L3486): criteria wrote the refile path, 10 rows and an uncheckable sha list. The cut-over itself stands: 262 files to 296, only ledger.jsonl changed among old files, V6 matches. Same class as T184, T187, T191, T194.
 - Ledger closes recorded as not met as worded: T184, T187, T191, T194; older rounds T183, T193, T198, T200 stay failed as reference.
 
-## Round done 2026-12-07 (owner O1 yes L3491): g6 patch, T197, T195, T196
-- g6 patch applied (replay 8 of 8 equal on window 102). T197 flags config, T195 sighting store, T196 known-before reader built by Sonnet builders, run and scored by the main session on windows 101 and 102 (counts and hashes only). Blind Haiku verdicts all FAIL as worded: T197 (check-flow step A fails identically before and after, a pre-existing failure from the 7-day text purge), T195 (language is the literal unknown on every row: no language source in the code), T196 (windows 101 and 102 share no stories, so the story criterion has denominator 0). Cut-over verdicts T201, T202 also FAIL as worded. Same class as T184, T187, T191, T194. MM3-0011, 0012, 0013 recorded (0012 found two real defects, fixed).
-- Code on branch `contract-v2-release`, local only. Gates 21 of 21 identical before and after; 13 of 21 fail in both states.
+## State 2026-12-07 night (after the O1 round, T158 and the stage tasks)
+- Contract v2.0 released and cut over; g6 patch, T195 to T197, T158 run (window runs-e2e-104, 43 items, scored L3563) done; blind verdicts all FAIL as worded (reasons in the ledger). Ledger 3572 lines, 200 tasks, 75 warnings. Code and ledger committed locally on branch `contract-v2-release`; nothing pushed.
+- Seven run-time stage tasks filed: T203 Read, T204 Understand, T205 Extract, T206 Connect, T208 World state, T209 Decision, T212 Knowledge (T207 dropped, replaced), plus T210 (Q35), T211 (Q38), T213 (independence), T214 (Decision vs outside truth), T215 (chain trace). Opus, Haiku and MM3-0014 reviewed them (L3554): a correct start, short-sighted; draft v2.1 contract proposals are in the ledger (L3562), NOT applied.
+- First readings for run-time gates: Q30 thin pass, Q36 thin pass, Q39 FAIL, Q40 FAIL (0.205 vs chance 0.206); Q05 fails (bar zero). 19 gates have no measuring script.
+- Mock-up of the one-page operational pipeline, history by version (v1 to v4: p50 127, 125, 126, 333 ms) and `opkp.py` (report, dry-run, run --go): /workspace/_remove/pipeline-one-page, viewing copy demo/mockups/pipeline-mock, URL http://localhost:8100/mockups/pipeline-mock/index.html. `opkp.py run --go` has NOT been run.
+- Helper tokens used today about 2M against the 600k daily budget (my estimate): no new wave without the owner confirming cost.
 
 ## Waiting on the owner (owner page needs you = 0)
-1. T158 live walk-through (0 of 3 steps; needs the owner at the page for step 3). The runner `chain_windows.py` refuses because the check-flow gate step A fails (a fixture or code fix, owner-only). Option: a bare one-hour `live_trace.py` run with the code frozen and a prediction in the ledger first. Owner to say yes or choose the fix.
-2. Batched, not blocking: do amendments A1 to A6 and the drafted A7 to A13 (ledger L3513) go into a v1.1 or v2.0? Older asks parked under D70/D72: T152 to T155, T176, T179, T181.
+1. T158 step 3: the owner reaction to the window page (http://localhost:8100/mockups/structure-live/index.html?base=trace-e2e104/), recorded as notes, not labels.
+2. Build the Pipeline tab and Factory grouping into the viewer (viewer code change), or keep refining the mock-up.
+3. One real `opkp.py run --minutes 45 --go` window, and whether to schedule it (standing job, owner only).
+4. Unpark T153 to T155 as the next phase? T152, T176, T179, T181 stay parked under D70 and D72.
+5. Cost: confirm a next wave (building the measuring scripts for the stage gates, about six Sonnet builders, roughly 600k tokens) or hold.
+6. Batched, not blocking: amendments A1 to A6 and drafts A7 to A13 (L3513) and the v2.1 proposals (L3562): v1.1 or v2.0? Should a PROVISIONAL gate miss block a task?
 
 ## Next (startable without the owner)
-- Nothing. Round two candidates, not started: a language source for the sighting store; windows that share stories for T196; the check-flow fixtures; BitMob consolidation.
+- Nothing that avoids new cost: queue.yaml does not list T203 to T215 (it is the older queue); the ready tasks need scripts built.
 
 ## Loop rules (learned this session; the owner corrected each)
 - Screen first: each tick read `http://localhost:18766/data` (counts live, needsYou) and report from it, never from memory. If your words and the page disagree, fix the ledger first.
