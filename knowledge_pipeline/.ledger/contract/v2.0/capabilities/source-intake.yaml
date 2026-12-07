@@ -1,0 +1,31 @@
+id: source-intake
+name: Source intake
+definition: take in items from any authorised source with their source record
+tier: v2 must
+confirmed: null
+status: PROVISIONAL
+truth_source: structural checks only
+files:
+- projects/world-state/live_trace.py
+- projects/world-state/journal.py
+- projects/world-state/source_adapters.py
+measured: no outside truth; structural pass on 64 items (L3021)
+entities:
+- name: Source intake
+  note: the record this capability owns
+goals:
+- id: source-intake.record
+  title: Every item carries its source, times, text hash and permission
+  why: without it nothing downstream can be traced
+  acceptance:
+  - 100% of traced items have publisher, time and text hash (00 section 14, provenance)
+  - A missing language, tenant or permission value is shown as missing, never filled by default
+  serves_via: []
+  functions: []
+- id: source-intake.replay
+  title: The same input gives the same record in any chunking
+  why: a record that depends on delivery cannot be replayed
+  acceptance:
+  - Same bytes in 1 KiB, 64 KiB and whole-file chunks give identical output (00 section 12, T10)
+  serves_via: []
+  functions: []

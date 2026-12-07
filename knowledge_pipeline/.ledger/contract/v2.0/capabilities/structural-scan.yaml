@@ -1,0 +1,25 @@
+id: structural-scan
+name: Structural scan
+definition: find spans, clause cues, dates, places and entity candidates with offsets
+tier: v2 must
+confirmed: null
+status: PROVISIONAL
+truth_source: GeoNames for places; none for dates and spans
+files:
+- projects/world-state/scan_gate.py
+- projects/world-state/span_rules.py
+- projects/world-state/structure_pack.py
+- projects/world-state/rust_pulse/src
+measured: 'places: contained-name mislinks 0, 122 of 125 names answered with one country (L2852, reproduced 12-05); dates and spans never measured'
+entities:
+- name: Structural scan
+  note: the record this capability owns
+goals:
+- id: structural-scan.offsets
+  title: Every span resolves to the exact source characters
+  why: evidence that cannot be pointed at is not evidence
+  acceptance:
+  - 100% of spans resolve to an item id and character offsets holding the quoted words
+  - 10 MiB scan time is measured and reported (00 section 14; no bar yet, provisional)
+  serves_via: []
+  functions: []
