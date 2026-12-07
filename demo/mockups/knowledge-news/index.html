@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>News: how the pipeline is running</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+body{margin:0;font-size:14px;line-height:1.45}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 28px 40px;display:flex;flex-direction:column;gap:16px}
+.sh{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}.sh h1{font-size:30px;letter-spacing:-.03em;margin:0;font-weight:700}
+.sh .sub{font:12px var(--mono);color:var(--text-3)}.sh .meta{margin-left:auto;font:12px var(--mono);color:var(--text-3)}
+.sh a{color:var(--accent);font-size:12.5px}
+.lead{color:var(--text-2);max-width:78ch;margin:0}
+.chip{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;border:1px solid var(--border-strong);border-radius:999px;padding:2px 11px;background:var(--surface)}
+.chip.good{border-color:var(--good);color:var(--good)}.chip.warn{border-color:var(--warn);color:var(--warn)}.chip.bad{border-color:var(--bad);color:var(--bad)}
+.k{font:11px var(--mono);color:var(--text-3);text-transform:uppercase;letter-spacing:.06em}
+.num{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
+.sub2{font-size:12.5px;color:var(--text-2);margin-top:3px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.card.over .num{color:var(--bad)}.card.ok .num{color:var(--good)}
+h2{font-size:17px;font-weight:600;letter-spacing:-.01em;margin:0}
+.sec{display:flex;flex-direction:column;gap:8px}.sec p{margin:0;color:var(--text-2);font-size:12.5px;max-width:90ch}
+td.out{white-space:normal!important}
+@media(max-width:700px){.wrap{padding:16px}}
+</style></head><body><div class="wrap">
+<div class="sh"><h1>News</h1><span class="sub">how the pipeline is running on live news</span>
+<a href="/mockups/knowledge-raw/index.html">Knowledge pipeline page</a><span class="meta" id="meta"></span></div>
+<p class="lead" id="lead"></p>
+<div id="root"><div class="card">Loading.</div></div>
+</div>
+<script>
+const el=(t,a,...k)=>{const n=document.createElement(t);for(const x in(a||{})){if(x==="text")n.textContent=a[x];else if(a[x]!=null&&a[x]!==false)n.setAttribute(x,a[x])}for(const c of k.flat(Infinity))if(c!=null&&c!==false)n.append(c.nodeType?c:document.createTextNode(c));return n};
+const r0=x=>x==null?"":Math.round(x);
+const tbl=(head,rows,numCols=[],outCol=-1)=>el("div",{class:"table-wrap"},el("table",{class:"data"},
+ el("thead",null,el("tr",null,head.map((t,i)=>el("th",{text:t,class:numCols.includes(i)?"num":null})))),
+ el("tbody",null,rows.map(r=>el("tr",null,r.map((v,i)=>el("td",{text:v==null?"":String(v),class:(numCols.includes(i)?"num ":"")+(i===outCol?"out":"")})))))));
+const tile=(label,val,sub,cls)=>el("div",{class:"card "+(cls||"")},el("div",{class:"k",text:label}),el("div",{class:"num",text:String(val)}),el("div",{class:"sub2",text:sub}));
+function draw(d){
+ const W=d.window,B=W.budget,H=d.history,cur=H.find(r=>r.window===W.name)||{},errors=cur.errors==null?0:cur.errors;
+ const p50ok=W.p50_ms<=B.p50,p90ok=W.p90_ms<=B.p90,healthy=p50ok&&p90ok&&errors===0;
+ const pct=W.traced?Math.round(100*W.over_budget/W.traced):0;
+ document.getElementById("meta").textContent="data built "+d.built;
+ document.getElementById("lead").textContent="Each news item is read once through seven stages (Read, Understand, Extract, Connect, Knowledge, World state, Decision). A window is one timed run on live news. Times are milliseconds per item on CPU, and each is measured against a budget: the typical item (p50, the middle one) should take 300 ms or less, and 9 in 10 items (p90) 600 ms or less. Counts only; no article text is shown.";
+ const health=el("span",{class:"chip "+(healthy?"good":"warn"),text:healthy?"Health: within both time budgets, no errors":"Health: "+[!p50ok&&"typical item over 300 ms",!p90ok&&"slowest 10% over 600 ms",errors>0&&errors+" stage errors"].filter(Boolean).join("; ")});
+ const root=document.getElementById("root");root.replaceChildren(
+  el("div",{class:"sec"},el("div",null,health,el("span",{class:"chip",text:"newest window "+W.name}),el("span",{class:"chip",text:"code "+W.code_hash.slice(0,8)})),
+   el("h2",{text:"Newest window"}),
+   el("p",{text:"Items traced = news items that went through the whole chain and were logged. Over budget = items slower than the 600 ms p90 bar. Stage errors = steps that failed rather than answered or abstained."}),
+   el("div",{class:"tiles"},
+    tile("items traced",W.traced,"items read in this window"),
+    tile("minutes",W.minutes,"length of the window"),
+    tile("p50 ms",r0(W.p50_ms),"typical item, against "+B.p50+" ms",p50ok?"ok":"over"),
+    tile("p90 ms",r0(W.p90_ms),"9 in 10 items faster, against "+B.p90+" ms",p90ok?"ok":"over"),
+    tile("items over budget",W.over_budget,pct+"% of items traced",W.over_budget?"over":"ok"),
+    tile("stage errors",errors,"failed steps in this window",errors?"over":"ok"))),
+  el("div",{class:"sec"},el("h2",{text:"What each stage did in the newest window"}),
+   el("p",{text:"Per step of each stage: how many items ended in each outcome (ran = produced an answer, abstain = chose not to answer, empty = nothing to find, deferred = left for later, not attached = step not connected yet) and the median time in ms."}),
+   tbl(["stage","step","kind","outcomes","median ms"],d.stages.flatMap(s=>s.chain.length?s.chain.map(a=>[s.name,a.name,a.kind,Object.entries(a.states).map(([k,v])=>v+" "+k.replace(/_/g," ")).join(", "),a.p50==null?"":a.p50]):[[s.name,"(no timed steps)","","",""]]),[4],3)),
+  el("div",{class:"sec"},el("h2",{text:"Windows run ("+H.length+")"}),
+   el("p",{text:"Newest first. Windows under 100 items are small, so compare versions on the larger ones. Over budget = share of items above 600 ms. Topic and story type = share of items where the model answered rather than abstained."}),
+   tbl(["window","version","date","items","p50 ms","p90 ms","over budget","story type answered","topic answered","errors"],H.slice().reverse().map(r=>[r.window+(r.small?" (small)":""),String(r.version).replace("live-trace-",""),r.date,r.traced,r0(r.p50),r0(r.p90),r.over==null?"":Math.round(r.over*100)+"%",r.story_type==null?"":Math.round(r.story_type*100)+"%",r.topic==null?"":Math.round(r.topic*100)+"%",r.errors]),[3,4,5,6,7,8,9])));
+}
+fetch("data.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(draw).catch(e=>{document.getElementById("root").replaceChildren(el("div",{class:"card",text:"No data: data.json did not load ("+e.message+"). Run python3 opkp.py report in knowledge_pipeline/integration-2026-12-05/pipeline-mock and copy data.json here."}))});
+</script></body></html>

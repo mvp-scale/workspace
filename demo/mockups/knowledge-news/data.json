@@ -1,0 +1,1358 @@
+{
+ "contract": "v2.0",
+ "built": "2026-12-07 19:59:34Z",
+ "north": "Read a stream of short content in real time on CPU through seven stages, Read, Understand, Extract, Connect, Knowledge, World state and Decision, and keep what it states as claims with their evidence, without the data leaving the machine.",
+ "counts": {
+  "passed": 12,
+  "live": 1,
+  "needsYou": 1,
+  "awaitingReview": 143,
+  "ready": 0,
+  "total": 202
+ },
+ "window": {
+  "name": "runs-e2e-105",
+  "traced": 78,
+  "p50_ms": 262.89,
+  "p90_ms": 882.05,
+  "over_budget": 16,
+  "budget": {
+   "p50": 300,
+   "p90": 600
+  },
+  "code_hash": "cf5b8e74c8f56701",
+  "minutes": 45.3
+ },
+ "stages": [
+  {
+   "id": "read",
+   "name": "Read",
+   "question": "What came in, from where, and may we use it?",
+   "goal": "Every item is resident text with a source record.",
+   "chain": [],
+   "gates": [
+    {
+     "id": "Q30",
+     "test": "accepted items with a valid source record",
+     "threshold": "100%",
+     "status": "rule",
+     "runs": 1,
+     "last": "{'gate': 'Q30', 'pass': True, 'thin': True, 'value': 'verify_trace.py PASS on window runs-e2e-104: 43 of 43 lines (schem"
+    },
+    {
+     "id": "Q31",
+     "test": "normalised output across supported chunkings",
+     "threshold": "identical",
+     "status": "rule",
+     "runs": 1,
+     "last": "{'gate': 'Q31', 'pass': True, 'thin': True, 'value': 'q31_chunking_replay.py: 3 chunkings (one chunk, 7s, 1s reversed) g"
+    },
+    {
+     "id": "Q43",
+     "test": "items entering with a named adapter and a permission value",
+     "threshold": "100%",
+     "status": "rule",
+     "runs": 1,
+     "last": "{'gate': 'Q43', 'pass': False, 'thin': False, 'value': 'q43_adapter_permission.py on runs-e2e-104: permission named 43 o"
+    }
+   ],
+   "tasks": [
+    {
+     "id": "T203",
+     "title": "Read: every item has a source record, in any chunking",
+     "status": "completed"
+    }
+   ]
+  },
+  {
+   "id": "understand",
+   "name": "Understand",
+   "question": "What kind of item is this?",
+   "goal": "Each item is placed by topic, function and condition, or the pipeline says it cannot place it.",
+   "chain": [
+    {
+     "name": "windows",
+     "gate": "G3a",
+     "kind": "model",
+     "version": "analyze2.Reader.read_detail + expert1_v6b_student.pkl",
+     "states": {
+      "ran": 78
+     },
+     "p50": 20.2
+    },
+    {
+     "name": "area_function",
+     "gate": "G3a",
+     "kind": "model",
+     "version": "expert1_v6b_student.pkl topic+story heads",
+     "states": {
+      "ran": 78
+     },
+     "p50": 0.0
+    },
+    {
+     "name": "domain_rollup",
+     "gate": "G3a",
+     "kind": "model",
+     "version": "specs/topic_to_iptc_v1.json",
+     "states": {
+      "ran": 78
+     },
+     "p50": 0.0
+    },
+    {
+     "name": "topic_landing",
+     "gate": "G3a",
+     "kind": "model",
+     "version": "landing-v1; bge-small-en-v1.5; medtop 2026-09-30T12:00:00+00",
+     "states": {
+      "abstain": 40,
+      "ran": 38
+     },
+     "p50": 104.0
+    },
+    {
+     "name": "condition",
+     "gate": "G3a",
+     "kind": "model",
+     "version": "expert1_runtime.ExpertS.read",
+     "states": {
+      "ran": 70,
+      "abstain": 8
+     },
+     "p50": 17.0
+    },
+    {
+     "name": "place_student",
+     "gate": "G3a",
+     "kind": "model",
+     "version": "runs/pulse/t200/place_student.pkl + e5-small-v2",
+     "states": {
+      "ran": 50,
+      "abstain": 28
+     },
+     "p50": 22.5
+    },
+    {
+     "name": "function_sentence",
+     "gate": "G3a",
+     "kind": "model",
+     "version": null,
+     "states": {
+      "not_attached": 78
+     },
+     "p50": null
+    },
+    {
+     "name": "time",
+     "gate": "G3a",
+     "kind": "model",
+     "version": null,
+     "states": {
+      "not_attached": 78
+     },
+     "p50": null
+    },
+    {
+     "name": "factuality_story",
+     "gate": "G3a",
+     "kind": "model",
+     "version": null,
+     "states": {
+      "not_attached": 78
+     },
+     "p50": null
+    }
+   ],
+   "gates": [
+    {
+     "id": "Q32",
+     "test": "per-field scores on public truth with coverage and abstention",
+     "threshold": "the field's bar, stated before the run",
+     "status": "provisional",
+     "runs": 1,
+     "last": "{'gate': 'Q32', 'pass': False, 'thin': True, 'value': 'fields_table.py: 30 fields, 0 measured, 30 unmeasured (no outside"
+    },
+    {
+     "id": "Q33",
+     "test": "per-item chain latency with no model server and no network",
+     "threshold": "p50 300 ms, p90 600 ms; p95 and p99 recorded",
+     "status": "provisional",
+     "runs": 1,
+     "last": "{'gate': 'Q33', 'pass': False, 'thin': True, 'value': 'q33_latency.py saved ms n=43: p50 458, p90 740, p95 849, p99 1146"
+    },
+    {
+     "id": "Q44",
+     "test": "items entering with their Read record id and text hash",
+     "threshold": "100%",
+     "status": "rule",
+     "runs": 1,
+     "last": "{'gate': 'Q44', 'pass': True, 'thin': True, 'value': 'q44_entry.py on runs-e2e-104: Read id and text hash on 43 of 43 it"
+    }
+   ],
+   "tasks": [
+    {
+     "id": "T204",
+     "title": "Understand: each field reads every item or abstains",
+     "status": "completed"
+    }
+   ]
+  },
+  {
+   "id": "extract",
+   "name": "Extract",
+   "question": "What does the text state, and about whom?",
+   "goal": "Spans, assertions and entities point back to the exact words.",
+   "chain": [
+    {
+     "name": "scan_dates",
+     "gate": "G1",
+     "kind": "tool",
+     "version": "scan_gate.scan",
+     "states": {
+      "ran": 78
+     },
+     "p50": 0.5
+    },
+    {
+     "name": "facts",
+     "gate": "G2",
+     "kind": "tool",
+     "version": "facts-v1",
+     "states": {
+      "ran": 78
+     },
+     "p50": 16.1
+    },
+    {
+     "name": "independent_counter",
+     "gate": "G2",
+     "kind": "tool",
+     "version": "facts-v1 (ff[1])",
+     "states": {
+      "ran": 77,
+      "empty": 1
+     },
+     "p50": 0.0
+    },
+    {
+     "name": "tags_bundles",
+     "gate": "G2",
+     "kind": "tool",
+     "version": "change-lexicon-v0 + factuality-rules-v1",
+     "states": {
+      "empty": 48,
+      "ran": 30
+     },
+     "p50": 0.4
+    },
+    {
+     "name": "span_rules",
+     "gate": "G1",
+     "kind": "tool",
+     "version": "span-rules-v0 + FL.quarantine",
+     "states": {
+      "ran": 56,
+      "empty": 22
+     },
+     "p50": 0.8
+    },
+    {
+     "name": "place_linker",
+     "gate": "G1",
+     "kind": "tool",
+     "version": "structure_pack.link_place (geonames+alias-v0, case fold, Wor",
+     "states": {
+      "ran": 62,
+      "empty": 16
+     },
+     "p50": 11.9
+    },
+    {
+     "name": "ner_fewnerd",
+     "gate": "G2",
+     "kind": "model",
+     "version": "fewnerd_typing.py + runs/pulse/names_fewnerd_v2 (test F1 coa",
+     "states": {
+      "ran": 78
+     },
+     "p50": 8.2
+    },
+    {
+     "name": "claims_v1",
+     "gate": "G2",
+     "kind": "tool",
+     "version": "claims_units.py + claims_v1.py (en_core_web_lg 3.8.0, CaRB F",
+     "states": {
+      "deferred": 78
+     },
+     "p50": null
+    }
+   ],
+   "gates": [
+    {
+     "id": "Q34",
+     "test": "statements that resolve to source characters",
+     "threshold": "100%",
+     "status": "rule",
+     "runs": 1,
+     "last": "{'gate': 'Q34', 'pass': False, 'thin': False, 'value': 'q34_offset_check.py on runs-e2e-104: 5994 statements all resolve"
+    },
+    {
+     "id": "Q35",
+     "test": "strict entity F1 and relation F1 including unseen names",
+     "threshold": "reported; bar per truth set stated before the run",
+     "status": "provisional",
+     "runs": 1,
+     "last": "{'gate': 'Q35', 'pass': False, 'thin': False, 'value': 't210_run.py then score_spans.py (scorer sha 47d2b656), Few-NERD "
+    },
+    {
+     "id": "Q45",
+     "test": "items entering with their Read record id and text hash",
+     "threshold": "100%",
+     "status": "rule",
+     "runs": 1,
+     "last": "{'gate': 'Q45', 'pass': True, 'thin': True, 'value': 'q45_entry_check.py: Read id, text hash, hash recomputes and chars "
+    }
+   ],
+   "tasks": [
+    {
+     "id": "T205",
+     "title": "Extract: every span points at its exact source characters",
+     "status": "completed"
+    },
+    {
+     "id": "T210",
+     "title": "Extract: entities and relations scored on outside truth",
+     "status": "completed"
+    }
+   ]
+  },
+  {
+   "id": "connect",
+   "name": "Connect",
+   "question": "What supports, contradicts or repeats this?",
+   "goal": "Statements are linked across items with their evidence, and the ontology changes only by rule.",
+   "chain": [
+    {
+     "name": "identity_g4",
+     "gate": "G4",
+     "kind": "tool",
+     "version": "raw_core.build_rec + g4_align.align (G4/G5 v1, unmeasured)",
+     "states": {
+      "deferred": 78
+     },
+     "p50": null
+    },
+    {
+     "name": "contradictions",
+     "gate": "G4",
+     "kind": "tool",
+     "version": "g4_align.contradict_edges (window 7 days, polarity and rise/",
+     "states": {
+      "deferred": 78
+     },
+     "p50": null
+    },
+    {
+     "name": "journal_durable",
+     "gate": "G4",
+     "kind": "tool",
+     "version": "journal.py Durable (journal-v0 keys, MIRROR_RULE on)",
+     "states": {
+      "ran": 78
+     },
+     "p50": 0.7
+    },
+    {
+     "name": "capability_list",
+     "gate": "G4",
+     "kind": "tool",
+     "version": "t230 capability_tiers + t222 candidates",
+     "states": {
+      "empty": 61,
+      "ran": 17
+     },
+     "p50": 0.0
+    }
+   ],
+   "gates": [
+    {
+     "id": "Q36",
+     "test": "duplicate evidence members after replay",
+     "threshold": "zero",
+     "status": "rule",
+     "runs": 2,
+     "last": "{'gate': 'Q36', 'pass': True, 'thin': True, 'value': 'check-consolidate.py --trace runs-e2e-104: both replay checks PASS"
+    },
+    {
+     "id": "Q37",
+     "test": "unauthorised disclosure in policy test cases",
+     "threshold": "zero",
+     "status": "rule",
+     "runs": 1,
+     "last": "{'gate': 'Q37', 'pass': False, 'thin': True, 'value': 'q37_policy_cases.py: no policy case set on disk; builder wrote a "
+    },
+    {
+     "id": "Q38",
+     "test": "typed graph invariants on committed changes",
+     "threshold": "all hold",
+     "status": "rule",
+     "runs": 1,
+     "last": "{'gate': 'Q38', 'pass': False, 'thin': True, 'value': 'check-t211.py: G1 detector self-test 14 of 14, G2 real replay aft"
+    },
+    {
+     "id": "Q46",
+     "test": "statements entering with item id and character span",
+     "threshold": "100%",
+     "status": "rule",
+     "runs": 1,
+     "last": "{'gate': 'Q46', 'pass': True, 'thin': False, 'value': 'q46_entry_provenance.py: 5414 of 5414 claims and 5416 of 5416 evi"
+    }
+   ],
+   "tasks": [
+    {
+     "id": "T206",
+     "title": "Connect: links keep sources and add no duplicates on replay",
+     "status": "completed"
+    },
+    {
+     "id": "T211",
+     "title": "Connect: typed graph invariants hold on every commit",
+     "status": "completed"
+    },
+    {
+     "id": "T213",
+     "title": "Connect: copies are not counted as independent support",
+     "status": "completed"
+    }
+   ]
+  },
+  {
+   "id": "knowledge",
+   "name": "Knowledge",
+   "question": "What is developing, and how has it changed?",
+   "goal": "Developments and concepts are carried across windows with stable ids.",
+   "chain": [
+    {
+     "name": "structure_pack",
+     "gate": "G5",
+     "kind": "pack",
+     "version": "structure_pack.Pack (WordNet placement on the IPTC tree; the",
+     "states": {
+      "ran": 78
+     },
+     "p50": 46.5
+    },
+    {
+     "name": "novelty",
+     "gate": "G5",
+     "kind": "model",
+     "version": null,
+     "states": {
+      "not_attached": 78
+     },
+     "p50": null
+    }
+   ],
+   "gates": [
+    {
+     "id": "Q39",
+     "test": "grouping F1 on ECB+ against headline only",
+     "threshold": "above headline only",
+     "status": "provisional",
+     "runs": 2,
+     "last": "{'gate': 'Q39', 'pass': False, 'thin': False, 'value': 'check-developments-ecb.py --json on its own public ECB+ fixture "
+    },
+    {
+     "id": "Q47",
+     "test": "evidence members entering with their source statements",
+     "threshold": "100%",
+     "status": "rule",
+     "runs": 1,
+     "last": "{'gate': 'Q47', 'pass': True, 'thin': False, 'value': 'check-t212-entry-reorder.py: windows runs-e2e-101 847 of 847 and "
+    }
+   ],
+   "tasks": [
+    {
+     "id": "T207",
+     "title": "Knowledge: developments group better than the headline alone",
+     "status": "dropped"
+    },
+    {
+     "id": "T212",
+     "title": "Knowledge: developments group better than the headline",
+     "status": "completed"
+    }
+   ]
+  },
+  {
+   "id": "world-state",
+   "name": "World state",
+   "question": "What is the state of each tracked resource now?",
+   "goal": "Each resource shows its state, its evidence and how fresh and covered it is.",
+   "chain": [],
+   "gates": [
+    {
+     "id": "Q40",
+     "test": "event-peak hit rate against Wikipedia Current Events",
+     "threshold": "0.80, chance reported beside it",
+     "status": "provisional",
+     "runs": 2,
+     "last": "{'gate': 'Q40', 'pass': False, 'thin': False, 'value': 'simulation/check-truth.py: event peak 25 hits of 122 checkable u"
+    },
+    {
+     "id": "Q48",
+     "test": "edges entering with a source pointer",
+     "threshold": "100%",
+     "status": "rule",
+     "runs": 1,
+     "last": "{'gate': 'Q48', 'pass': False, 'thin': False, 'value': 'check-q48-edges.py on runs-e2e-104: 242 of 290 evidence edges ca"
+    }
+   ],
+   "tasks": [
+    {
+     "id": "T208",
+     "title": "World state: each resource shows state and its evidence",
+     "status": "completed"
+    }
+   ]
+  },
+  {
+   "id": "decision",
+   "name": "Decision",
+   "question": "What can we answer, and what must we leave open?",
+   "goal": "Every field answers, is marked provisional, or abstains with a reason, and every answer shows its claims.",
+   "chain": [
+    {
+     "name": "decider",
+     "gate": "G3b",
+     "kind": "tool",
+     "version": "decider.py (Lean-checked)",
+     "states": {
+      "ran": 78
+     },
+     "p50": 0.1
+    }
+   ],
+   "gates": [
+    {
+     "id": "Q41",
+     "test": "outcomes carrying a reason",
+     "threshold": "100%",
+     "status": "rule",
+     "runs": 1,
+     "last": "{'gate': 'Q41', 'pass': False, 'thin': False, 'value': 'q41_q49_check.py on runs-e2e-104: 86 of 258 field outcomes carry"
+    },
+    {
+     "id": "Q42",
+     "test": "the ten cases T01 to T10 run through all stages",
+     "threshold": "every case shows its expected behaviour; pass or fail printed per case",
+     "status": "rule",
+     "runs": 1,
+     "last": "{'gate': 'Q42', 'pass': False, 'thin': True, 'value': 'q42_cases.py: 5 of 10 cases pass (T03 T04 T05 T09 T10 fail); it r"
+    },
+    {
+     "id": "Q49",
+     "test": "field inputs entering with a producer name, or marked not attached",
+     "threshold": "100%",
+     "status": "rule",
+     "runs": 1,
+     "last": "{'gate': 'Q49', 'pass': True, 'thin': False, 'value': 'q41_q49_check.py: 1032 of 1032 stage inputs name a producer or no"
+    }
+   ],
+   "tasks": [
+    {
+     "id": "T209",
+     "title": "Decision: every field answers or abstains with a reason",
+     "status": "completed"
+    },
+    {
+     "id": "T214",
+     "title": "Decision: answers score against outside truth",
+     "status": "completed"
+    },
+    {
+     "id": "T215",
+     "title": "Decision: one answer traces back to the source bytes",
+     "status": "completed"
+    }
+   ]
+  }
+ ],
+ "history": [
+  {
+   "window": "runs-v2",
+   "version": "live-trace-v2",
+   "code": "cc80faef",
+   "date": "2026-11-18",
+   "traced": 3609,
+   "p50": 107.9,
+   "p90": 493.25,
+   "over": 0.035,
+   "errors": 0,
+   "story_type": 0.814,
+   "topic": 0.763,
+   "unplaced": 0.6814,
+   "topic_disagree": 0.5159,
+   "decider_abstain": 0.3713,
+   "small": false
+  },
+  {
+   "window": "runs-v3-journal",
+   "version": "live-trace-v2",
+   "code": "26286b39",
+   "date": "2026-11-18",
+   "traced": 2260,
+   "p50": 124.69,
+   "p90": 495.64,
+   "over": 0.046,
+   "errors": 0,
+   "story_type": 0.829,
+   "topic": 0.751,
+   "unplaced": 0.6836,
+   "topic_disagree": 0.5518,
+   "decider_abstain": 0.373,
+   "small": false
+  },
+  {
+   "window": "runs-v4-journal",
+   "version": "live-trace-v2",
+   "code": "26b3ef09",
+   "date": "2026-11-18",
+   "traced": 2268,
+   "p50": 126.03,
+   "p90": 501.92,
+   "over": 0.045,
+   "errors": 0,
+   "story_type": 0.829,
+   "topic": 0.75,
+   "unplaced": 0.6847,
+   "topic_disagree": 0.5516,
+   "decider_abstain": 0.373,
+   "small": false
+  },
+  {
+   "window": "runs-v6",
+   "version": "live-trace-v2",
+   "code": "9d5f5d64",
+   "date": "2026-11-18",
+   "traced": 3598,
+   "p50": 107.14,
+   "p90": 497.89,
+   "over": 0.039,
+   "errors": 0,
+   "story_type": 0.814,
+   "topic": 0.762,
+   "unplaced": 0.6807,
+   "topic_disagree": 0.5114,
+   "decider_abstain": 0.3722,
+   "small": false
+  },
+  {
+   "window": "runs-v7",
+   "version": "live-trace-v3",
+   "code": "2786b809",
+   "date": "2026-11-18",
+   "traced": 3600,
+   "p50": 107.6,
+   "p90": 495.53,
+   "over": 0.035,
+   "errors": 0,
+   "story_type": 0.814,
+   "topic": 0.762,
+   "unplaced": 0.6806,
+   "topic_disagree": 0.4758,
+   "decider_abstain": 0.3719,
+   "small": false
+  },
+  {
+   "window": "trace (v1 era)",
+   "version": "live-trace-v1",
+   "code": "5ce7bce6",
+   "date": "2026-11-18",
+   "traced": 154,
+   "p50": 127.18,
+   "p90": 430.24,
+   "over": 0.058,
+   "errors": 0,
+   "story_type": 0.792,
+   "topic": 0.74,
+   "unplaced": 0.8117,
+   "topic_disagree": 0.7857,
+   "decider_abstain": 0.3961,
+   "small": false
+  },
+  {
+   "window": "runs-v3",
+   "version": "live-trace-v2",
+   "code": "65265e91",
+   "date": "2026-11-19",
+   "traced": 2538,
+   "p50": 174.12,
+   "p90": 481.31,
+   "over": 0.03,
+   "errors": 0,
+   "story_type": 0.849,
+   "topic": 0.762,
+   "unplaced": 0.7132,
+   "topic_disagree": 0.5303,
+   "decider_abstain": 0.3432,
+   "small": false
+  },
+  {
+   "window": "runs-v5",
+   "version": "live-trace-v2",
+   "code": "142884c0",
+   "date": "2026-11-19",
+   "traced": 2559,
+   "p50": 136.22,
+   "p90": 431.23,
+   "over": 0.016,
+   "errors": 0,
+   "story_type": 0.85,
+   "topic": 0.763,
+   "unplaced": 0.7132,
+   "topic_disagree": 0.5307,
+   "decider_abstain": 0.3419,
+   "small": false
+  },
+  {
+   "window": "runs-fwd1",
+   "version": "live-trace-v3",
+   "code": "2786b809",
+   "date": "2026-11-20",
+   "traced": 634,
+   "p50": 242.55,
+   "p90": 577.25,
+   "over": 0.087,
+   "errors": 0,
+   "story_type": 0.809,
+   "topic": 0.768,
+   "unplaced": 0.7177,
+   "topic_disagree": 0.4842,
+   "decider_abstain": 0.3707,
+   "small": false
+  },
+  {
+   "window": "runs-fwd2",
+   "version": "live-trace-v3",
+   "code": "2786b809",
+   "date": "2026-11-20",
+   "traced": 284,
+   "p50": 126.33,
+   "p90": 580.15,
+   "over": 0.077,
+   "errors": 0,
+   "story_type": 0.831,
+   "topic": 0.739,
+   "unplaced": 0.6761,
+   "topic_disagree": 0.5,
+   "decider_abstain": 0.3732,
+   "small": false
+  },
+  {
+   "window": "runs-fwd3",
+   "version": "live-trace-v3",
+   "code": "2786b809",
+   "date": "2026-11-20",
+   "traced": 230,
+   "p50": 121.1,
+   "p90": 559.44,
+   "over": 0.074,
+   "errors": 0,
+   "story_type": 0.861,
+   "topic": 0.757,
+   "unplaced": 0.7,
+   "topic_disagree": 0.4783,
+   "decider_abstain": 0.3565,
+   "small": false
+  },
+  {
+   "window": "runs-fwd4",
+   "version": "live-trace-v3",
+   "code": "f6366ece",
+   "date": "2026-11-20",
+   "traced": 876,
+   "p50": 294.05,
+   "p90": 536.36,
+   "over": 0.058,
+   "errors": 0,
+   "story_type": 0.858,
+   "topic": 0.744,
+   "unplaced": 0.7215,
+   "topic_disagree": 0.4863,
+   "decider_abstain": 0.3596,
+   "small": false
+  },
+  {
+   "window": "runs-e2e-1",
+   "version": "live-trace-v4",
+   "code": "d374be32",
+   "date": "2026-11-21",
+   "traced": 45,
+   "p50": 438.58,
+   "p90": 860.36,
+   "over": 0.356,
+   "errors": 0,
+   "story_type": 0.822,
+   "topic": 0.778,
+   "unplaced": 0.6444,
+   "topic_disagree": 0.4667,
+   "decider_abstain": 0.3556,
+   "small": true
+  },
+  {
+   "window": "runs-e2e-101",
+   "version": "live-trace-v4",
+   "code": "38bccb1a",
+   "date": "2026-11-21",
+   "traced": 464,
+   "p50": 352.1,
+   "p90": 655.39,
+   "over": 0.14,
+   "errors": 0,
+   "story_type": 0.858,
+   "topic": 0.774,
+   "unplaced": 0.806,
+   "topic_disagree": 0.6207,
+   "decider_abstain": 0.3341,
+   "small": false
+  },
+  {
+   "window": "runs-e2e-2",
+   "version": "live-trace-v4",
+   "code": "d374be32",
+   "date": "2026-11-21",
+   "traced": 5,
+   "p50": 165.55,
+   "p90": 176.13,
+   "over": 0.0,
+   "errors": 0,
+   "story_type": 0.4,
+   "topic": 1.0,
+   "unplaced": 0.4,
+   "topic_disagree": 0.6,
+   "decider_abstain": 0.6,
+   "small": true
+  },
+  {
+   "window": "runs-e2e-3",
+   "version": "live-trace-v4",
+   "code": "d374be32",
+   "date": "2026-11-21",
+   "traced": 47,
+   "p50": 139.0,
+   "p90": 728.52,
+   "over": 0.17,
+   "errors": 0,
+   "story_type": 0.936,
+   "topic": 0.766,
+   "unplaced": 0.5957,
+   "topic_disagree": 0.5957,
+   "decider_abstain": 0.2766,
+   "small": true
+  },
+  {
+   "window": "runs-e2e-4",
+   "version": "live-trace-v4",
+   "code": "d374be32",
+   "date": "2026-11-21",
+   "traced": 60,
+   "p50": 135.73,
+   "p90": 750.66,
+   "over": 0.2,
+   "errors": 0,
+   "story_type": 0.883,
+   "topic": 0.8,
+   "unplaced": 0.6,
+   "topic_disagree": 0.5833,
+   "decider_abstain": 0.2833,
+   "small": true
+  },
+  {
+   "window": "runs-e2e-5",
+   "version": "live-trace-v4",
+   "code": "d374be32",
+   "date": "2026-11-21",
+   "traced": 34,
+   "p50": 410.23,
+   "p90": 1052.42,
+   "over": 0.353,
+   "errors": 0,
+   "story_type": 0.853,
+   "topic": 0.853,
+   "unplaced": 0.6471,
+   "topic_disagree": 0.5588,
+   "decider_abstain": 0.2647,
+   "small": true
+  },
+  {
+   "window": "runs-e2e-6",
+   "version": "live-trace-v4",
+   "code": "d374be32",
+   "date": "2026-11-21",
+   "traced": 4,
+   "p50": 738.15,
+   "p90": 1141.58,
+   "over": 0.75,
+   "errors": 0,
+   "story_type": 1.0,
+   "topic": 0.5,
+   "unplaced": 1.0,
+   "topic_disagree": 0.75,
+   "decider_abstain": 0.5,
+   "small": true
+  },
+  {
+   "window": "runs-e2e-102",
+   "version": "live-trace-v4",
+   "code": "ab978264",
+   "date": "2026-11-25",
+   "traced": 904,
+   "p50": 313.29,
+   "p90": 687.12,
+   "over": 0.17,
+   "errors": 0,
+   "story_type": 0.857,
+   "topic": 0.769,
+   "unplaced": 0.7456,
+   "topic_disagree": 0.469,
+   "decider_abstain": 0.3363,
+   "small": false
+  },
+  {
+   "window": "runs-e2e-104",
+   "version": "live-trace-v4",
+   "code": "cf5b8e74",
+   "date": "2026-12-07",
+   "traced": 43,
+   "p50": 457.94,
+   "p90": 744.73,
+   "over": 0.233,
+   "errors": 0,
+   "story_type": 0.86,
+   "topic": 0.791,
+   "unplaced": 0.7907,
+   "topic_disagree": 0.4884,
+   "decider_abstain": 0.3256,
+   "small": true
+  },
+  {
+   "window": "runs-e2e-105",
+   "version": "live-trace-v4",
+   "code": "cf5b8e74",
+   "date": "2026-12-07",
+   "traced": 78,
+   "p50": 262.89,
+   "p90": 882.05,
+   "over": 0.205,
+   "errors": 0,
+   "story_type": 0.885,
+   "topic": 0.679,
+   "unplaced": 0.6795,
+   "topic_disagree": 0.4103,
+   "decider_abstain": 0.4103,
+   "small": true
+  }
+ ],
+ "by_version": [
+  {
+   "version": "live-trace-v1",
+   "windows": 1,
+   "items": 154,
+   "p50": 127,
+   "p90": 430,
+   "story_type": 0.792,
+   "topic": 0.74
+  },
+  {
+   "version": "live-trace-v2",
+   "windows": 6,
+   "items": 16832,
+   "p50": 125,
+   "p90": 494,
+   "story_type": 0.829,
+   "topic": 0.762
+  },
+  {
+   "version": "live-trace-v3",
+   "windows": 5,
+   "items": 5624,
+   "p50": 126,
+   "p90": 559,
+   "story_type": 0.831,
+   "topic": 0.757
+  },
+  {
+   "version": "live-trace-v4",
+   "windows": 2,
+   "items": 1368,
+   "p50": 333,
+   "p90": 671,
+   "story_type": 0.857,
+   "topic": 0.772
+  }
+ ],
+ "gate_readings": [
+  {
+   "id": "Q01",
+   "stage": "frame",
+   "side": "exit",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q01', 'pass': True, 'value': '11 of 11 cards pass the card checker (verify_t1.sh)', 'n_in': 11, 'n_pass': 11, 'task': 'T1', 'ts': "
+  },
+  {
+   "id": "Q02",
+   "stage": "frame",
+   "side": "exit",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q02', 'pass': True, 'value': 'targets and cap on record: PLAN owner decisions 1,3,4; D9, D10; sign-off L94', 'task': 'T1', 'ts': '"
+  },
+  {
+   "id": "Q05",
+   "stage": "define",
+   "side": "exit",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q05', 'pass': False, 'value': 'leakage_check.py near-duplicates against the training pool: sealed set 8 of 1500 flagged (0.53%), d"
+  },
+  {
+   "id": "Q06",
+   "stage": "define",
+   "side": "exit",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q06', 'pass': True, 'value': '6 of 6 fingerprints match (verify_t1.sh)', 'n_in': 6, 'n_pass': 6, 'task': 'T1', 'ts': '2026-10-31T0"
+  },
+  {
+   "id": "Q07",
+   "stage": "teach",
+   "side": "entry",
+   "status": "rule",
+   "runs": 2,
+   "last": "{'gate': 'Q07', 'pass': False, 'value': '43,560 of 46,714 pool items have a date, a source and 40+ characters; 3,154 fail (the nr files carr"
+  },
+  {
+   "id": "Q08",
+   "stage": "teach",
+   "side": "entry",
+   "status": "provisional",
+   "runs": 2,
+   "last": "{'gate': 'Q08', 'pass': False, 'value': '46,713 of 46,714 pool items have 40+ characters', 'n_in': 46714, 'n_pass': 46713, 'task': 'T8', 'ts"
+  },
+  {
+   "id": "Q09",
+   "stage": "teach",
+   "side": "entry",
+   "status": "rule",
+   "runs": 2,
+   "last": "{'gate': 'Q09', 'pass': False, 'value': '1,246 of 24,775 labelled items have a near-twin at word-trigram cosine 0.8 (t1_dupes.json; TF-IDF c"
+  },
+  {
+   "id": "Q10",
+   "stage": "teach",
+   "side": "entry",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q10', 'pass': True, 'value': '0 of 24,999 sample items in the frozen test or the near-duplicate list (runs/p5/manifest.json)', 'n_"
+  },
+  {
+   "id": "Q11",
+   "stage": "teach",
+   "side": "exit",
+   "status": "provisional",
+   "runs": 2,
+   "last": "{'gate': 'Q11', 'pass': True, 'value': 'gate-flagged items carry a condition 60.9% vs 6.5% unflagged, 9.4x (bar 1.5x), 5,897 and 18,886 item"
+  },
+  {
+   "id": "Q14",
+   "stage": "teach",
+   "side": "exit",
+   "status": "provisional",
+   "runs": 4,
+   "last": "{'gate': 'Q14', 'pass': True, 'value': '46,551 of 46,991 label rows pass the schema (99.06%); bar 95%', 'n_in': 46991, 'n_pass': 46551, 'tas"
+  },
+  {
+   "id": "Q15",
+   "stage": "teach",
+   "side": "exit",
+   "status": "rule",
+   "runs": 3,
+   "last": "{'gate': 'Q15', 'pass': True, 'value': '46,551 of 46,551 labels carry teacher, model, prompt version, date and text sha', 'n_in': 46551, 'n_"
+  },
+  {
+   "id": "Q17",
+   "stage": "teach",
+   "side": "exit",
+   "status": "provisional",
+   "runs": 3,
+   "last": "{'gate': 'Q17', 'pass': True, 'value': '37 of 38 conditions have 30+ Haiku positives (bar 25 of 38); short: mineral_scarcity', 'n_in': 38, '"
+  },
+  {
+   "id": "Q18",
+   "stage": "teach",
+   "side": "exit",
+   "status": "rule",
+   "runs": 6,
+   "last": "{'gate': 'Q18', 'pass': True, 'value': 'Haiku labelling spend 3.79 USD (summed spend.jsonl) against the T05 cap 20 USD', 'task': 'T8', 'ts':"
+  },
+  {
+   "id": "Q19",
+   "stage": "train",
+   "side": "entry",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q19', 'pass': True, 'value': 'export dry run: 0 frozen-test ids and 0 near-duplicates in train/dev (runs/p8/dryrun/manifest.json)'"
+  },
+  {
+   "id": "Q25",
+   "stage": "prove",
+   "side": "exit",
+   "status": "rule",
+   "runs": 119,
+   "last": "{'gate': 'Q25', 'pass': True, 'field': 'size_within_one', 'version': 'v6b-student', 'engine': 'BitMob Expert 1', 'n_in': 46, 'agree': 0.935,"
+  },
+  {
+   "id": "Q26",
+   "stage": "prove",
+   "side": "exit",
+   "status": "rule",
+   "runs": 38,
+   "last": "{'gate': 'Q26', 'pass': True, 'field': 'size_within_one', 'version': 'v5-leaf', 'engine': 'BitMob Expert 1', 'value': 'size_within_one: v5-l"
+  },
+  {
+   "id": "Q28",
+   "stage": "prove",
+   "side": "exit",
+   "status": "provisional",
+   "runs": 10,
+   "last": "{'gate': 'Q28', 'pass': True, 'version': 'v5-leaf', 'engine': 'BitMob Expert 1', 'ram_mb_peak': 643, 'ram_mb_after_load': 511, 'file_mb': 98"
+  },
+  {
+   "id": "Q30",
+   "stage": "read",
+   "side": "exit",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q30', 'pass': True, 'thin': True, 'value': 'verify_trace.py PASS on window runs-e2e-104: 43 of 43 lines (schema, chain, text sha1,"
+  },
+  {
+   "id": "Q31",
+   "stage": "read",
+   "side": "exit",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q31', 'pass': True, 'thin': True, 'value': 'q31_chunking_replay.py: 3 chunkings (one chunk, 7s, 1s reversed) give the same sha256 "
+  },
+  {
+   "id": "Q32",
+   "stage": "understand",
+   "side": "exit",
+   "status": "provisional",
+   "runs": 1,
+   "last": "{'gate': 'Q32', 'pass': False, 'thin': True, 'value': 'fields_table.py: 30 fields, 0 measured, 30 unmeasured (no outside truth map on disk);"
+  },
+  {
+   "id": "Q33",
+   "stage": "understand",
+   "side": "exit",
+   "status": "provisional",
+   "runs": 1,
+   "last": "{'gate': 'Q33', 'pass': False, 'thin': True, 'value': 'q33_latency.py saved ms n=43: p50 458, p90 740, p95 849, p99 1146; 12 of 43 at or und"
+  },
+  {
+   "id": "Q34",
+   "stage": "extract",
+   "side": "exit",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q34', 'pass': False, 'thin': False, 'value': 'q34_offset_check.py on runs-e2e-104: 5994 statements all resolve; of 4893 with quote"
+  },
+  {
+   "id": "Q35",
+   "stage": "extract",
+   "side": "exit",
+   "status": "provisional",
+   "runs": 1,
+   "last": "{'gate': 'Q35', 'pass': False, 'thin': False, 'value': 't210_run.py then score_spans.py (scorer sha 47d2b656), Few-NERD test unseen-name spl"
+  },
+  {
+   "id": "Q36",
+   "stage": "connect",
+   "side": "exit",
+   "status": "rule",
+   "runs": 2,
+   "last": "{'gate': 'Q36', 'pass': True, 'thin': True, 'value': 'check-consolidate.py --trace runs-e2e-104: both replay checks PASS (same sha, inputs t"
+  },
+  {
+   "id": "Q37",
+   "stage": "connect",
+   "side": "exit",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q37', 'pass': False, 'thin': True, 'value': 'q37_policy_cases.py: no policy case set on disk; builder wrote a NEW list of 3 synthe"
+  },
+  {
+   "id": "Q38",
+   "stage": "connect",
+   "side": "exit",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q38', 'pass': False, 'thin': True, 'value': 'check-t211.py: G1 detector self-test 14 of 14, G2 real replay after every committed c"
+  },
+  {
+   "id": "Q39",
+   "stage": "knowledge",
+   "side": "exit",
+   "status": "provisional",
+   "runs": 2,
+   "last": "{'gate': 'Q39', 'pass': False, 'thin': False, 'value': 'check-developments-ecb.py --json on its own public ECB+ fixture (206 test docs): dev"
+  },
+  {
+   "id": "Q40",
+   "stage": "world-state",
+   "side": "exit",
+   "status": "provisional",
+   "runs": 2,
+   "last": "{'gate': 'Q40', 'pass': False, 'thin': False, 'value': 'simulation/check-truth.py: event peak 25 hits of 122 checkable units, rate 0.2049 ag"
+  },
+  {
+   "id": "Q41",
+   "stage": "decision",
+   "side": "exit",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q41', 'pass': False, 'thin': False, 'value': 'q41_q49_check.py on runs-e2e-104: 86 of 258 field outcomes carry a reason text (33.3"
+  },
+  {
+   "id": "Q42",
+   "stage": "decision",
+   "side": "exit",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q42', 'pass': False, 'thin': True, 'value': 'q42_cases.py: 5 of 10 cases pass (T03 T04 T05 T09 T10 fail); it reads the recorded F6"
+  },
+  {
+   "id": "Q43",
+   "stage": "read",
+   "side": "entry",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q43', 'pass': False, 'thin': False, 'value': 'q43_adapter_permission.py on runs-e2e-104: permission named 43 of 43 (public-news), "
+  },
+  {
+   "id": "Q44",
+   "stage": "understand",
+   "side": "entry",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q44', 'pass': True, 'thin': True, 'value': 'q44_entry.py on runs-e2e-104: Read id and text hash on 43 of 43 items. Re-run by main "
+  },
+  {
+   "id": "Q45",
+   "stage": "extract",
+   "side": "entry",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q45', 'pass': True, 'thin': True, 'value': 'q45_entry_check.py: Read id, text hash, hash recomputes and chars match on 43 of 43 it"
+  },
+  {
+   "id": "Q46",
+   "stage": "connect",
+   "side": "entry",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q46', 'pass': True, 'thin': False, 'value': 'q46_entry_provenance.py: 5414 of 5414 claims and 5416 of 5416 evidence members carry "
+  },
+  {
+   "id": "Q47",
+   "stage": "knowledge",
+   "side": "entry",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q47', 'pass': True, 'thin': False, 'value': 'check-t212-entry-reorder.py: windows runs-e2e-101 847 of 847 and runs-e2e-102 1212 of"
+  },
+  {
+   "id": "Q48",
+   "stage": "world-state",
+   "side": "entry",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q48', 'pass': False, 'thin': False, 'value': 'check-q48-edges.py on runs-e2e-104: 242 of 290 evidence edges carry a valid source p"
+  },
+  {
+   "id": "Q49",
+   "stage": "decision",
+   "side": "entry",
+   "status": "rule",
+   "runs": 1,
+   "last": "{'gate': 'Q49', 'pass': True, 'thin': False, 'value': 'q41_q49_check.py: 1032 of 1032 stage inputs name a producer or not_attached (172 not_"
+  }
+ ],
+ "gates_total": 49,
+ "factory": [
+  {
+   "model": "Domain (topic, 49 classes)",
+   "v1": "encoder 0.82 vs Sonnet; v6b-student already live",
+   "status": "v1 trained, not adopted"
+  },
+  {
+   "model": "Function (story type, 4)",
+   "v1": "0.92 vs Sonnet",
+   "status": "v1 trained, not adopted"
+  },
+  {
+   "model": "Condition (present, yes/no)",
+   "v1": "F1 0.66, interval spans zero; at a lowered threshold (dev recall 0.80) sealed precision 0.57, recall 0.79, agreement 0.911 vs always-no 0.891; an event-trigger AND does not help (T37)",
+   "status": "v1 weak"
+  },
+  {
+   "model": "Condition (per kind)",
+   "v1": "sealed micro-F1 0.811-0.825 (141 items with a condition) vs most-common-kind 0.10; says which kind, given a condition exists",
+   "status": "v1 candidate, not adopted"
+  },
+  {
+   "model": "Area",
+   "v1": "none",
+   "status": "draft table of ~120 IPTC terms; against MN-DS human IPTC level 2 the mapping is right 25-27% (embedding), 29.6% with a CPU zero-shot rerank fused in (T80-T82); top-5 ceiling 54%; no Area model yet"
+  },
+  {
+   "model": "Capability",
+   "v1": "none",
+   "status": "waits on Area"
+  },
+  {
+   "model": "Novelty",
+   "v1": "none",
+   "status": "waits on Area"
+  },
+  {
+   "model": "Understanding (claims/triples)",
+   "v1": "none",
+   "status": "measured, weak; being rebuilt on a better extractor"
+  },
+  {
+   "model": "Size level (max_level)",
+   "v1": "dev accuracy 0.638-0.641 vs majority-level 0.507; dev split only, the sealed set has no size labels",
+   "status": "v1 candidate on dev only, not adopted"
+  },
+  {
+   "model": "Function (opinion or fact)",
+   "v1": "answers 57% of reads at TPR 0.95 and FPR 0.0025 vs Jev; hybrid matches Jev against CheckThat human labels",
+   "status": "candidate, answer-when-sure; not adopted"
+  },
+  {
+   "model": "Clef attributes (15 with 200+ positives)",
+   "v1": "mean coverage 38% (24 to 68%), FPR tail noisy",
+   "status": "measured, agreement with Clef only"
+  }
+ ],
+ "automation": {
+  "report": "python3 opkp.py report",
+  "run_dry": "python3 opkp.py run --minutes 45",
+  "run": "python3 opkp.py run --minutes 45 --go"
+ }
+}

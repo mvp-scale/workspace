@@ -33,6 +33,7 @@ Update 2026-12-03 (loop on HOLD, D57 L3037): the Developments tab now shows the 
 | Page | URL | What it shows | Built by | Data |
 |---|---|---|---|---|
 | Knowledge pipeline | http://localhost:8100/mockups/knowledge-raw/index.html | Status (checklist rows + ratchet), Knowledge, Concepts, Developments views over the staged areas c1, mix, u1 and the stream window | `simulation/server.py` feeds via the console `/sim-api/` pass-through; `simulation/check-alignment.py` writes `status.json` | `knowledge-raw/status.json`, `/api/raw/*` |
+| News (starter, working name) | http://localhost:8100/mockups/knowledge-news/index.html | How the pipeline runs on live news: health chip, newest window against the 300/600 ms bars, per-step outcomes and median ms, every window run. Counts only, no article text | `integration-2026-12-05/pipeline-mock/opkp.py report` writes data.json; copy it to `demo/mockups/knowledge-news/data.json` | static file, fetched by the page |
 | Morning Brief (mock-up) | http://localhost:8100/mockups/knowledge-raw/executive-brief.html | Consume design D1 (L3003) | hand-built | inline |
 | Knowledge Ladder (mock-up) | http://localhost:8100/mockups/knowledge-raw/brief-mockup.html | Ladder mock-up | hand-built | inline |
 
