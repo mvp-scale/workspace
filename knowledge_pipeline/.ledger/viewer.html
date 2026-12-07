@@ -731,15 +731,16 @@ function engineView() {
 }
 
 /* ---------- Quality: the gate map, in and out ---------- */
-const gtone = (g) => (!g.last ? 'quiet' : g.last.pass ? (g.last.thin ? 'warn' : 'good') : 'stop');
+const UNSURE = new Set(['Q36']); /* corrected to UNSURE at ledger L3629 */
+const gtone = (g) => (!g.last || UNSURE.has(g.id) ? 'quiet' : g.last.pass ? (g.last.thin ? 'warn' : 'good') : 'stop');
 const gateSq = (g) => h('button', { class: `gq t-${gtone(g)}${g.last ? '' : ' none'}${g.relaxed ? ' rx' : ''}${g.status === 'provisional' ? ' prov' : ''}`, onclick: () => open('gate', g.id),
-  title: `${g.id} ${g.dimension}: ${g.test} (${g.threshold})`, 'aria-label': `${g.id} ${g.dimension}: ${g.last ? (g.last.pass ? 'passing' : 'failing') : 'not measured'}`, text: g.relaxed ? '!' : '' });
+  title: `${g.id} ${g.dimension}: ${g.test} (${g.threshold}) · truth: ${g.truth_source || 'not recorded'}`, 'aria-label': `${g.id} ${g.dimension}: ${!g.last ? 'not measured' : UNSURE.has(g.id) ? 'unsure' : g.last.pass ? 'passing' : 'failing'}`, text: g.relaxed ? '!' : '' });
 function quality() {
-  const G = D.gates, M = G.filter((g) => g.last), P = M.filter((g) => g.last.pass), F = M.length - P.length, R = D.ratchet.relaxations;
-  const counted = G.filter((g) => g.last && g.last.n_in), rolled = counted.reduce((a, g) => a * (g.last.n_pass / g.last.n_in), 1);
+  const G = D.gates, M = G.filter((g) => g.last), P = M.filter((g) => g.last.pass && !UNSURE.has(g.id)), F = M.filter((g) => !g.last.pass).length, R = D.ratchet.relaxations;
+  const counted = G.filter((g) => g.last && g.last.n_in), outside = P.filter((g) => /^outside/.test(g.truth_source || '')).length;
   const kpi = (n, l, sub, c) => h('div', { class: 'card kpi' }, h('div', { class: `big num${c ? ` t-${c}` : ''}`, style: c ? 'color:var(--c)' : null, text: n }), h('div', { class: 'l', text: l }), sub ? h('div', { class: 'mt', text: sub }) : null);
-  const kpis = h('div', { class: 'kpis' }, kpi(`${M.length}/${G.length}`, 'gates measured'), kpi(P.length, 'passing', null, P.length ? 'good' : null), kpi(F, 'failing', null, F ? 'stop' : null),
-    kpi(R.length, 'bars lowered', R.length ? 'see below' : 'the bar has held', R.length ? 'stop' : 'good'), kpi(counted.length ? `${Math.round(100 * rolled)}%` : '—', 'rolled yield', counted.length ? `across ${counted.length} counted gates` : 'no counts yet'));
+  const kpis = h('div', { class: 'kpis' }, kpi(`${M.length}/${G.length}`, 'gates measured'), kpi(F, 'failing', null, F ? 'stop' : null),
+    kpi(R.length, 'bars lowered', R.length ? 'see below' : 'the bar has held', R.length ? 'stop' : 'good'), kpi(`${P.length}/${M.length}`, 'passing of measured', `${outside} checked against outside truth; the rest are structural checks`));
   const legend = h('div', { class: 'lg' }, [['good', 'Passing'], ['warn', 'Passing, thin margin'], ['stop', 'Failing'], ['quiet', 'Not measured']].map(([k, l]) => h('span', { class: `t-${k}` }, h('i', { class: `gq${k === 'quiet' ? ' none' : ''}`, style: 'width:12px;height:12px;border-radius:4px' }), l)),
     h('span', null, h('i', { class: 'gq t-good prov', style: 'width:12px;height:12px;border-radius:4px' }), 'Striped: provisional bar'), h('span', null, h('i', { class: 'gq t-good rx', style: 'width:12px;height:12px;border-radius:4px' }), 'Outlined: bar was lowered'));
   const rows = D.journey.map((s) => { const gs = G.filter((g) => g.stage === s.id); if (!gs.length) return null;
@@ -810,7 +811,7 @@ function gateSheet(g) {
   const rx = D.ratchet.relaxations.filter((r) => r.gate === g.id);
   return [h('div', { class: 'crumb' }, STG[g.stage] ? crumbBtn(STG[g.stage].name, 'stage', g.stage) : null, h('span', { text: '›' }), h('span', { text: g.side === 'entry' ? 'going in' : 'coming out' })),
     h('h2', { text: g.test }), h('div', { class: 'chips' }, h('span', { class: `pill t-${gtone(g)}`, text: st }), h('span', { class: 'tag', text: g.id }), h('span', { class: 'tag', text: g.dimension }), h('span', { class: 'tag', text: `applies to ${g.applies_to}` }),
-      h('span', { class: 'tag', text: g.status === 'provisional' ? 'provisional bar' : 'bar from a rule' })),
+      h('span', { class: 'tag', text: g.status === 'provisional' ? 'provisional bar' : 'bar from a rule' }), h('span', { class: 'tag', text: `truth: ${g.truth_source || 'not recorded'}` }), UNSURE.has(g.id) ? h('span', { class: 'tag', text: 'unsure (corrected L3629)' }) : null),
     kv('Bar', h('p', { text: g.threshold })), kv('Basis', h('p', { text: g.basis })), kv('Population', h('p', { text: g.population })),
     g.last ? kv('Latest', h('p', { text: `${g.last.value || (g.last.pass ? 'pass' : 'fail')}${g.last.n_in ? ` · ${g.last.n_pass}/${g.last.n_in} kept` : ''}` }), h('div', { class: 'mt', text: `${g.last.task || g.last.line} · ${ago(g.last.ts)}` })) : null,
     g.history.length > 1 ? kv('Runs', h('ol', { class: 'tl' }, g.history.slice().reverse().map((m) => h('li', { class: `t-${m.pass ? (m.thin ? 'warn' : 'good') : 'stop'}` }, h('b', { text: m.pass ? 'Pass' : 'Fail' }), ' ', h('span', { class: 'mt', text: ago(m.ts) }), m.value ? h('div', { class: 'sub', text: m.value }) : null)))) : null,
