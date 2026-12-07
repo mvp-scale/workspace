@@ -1,0 +1,6 @@
+# T196 notes (S builder, 2026-12-07; owner yes L3491). Synthetic tests only (scratchpad t196-synth); no real window touched.
+Files (projects/world-state/): t196_known.py (reads), t196_known_check.py, t196_cache_equal.py; developments_v0.py (+kwarg `sighting_log`, `_with_known`, CLI `--sighting-log`); ladder_v0.py (+kwarg `sighting_log`, CLI `--sighting-log`). Default OFF: with no log, ladder JSON is byte-identical to HEAD (synthetic test).
+Known before: story row (kind=story) with the same `art` under another window label than the window being built (label = sighting_store.window_label(trace)). Members get known_before, first_seen, shown_new (after cut and not known); the ladder does not count a known article as "after the cut". Anchor/assertion first_seen = earliest window (explicit order A,B in the check; else smallest row day, then label).
+Pile = one of the two ladder piles: historical runs-e2e-101 and live runs-e2e-102 (GO-history-2026-12-05.md:60; ledger-task-list.yaml:491).
+Commands: cd projects/world-state; CUDA_VISIBLE_DEVICES= /workspace/models/embed-zs/.venv/bin/python t196_known_check.py --log LOG --windowA runs-e2e-101 --windowB runs-e2e-102 --trace-b <trace of 102>; ... t196_cache_equal.py --pile <trace 101> --pile <trace 102> --log LOG
+Revert: git checkout developments_v0.py ladder_v0.py; delete t196_*.py.

@@ -37,9 +37,13 @@ def _majority(vals):
     top = sorted(c.items(), key=lambda kv: (-kv[1], str(kv[0])))[0]
     return top[0], top[1]
 
-def build(td, cut=None):
+def build(td, cut=None, sighting_log=None):
     td = os.path.abspath(td)
-    r = DV.build(td, None, cut)
+    r = DV.build(td, None, cut, sighting_log=sighting_log)
+    known = set()
+    if sighting_log:   # T196 (OFF by default): an article seen in another window is not counted as after the cut
+        import t196_known as KN, sighting_store as SS
+        known = KN.known_articles(KN.load(sighting_log), SS.window_label(td))
     if not r.get("exists"): return {"exists": False, "why": r.get("why") or "no developments for this window"}
     names = _names(); places = _article_places(td); arts = DV._articles(td)
     cut_seq = r["cut"]["seq"]
@@ -57,7 +61,7 @@ def build(td, cut=None):
             area, _ = _majority([ar for d, ar in pairs if d == dcode]) if ms else ("other", 0)   # then the Area most of those articles carry, so the (domain, Area) pair always exists among the articles
             share = round(dc[dcode] / len(ms), 3) if ms else 1.0
             mixed = bool(ms) and dc[dcode] * 2 <= len(ms)   # no strict majority of its articles carries the domain it is listed under: the page says so
-            after = sum(1 for m in ms if m.get("seq") is not None and m["seq"] > cut_seq)
+            after = sum(1 for m in ms if m.get("seq") is not None and m["seq"] > cut_seq and m["id"] not in known)
             moved = str(x.get("moved") or "").startswith("moved")
             homes.append({"id": x["id"], "kind": kind, "title": x["title"], "articles": x["articles"], "after": after, "moved": moved,
                           "certainty_word": x.get("certainty_word"), "disputed": bool(x.get("contradictions")), "domain": dcode, "area": area,
@@ -66,7 +70,7 @@ def build(td, cut=None):
     for a in arts:
         c = dom_of(a); d = doms.setdefault(c, {"code": c, "name": names.get(c, "unmapped"), "articles": 0, "after": 0, "in_development": 0, "areas": {}})
         ar = d["areas"].setdefault(area_of(a), {"area": area_of(a), "articles": 0, "after": 0, "developments": []})
-        isafter = a["seq"] is not None and a["seq"] > cut_seq
+        isafter = a["seq"] is not None and a["seq"] > cut_seq and a["id"] not in known
         d["articles"] += 1; ar["articles"] += 1
         if isafter: d["after"] += 1; ar["after"] += 1
         if a["id"] in in_dev: d["in_development"] += 1
@@ -91,7 +95,7 @@ def build(td, cut=None):
     rows.sort(key=lambda d: (-d["after"], -d["articles"], d["name"]))
     dcount = collections.Counter((a.get("published") or "")[:10] for a in arts if a.get("published"))
     days = sorted(d for d, n_ in dcount.items() if n_ >= 3)   # a day with fewer than 3 articles is a straggler, not a day read
-    return {"exists": True, "provisional": True, "window": r.get("window"), "cut": {k: r["cut"][k] for k in ("seq", "default_seq", "default_share", "articles_after")},
+    out = {"exists": True, "provisional": True, "window": r.get("window"), "cut": {k: r["cut"][k] for k in ("seq", "default_seq", "default_share", "articles_after")},
             "totals": {"articles": len(arts), "domains": len(rows), "areas": sum(len(d["areas"]) for d in rows), "developments": len(r["developments"]), "thin": len(r["thin"]),
                        "mixed": sum(r["mixed"] for r in rows), "after": sum(d["after"] for d in rows), "in_development": sum(d["in_development"] for d in rows), "days": days, "n_days": len(days)},
             "rows": rows,
@@ -100,10 +104,13 @@ def build(td, cut=None):
                       "a development is listed under the (domain, Area) most of its articles carry; mixed = no strict majority (a tie is broken by code order), and its split is kept",
                       "+N = articles after the cut; the cut is a default (last 25% of the window), not a stored last look",
                       "%d day(s) in this window: no trend or baseline is drawn" % len(days)]}
+    if sighting_log:
+        out["known_before"] = r.get("known_before"); out["notes"].append("known before = seen in another window of the sighting log: such an article is not counted after the cut")
+    return out
 
 if __name__ == "__main__":
     a = sys.argv[1:]; td = a[0]; cut = int(a[a.index("--cut") + 1]) if "--cut" in a else None
-    o = build(td, cut)
+    o = build(td, cut, a[a.index("--sighting-log") + 1] if "--sighting-log" in a else None)
     if "--json" in a: print(json.dumps(o, ensure_ascii=False))
     elif not o.get("exists"): print(o)
     else:

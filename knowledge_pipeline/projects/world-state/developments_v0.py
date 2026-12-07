@@ -330,11 +330,12 @@ def carry_ids(devs, prev, age=None):
     for o in out: devs[o.pop("_i")]["id"] = o["new_id"]
     return sorted(out, key=lambda o: o["new_id"])
 
-def build(td, area=None, cut=None, prev=None, only=None, shuffle_seed=None):
+def build(td, area=None, cut=None, prev=None, only=None, shuffle_seed=None, sighting_log=None):
     """the window's developments. cut = article seq of the last article already seen (default: the last 25% of the window is new).
     Round D: prev = {previous-cut development id: [member article ids]} (members_of of the previous build) -> ids carried by carry_ids, extra key "carry";
     only = set of article ids kept (a prefix of the window; the knowledge.json is used as is, fragments of other articles are ignored);
-    shuffle_seed = the arrival order of the articles is permuted by sha1(seed|id) before grouping (control: ids and memberships must not change)."""
+    shuffle_seed = the arrival order of the articles is permuted by sha1(seed|id) before grouping (control: ids and memberships must not change).
+    sighting_log (T196, default None = OFF, output byte-identical to before) = path of a sighting_store log: members, assertions and the summary get 'known before' fields read from it (t196_known.py)."""
     td = os.path.abspath(td); kp = os.path.join(td, "slow_consolidate", "knowledge.json")
     if not os.path.exists(kp) or not os.path.exists(os.path.join(td, "chain.jsonl")): return {"exists": False, "why": "this window has no slow_consolidate/knowledge.json + chain.jsonl"}
     D = CV.load(td)
@@ -372,13 +373,30 @@ def build(td, area=None, cut=None, prev=None, only=None, shuffle_seed=None):
             "notes": {"id_stable_across_windows": "CARRIED by carry_ids (round D, rule D4): when build() is given prev = members_of(the previous cut), a development keeps the id of the earlier development whose members are >= 50% contained in it; one-to-one, ties to the highest containment, then the older id, then the smaller id. Limits: a merge keeps only one id (the other development is reported as merged); without prev the id is still the hash of the sorted member article ids", "forward_statement_speaker": "PARTIAL (speaker from claims v1 attrs.speaker, else the X-said subject written in the sentence; pronouns left unnamed)", "attributed_cause": "MISSING (a cause is shown only as a written sentence, speaker not read)",
                       "moved_proxy": "moved = after the cut: a new assertion with 2+ owners, a new contradiction, an assertion that gained its second owner, or a changed certainty word. It is not importance.", "relevance": "not built (optional focus entity)"}}
     if carry is not None: res["carry"] = carry
+    if sighting_log: _with_known(res, td, arts, cut_i, sighting_log)
     return res
+
+def _with_known(res, td, arts, cut_i, log):
+    """T196: add known-before fields from the sighting log (only when a log is given). Member: known_before, first_seen (earlier window or None), shown_new (after the cut and not known). Assertion (know): first_seen. Summary: res['known_before']."""
+    import t196_known as KN, sighting_store as SS
+    rows = KN.load(log); win = SS.window_label(td); fs = KN.article_first_seen(rows, win); fa = KN.first_seen(rows, "ref", "assertion")
+    after = {a["id"] for a in arts if a["i"] > cut_i}; shown = 0; known_n = 0
+    for d in (res.get("developments") or []) + (res.get("thin") or []):
+        for m in d.get("members") or []:
+            kb = m["id"] in fs; m["known_before"] = kb; m["first_seen"] = fs.get(m["id"]); m["shown_new"] = (m["id"] in after) and not kb
+        for k in d.get("know") or []: k["first_seen"] = fa.get(k.get("id"))
+        d["known_before_n"] = sum(1 for m in d.get("members") or [] if m["known_before"]); d["shown_new_n"] = sum(1 for m in d.get("members") or [] if m["shown_new"])
+    for a in arts:
+        if a["id"] in fs: known_n += 1
+        if a["id"] in after and a["id"] not in fs: shown += 1
+    res["known_before"] = {"window": win, "articles_known": known_n, "articles_after_cut_shown_new": shown, "articles_after_cut_known": sum(1 for a in arts if a["id"] in after and a["id"] in fs), "rows_read": len(rows)}
 
 if __name__ == "__main__":
     a = sys.argv[1:]
     if not a: print(__doc__); sys.exit(2)
     cut = int(a[a.index("--cut") + 1]) if "--cut" in a else None
-    r = build(a[0], a[1] if len(a) > 1 and not a[1].startswith("--") else None, cut)
+    sl = a[a.index("--sighting-log") + 1] if "--sighting-log" in a else None
+    r = build(a[0], a[1] if len(a) > 1 and not a[1].startswith("--") else None, cut, sighting_log=sl)
     if "--json" in a: print(json.dumps(r, ensure_ascii=False, indent=1))
     else:
         print(json.dumps({k: v for k, v in r.items() if k not in ("developments", "thin", "cut", "notes")}, ensure_ascii=False))
