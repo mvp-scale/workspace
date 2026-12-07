@@ -7,12 +7,12 @@ Owner ask (ledger L3716): go back through Story, Engine, Live, Map, Work, Traini
 | Tab | Merged to v2.0? | What is old |
 |---|---|---|
 | Map | Yes (structure: stage, domain, capability from journey.yaml) | Hides 84 stage-less and 101 capability-less tasks without saying so; bare "tier" and "confirmed" words |
-| Quality | Yes (49 gates, 14 stages, 37 measured, 21 passing) | Never shows `truth_source`, so a structural pass looks like an outside-truth pass; run-time and build gates not divided |
-| Story | Partly (stage cards merged) | "Pulse" wording, "Clef" in the truth strip (347), hard-coded model names (349), roadmap P0 to P12 from phases.json dated 2026-10-30 |
-| Work | Tasks yes | Phase chips empty ("0 phases", 408, 860); no stage on cards |
+| Quality | Yes (49 gates, 13 stage rows shown: Learn has no gates; 37 measured, 21 passing) | Never shows `truth_source`, so a structural pass looks like an outside-truth pass; run-time and build gates not divided |
+| Story | Partly (stage cards merged) | "Pulse" wording, "Clef" in the truth strip (347), hard-coded model names ('Sonnet x2 . Haiku x2' at 347; 349 prints C.name and C.version from the card), roadmap P0 to P12 from phases.json dated 2026-10-30 |
+| Work | Tasks yes | Phase chips empty ('No phases yet.' at 379; subtitle template at 860 renders 'in 0 phases'; 408 is a task filter); no stage on cards |
 | Rules | No, by design: ledger process rules, kit v1.0 | Not labelled as process rules; "ready to enforce" invites enforcing no-steps and no-acceptance, which owner decisions D63/D64 keep as warnings |
-| Live | Neutral job monitor | Phase column from phases.json (P0 to P12), not stages |
-| Engine | No | Card is ledger L2350 (2026-11-12): Macro Pulse, Area, Understanding layers; 11 Clef mentions |
+| Live | Neutral job monitor | Phase column from phases.json (14 entries: P0 to P12 less P5, plus P7b and W; dated 2026-10-30), not stages |
+| Engine | No | Card is ledger L2350 (2026-11-12): layers 'Macro / Pulse', 'Area', 'Understanding'; 12 Clef mentions |
 | Training | No | Same old rows; Domain meaning topic, Area, Capability, "Step 1 tolerance", Clef answer rows, 328-question text |
 | World news (new) | Yes, the only tab fed by the live windows | Starter: no stage or gate columns yet |
 
@@ -39,3 +39,6 @@ Not converted: 84 stage-less and about 105 build-stage tasks not refiled; `rules
 ## 5. Open for the owner
 Start P1 and P2 and P3 (viewer label and data work, no live code)? Restart the ledger viewer on :18766 (needed for World news data route)? P4 contract edits? P5 decider change and live decider run?
 Not checked by the audits: rendered pages, whether :18766 serves the newest viewer.html, toolchain.yaml row by row, chain step names against stage names.
+
+## 6. Blind check of this plan (2026-12-07, L3718 bar)
+Two blind Haiku checkers: 53 of 68 claims confirmed (78 percent), 6 wrong (corrected above), 9 unsure (toolchain.yaml 211 count not reproduced: 166 Clef lines plus 60 other; amendments.json staleness; exact phrase 'Step 1 tolerance' not found, 'tolerance' and 'noise band' found separately; L3378 is a prediction; G0 to G6 labels not in viewer.html; World news 'only tab fed by live windows' not verified). Pass line 90 percent: MISSED, prediction 85 to 95 wrong. Local MM3-0001 to 0009 in /workspace/_remove/tabs-mm3: C1 stage names fails on every tab because names arrive as data (so judged on code path); Map and Quality ALIGNED, Training OLD, Story Engine Live Work Rules World-news PARTLY; MM3 missed Clef and tolerance text that grep finds in Story, Engine and Training.
