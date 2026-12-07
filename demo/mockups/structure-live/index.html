@@ -16,7 +16,7 @@
 --ran:#6fd39a;--ranb:#143523;--empty:#e8c75a;--emptyb:#3a3210;--abstain:#f2a766;--abstainb:#43280f;
 --error:#ff8a80;--errorb:#4a1a17;--timeout:#d79cea;--timeoutb:#3a1c44;--na:#9aa0aa;--nab:#272c33;--hi:#665a12;--code:#222831}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
 main{width:90%;max-width:1280px;margin:0 auto;padding:16px 0 48px}
 @media (max-width:600px){main{width:calc(100% - 32px)}}
 h1{font-size:22px;margin:8px 0}h2{font-size:17px;margin:26px 0 8px}
@@ -38,8 +38,33 @@ tr.na td{color:var(--na);background:var(--nab)}
 .pass{color:var(--ran);font-weight:700}.fail{color:var(--error);font-weight:700}
 a{color:var(--acc)}a.seq{margin-right:8px}
 .card{border:1px solid var(--line);border-radius:8px;margin:8px 0;background:var(--card)}
-.card>.head{padding:10px 12px;cursor:pointer}.card.hl{outline:2px solid var(--acc)}
-.card .title{font-weight:600}.card .meta{color:var(--mut);font-size:13px}
+.card{scroll-margin-top:8px}
+.card>.head{padding:6px 12px;cursor:pointer;display:grid;column-gap:14px;align-items:center;grid-template-columns:minmax(0,1fr) 240px 170px 352px;grid-template-areas:"t tp cf ct" "m tp cf ct"}
+.card .head .title{grid-area:t;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.card .head .meta{grid-area:m;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.card .head .atopic{grid-area:tp;font-weight:700;line-height:1.2;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+.card .head .aconf{grid-area:cf;white-space:nowrap;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);line-height:1.25}
+.aconf .cbar{flex:none;width:52px;height:6px;border-radius:3px;background:var(--line);background-image:linear-gradient(var(--mut),var(--mut));background-repeat:no-repeat;background-size:var(--p,0%) 100%}
+.card .head .acnt{grid-area:ct;display:flex;gap:0}
+.acnt .c{flex:none;width:88px;display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;font-variant-numeric:tabular-nums}
+.acnt .c::before{content:attr(data-l);font-size:12px;color:var(--mut);font-weight:600}
+.acnt .c::after{content:attr(data-n);font-size:14px;font-weight:700}
+.acnt .c.z::after{opacity:.4;font-weight:400}
+@media (max-width:700px){
+.card>.head{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "m" "tp" "cf" "ct";row-gap:2px}
+.card .head .title,.card .head .meta{white-space:normal;overflow:visible}
+.acnt .c{width:25%}.card .head .acnt{width:100%}
+.groups{grid-template-columns:1fr!important}}
+.groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:8px 0}
+.groups .g{border:1px solid var(--line);border-top:5px solid var(--na);border-radius:6px;padding:8px 12px}
+.groups .g.g-amber{border-top-color:var(--empty)}.groups .g.g-red{border-top-color:var(--error)}.groups .g.g-grey{border-top-color:var(--na)}
+.groups h3{font-size:16px;font-weight:700;margin:0 0 4px}
+.groups ul{margin:4px 0;padding-left:20px}.groups li{margin:4px 0;max-width:75ch}
+#simple>.lead{font-size:17px;font-weight:600;margin-bottom:8px;max-width:75ch}
+#simple>.prose,#intro{max-width:75ch}
+.simplecard table{width:auto;max-width:100%}.simplecard td+td{max-width:75ch}
+.nmore{color:var(--mut);font-size:13.5px;margin-top:2px}.card.hl{outline:2px solid var(--acc)}
+.card .title{font-weight:600}.card .meta{color:var(--mut);font-size:14px}
 .card .body{display:none;padding:0 12px 12px;border-top:1px solid var(--line)}.card.open .body{display:block}
 .err{color:var(--error);white-space:pre-wrap;word-break:break-word}
 .text{white-space:pre-wrap;background:var(--code);padding:8px;border-radius:6px;font-size:14px}
@@ -47,7 +72,7 @@ mark{background:var(--hi);color:inherit;border-radius:2px}mark.in{background:var
 .replay{border:1px dashed var(--acc);border-radius:6px;padding:8px;margin:8px 0}
 .replay pre{background:var(--code);padding:8px;border-radius:6px;overflow-x:auto;white-space:pre-wrap;word-break:break-word;margin:4px 0}
 .flagbox.fl-red{background:var(--errorb);color:var(--error);border:1px solid var(--error)}.flagbox.fl-amber{background:var(--emptyb);color:var(--empty);border:1px solid var(--empty)}
-.simplecard td{font-size:15px}
+.simplecard td{font-size:16px;line-height:1.5}.simplecard td:first-child{font-weight:700}
 .bar{position:sticky;top:0;z-index:3;background:var(--bg);padding:4px 0}
 </style>
 </head>
@@ -334,7 +359,7 @@ function ss(a,name){return (a.stages||[]).filter(function(x){return x.name===nam
 function kvs(o){var k=Object.keys(o||{});return k.length?k.map(function(x){return x.replace(/_/g," ")+" "+o[x]}).join(", "):"none"}
 function pc1(x){return typeof x==="number"?Math.round(x*100)+"%":"?"}
 function sec(box,title){var h=el("div","");h.style.cssText="font-weight:700;margin:14px 0 4px";h.textContent=title;box.appendChild(h)}
-function bullet(ul,label,text,trust){var li=el("li","");var b=el("b","",label+": ");li.appendChild(b);li.appendChild(document.createTextNode(text));if(trust){var t=el("div","mut",trust);t.style.fontSize="12.5px";li.appendChild(t)}ul.appendChild(li)}
+function bullet(ul,label,text,trust){var li=el("li","");var b=el("b","",label+": ");li.appendChild(b);li.appendChild(document.createTextNode(text));if(trust){var t=el("div","mut",trust);t.style.fontSize="13.5px";li.appendChild(t)}ul.appendChild(li)}
 function nice(p){return String(p||"").split(" > ").join(" › ")}
 function renderStory(box,a,rec){
   clear(box);var f=(rec&&rec.stages_full)||{},sp=f.structure_pack||{},tb=titleBody(a,rec);
@@ -424,6 +449,11 @@ function summaryLine(a){
   var topic=dr&&dr.top&&dr.top[0]?cap(dr.top[0][0])+" ("+pc1(dr.top[0][1])+")":"topic unknown";
   return "About: "+topic+"  |  "+(k.name||0)+" names  |  "+((pl&&pl.places)||0)+" places  |  "+((sc&&sc.dates)||0)+" dates  |  "+(k.amount||0)+" numbers";
 }
+function aboutParts(a){
+  var f=so(a,"facts"),pl=so(a,"place_linker"),sc=so(a,"scan_dates"),dr=so(a,"domain_rollup"),k=(f&&f.kinds)||{},tp=dr&&dr.top&&dr.top[0];
+  return {topic:tp?cap(tp[0]):"topic unknown",pct:tp&&typeof tp[1]==="number"?Math.round(tp[1]*100):null,
+    counts:[["Names",k.name||0],["Places",(pl&&pl.places)||0],["Dates",(sc&&sc.dates)||0],["Numbers",k.amount||0]]};
+}
 function renderSimple(box,a,rec){
   clear(box);
   var tb=titleBody(a,rec);
@@ -437,14 +467,15 @@ function fillSimple(h,a,rec,r){
   clear(h);var st=r.story||{},t=el("table");t.style.margin="6px 0";
   var dm=(st.domain&&st.domain.top)||[],ty=(st.type&&st.type.top)||[];
   prow(t,"What it is about",dm.length?cap(dm[0].name)+" ("+dm[0].pct+"% sure)"+(dm[1]&&dm[1].pct>=10?"; also "+dm[1].name+" ("+dm[1].pct+"%)":"")+(ty.length?". Kind of story: "+ty[0].name+" ("+ty[0].pct+"% sure).":""):"could not tell");
-  var en=(st.entities||[]).slice(0,10).map(function(e){return e.name+(e.mentions>1?" ("+e.mentions+")":"")});
-  prow(t,"Who and what is mentioned",en.length?en.join(", "):"nothing found");
+  var enAll=st.entities||[],en=enAll.slice(0,10).map(function(e){return e.name+(e.mentions>1?" ("+e.mentions+")":"")});
+  function cutNote(txt,shown,total){if(total<=shown)return txt;var w=el("div","");w.appendChild(el("div","",txt));w.appendChild(el("div","nmore","showing "+shown+" of "+total));return w}
+  prow(t,"Who and what is mentioned",en.length?cutNote(en.join(", "),en.length,enAll.length):"nothing found");
   var rg=st.region||{},rt=(rg.top||[])[0],pl=so(a,"place_linker"),cs=pl&&pl.top_countries?pl.top_countries.slice(0,4).map(function(x){return countryName(x[0])+(x[1]>1?" ("+x[1]+")":"")}).join(", "):"";
   prow(t,"Where",(cs?"Countries named: "+cs+". ":"No countries named. ")+(rt?(rg.answered?"Region: "+rt.name+" ("+rt.pct+"% sure).":"Region: could not tell (best guess "+rt.name+", only "+rt.pct+"% sure)."):""));
-  var ds=uniq((st.dates||[]).map(function(d){return d.text+(d.date?" = "+d.date:"")})).slice(0,6);
-  prow(t,"When",ds.length?ds.join("; "):"no dates found");
-  var ns=uniq((st.numbers||[]).map(function(n){return n.text+(n.unit?" "+n.unit:"")+(n.noun?" "+n.noun:"")})).slice(0,6);
-  prow(t,"Numbers",ns.length?ns.join("; "):"no numbers found");
+  var dsAll=uniq((st.dates||[]).map(function(d){return d.text+(d.date?" = "+d.date:"")})),ds=dsAll.slice(0,6);
+  prow(t,"When",ds.length?cutNote(ds.join("; "),ds.length,dsAll.length):"no dates found");
+  var nsAll=uniq((st.numbers||[]).map(function(n){return n.text+(n.unit?" "+n.unit:"")+(n.noun?" "+n.noun:"")})),ns=nsAll.slice(0,6);
+  prow(t,"Numbers",ns.length?cutNote(ns.join("; "),ns.length,nsAll.length):"no numbers found");
   var acts=(st.actions||[]).filter(function(x){return x.status==="stated"&&x.subject}),un=(st.actions||[]).length-acts.length;
   var ul=el("div","");acts.slice(0,6).forEach(function(x){ul.appendChild(el("div","",x.subject+" — "+x.verb+(x.object?" — "+x.object:"")))});
   if(!acts.length)ul.appendChild(document.createTextNode("no clear who-did-what claims found"));
@@ -470,21 +501,22 @@ function renderSimpleSummary(){
   if(!run){box.appendChild(el("div","mut","Loading..."));return}
   var c=run.counts||{},n=c.traced||0,g=gapMap(),D=run.decider||{};
   var replay=/[?&]base=/.test(location.search);
-  var p=el("div","");p.style.cssText="font-size:16px;margin-bottom:8px";
+  var p=el("div","lead");
   p.textContent=replay?"This is a replay of "+n+" real news articles from the last few hours.":"We have read "+n+" real news articles since this run started"+(run.state==="running"?" and the run is still going.":".");
   box.appendChild(p);
-  box.appendChild(el("div","","For each article the system tries to find: what it is about, who and what is mentioned, where, when, which numbers, and what happened. Click an article below to see exactly what it found, and what it could not work out."));
+  box.appendChild(el("div","prose","For each article the system tries to find: what it is about, who and what is mentioned, where, when, which numbers, and what happened. Click an article below to see exactly what it found, and what it could not work out."));
   function ansPct(f){var o=D[f]||{},t=0,a=0;Object.keys(o).forEach(function(k){t+=o[k];if(k.indexOf("ANSWER")===0)a+=o[k]});return t?Math.round(100*a/t):null}
-  var ul=el("ul");ul.style.margin="8px 0";
   var tp=ansPct("topic"),ty=ansPct("story_type");
   if(n){
-    ul.appendChild(el("li","","Works, with caution: the topic was answered for "+(tp==null?"?":tp)+"% of articles and the kind of story (fact, opinion, forecast) for "+(ty==null?"?":ty)+"%. Both are provisional: they are not yet checked against outside truth."));
-    ul.appendChild(el("li","","Not working yet: whether something changed and by how much, and who it affects, is answered for 0% of articles because that part is switched off."));
-    ul.appendChild(el("li","","Not looked up: names are not linked to real people, companies or places (no knowledge base such as Wikidata is used)."));
-    if(g.TEASER_ONLY)ul.appendChild(el("li","",Math.round(g.TEASER_ONLY.rate*100)+"% of articles were read from a headline and a short teaser only, because the full text was not ready yet."));
-    var nb=notBuilt();if(nb.length)ul.appendChild(el("li","",nb.length+" parts of the design are not built at all: "+nb.map(labelOf).join(", ")+"."));
+    var gr=el("div","groups");
+    function group(cls,title,items){var g=el("div","g "+cls);g.appendChild(el("h3","",title));var u=el("ul");items.forEach(function(x){u.appendChild(el("li","",x))});if(!items.length)u.appendChild(el("li","mut","nothing recorded in the run data"));g.appendChild(u);gr.appendChild(g)}
+    var works=["The topic was answered for "+(tp==null?"?":tp)+"% of articles and the kind of story (fact, opinion, forecast) for "+(ty==null?"?":ty)+"%. Both are provisional: they are not yet checked against outside truth."];
+    var notyet=["Whether something changed and by how much, and who it affects, is answered for 0% of articles because that part is switched off.","Names are not linked to real people, companies or places (no knowledge base such as Wikidata is used)."];
+    var nb=notBuilt();if(nb.length)notyet.push(nb.length+" parts of the design are not built at all: "+nb.map(labelOf).join(", ")+".");
+    var lim=[];if(g.TEASER_ONLY)lim.push(Math.round(g.TEASER_ONLY.rate*100)+"% of articles were read from a headline and a short teaser only, because the full text was not ready yet.");
+    group("g-amber","Works, with caution",works);group("g-red","Not working yet",notyet);group("g-grey","Limits of this replay",lim);
+    box.appendChild(gr);
   }
-  box.appendChild(ul);
   var line=el("div","mut");line.textContent=(run.state==="running"?"Running now. ":"Finished. ")+(tail.length&&tail[0].read_at&&run.state==="running"?"Newest article read "+Math.round(Date.now()/1000-tail[0].read_at)+" seconds ago. ":"")+"Technical checks are at the bottom of the page.";
   box.appendChild(line);
   if(!n&&!replay&&!FIX){var lk=el("div","");lk.style.marginTop="8px";lk.appendChild(document.createTextNode("No article has arrived yet (the news reader checks for news every 15 minutes). See it full of real articles now: "));var aa=el("a","","open the replay");aa.href="index.html?base=trace-demo/";lk.appendChild(aa);box.appendChild(lk)}
@@ -577,7 +609,13 @@ function buildCard(a){
   var head=el("div","head");head.setAttribute("role","button");head.tabIndex=0;
   var t=el("div","title","#"+a.seq+"  "+(a.title||a.url||"no headline in data"));head.appendChild(t);
   var m=el("div","meta",(a.source||"no source")+"  |  found "+(a.read_at?new Date(a.read_at*1000).toLocaleTimeString():"")+(a.input&&!a.input.has_body?"  |  headline and teaser only":""));head.appendChild(m);
-  var gc=el("div","",summaryLine(a));gc.style.cssText="font-size:14px;margin-top:2px";head.appendChild(gc);card.appendChild(head);
+  var ap=aboutParts(a);
+  var at=el("div","atopic",ap.topic);at.title=summaryLine(a);head.appendChild(at);
+  var ac=el("div","aconf",ap.pct==null?"no confidence given":ap.pct+"% confidence");ac.title="the model's own confidence";
+  var cb=el("span","cbar");cb.style.setProperty("--p",(ap.pct==null?0:ap.pct)+"%");ac.insertBefore(cb,ac.firstChild);head.appendChild(ac);
+  var an=el("div","acnt");an.setAttribute("role","img");an.setAttribute("aria-label",summaryLine(a));
+  ap.counts.forEach(function(x){var c=el("span","c"+(x[1]?"":" z"));c.setAttribute("data-l",x[0]);c.setAttribute("data-n",x[1]);an.appendChild(c)});
+  head.appendChild(an);card.appendChild(head);
   var body=el("div","body");card.appendChild(body);
   head.onclick=function(){openCard(a.seq)};
   head.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openCard(a.seq)}};
@@ -585,8 +623,12 @@ function buildCard(a){
 }
 function openCard(seq,forceOpen){
   var c=cards[seq];if(!c)return;
+  var wasOpen=c.el.classList.contains("open");
   if(forceOpen)c.el.classList.add("open");else c.el.classList.toggle("open");
-  if(c.el.classList.contains("open")&&!c.built){c.built=true;fillBody(c)}
+  var isOpen=c.el.classList.contains("open");
+  if(!forceOpen&&isOpen&&!wasOpen){Object.keys(cards).forEach(function(k){if(+k!==+seq&&cards[k].el.classList.contains("open"))cards[k].el.classList.remove("open")})}
+  if(isOpen&&!c.built){c.built=true;fillBody(c)}
+  if(!forceOpen&&isOpen&&!wasOpen)c.el.scrollIntoView({block:"nearest"})
 }
 function fillBody(c){
   var a=c.a,b=c.body;clear(b);
