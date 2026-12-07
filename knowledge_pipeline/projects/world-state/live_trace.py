@@ -20,7 +20,8 @@ import journal as JR
 import live_trace_v4 as V4M   # live-trace-v4: five chain stages behind env flags, default off (live_trace_schema_v4.json); trace() below is untouched
 ALLOW = ["id", "url", "source", "title", "teaser", "body", "published", "ready_at"]
 FORBIDDEN = ("category", "region", "country", "story")
-QUEUE = "/workspace/data/newsreader/queue.sqlite"; MEDTOP = "/workspace/data/ontology_src/iptc/medtop.json"; SCHEMA_VERSION = "live-trace-v4"; SCHEMAS_OK = ("live-trace-v1", "live-trace-v2", "live-trace-v2-nojournal", "live-trace-v3", "live-trace-v4")
+QUEUE = os.environ.get("QUEUE_DB") or "/workspace/data/newsreader/queue.sqlite"   # QUEUE_DB=<window>/queue_rows.sqlite replays from the rows a window kept; unset = the live queue, as before
+MEDTOP = "/workspace/data/ontology_src/iptc/medtop.json"; SCHEMA_VERSION = "live-trace-v4"; SCHEMAS_OK = ("live-trace-v1", "live-trace-v2", "live-trace-v2-nojournal", "live-trace-v3", "live-trace-v4")
 BUDGET = {"p50": 300, "p90": 600}; CAP_CHARS = 12000; MIN_CHARS = 40; SLOW_MS = 2000
 def select_sql(where, limit=None):
     sql = "select " + ", ".join(ALLOW) + " from items where " + where + " order by ready_at, id" + (" limit %d" % limit if limit else "")
@@ -37,6 +38,15 @@ def read_info(i):
         finally: db.close()
     except Exception: return None
     return {"depth": r[0], "reason": r[1], "words": r[2]} if r else None
+KEEP_COLS = ALLOW + ["depth", "reason", "words"]   # the queue columns this reader uses (select_sql + READ_SQL); same names as the queue items table
+def keep_open(path):
+    """the window's own copy of the queue rows it reads: <window>/queue_rows.sqlite, table items (same column names as the queue's items table, only the columns read), primary key id"""
+    c = sqlite3.connect(path); c.execute("create table if not exists items (id text primary key, url text, source text, title text, teaser text, body text, published text, ready_at real, depth text, reason text, words integer)"); c.commit(); return c
+def keep_row(c, row):
+    """store one selected row (the ALLOW tuple) with its read info; a failure here never stops the trace"""
+    try:
+        d = read_info(row[0]) or {}; c.execute("insert or replace into items (%s) values (%s)" % (", ".join(KEEP_COLS), ", ".join("?" * len(KEEP_COLS))), tuple(row) + (d.get("depth"), d.get("reason"), d.get("words"))); c.commit()
+    except Exception as e: print("keep_row failed for %s: %s" % (row[0], e), file=sys.stderr)
 def novelty_proxy(d): return {"label": "novelty_proxy", "marker": "PROVISIONAL", "value": d["kind"], "why": "story-key duplicate kind (first | copy | republished | generic_title | no_key), not a Novelty model (none exists, AUROC 0.51, L2791)"}   # T158 plan 0b
 def time_proxy(spots, date):
     """PROVISIONAL time proxy (T158 plan 0b): days from the publish date to each resolved date of scan_dates (negative = earlier). No Time model exists (judge AUC 0.607, L2791); a spot that does not resolve to a date, or an article without a publish date, adds nothing"""
@@ -316,14 +326,15 @@ def main():
     db = sqlite3.connect("file:%s?mode=ro" % QUEUE, uri=True); sql = select_sql("ready_at is not null and (ready_at > ? or (ready_at = ? and id > ?))", 25)
     chk = ["sqlite3 'file:%s?mode=ro' \"select count(*) from items where ready_at >= %s\"   # rows_ready_since_start = traced + skipped + backlog_ready" % (QUEUE, START), "sqlite3 'file:%s?mode=ro' \"select count(*) from items where found_at >= %s and ready_at is null\"   # never_ready_since_start" % (QUEUE, START)]
     st = {"state": "running", "cursor": (START, ""), "seq": 0, "prev": run_id, "lines": [], "tail": [], "lag": [], "slow": []}; counts = {"traced": 0, "skipped": 0, "backlog_ready": 0, "rows_ready_since_start": 0, "never_ready_since_start": 0, "rows_found_since_start": 0, "ready_found_before_start": 0}
-    cf = open(TR + "/chain.jsonl", "a"); last_w = 0.0; last_h = time.time(); agg = {}
+    kc = keep_open(TR + "/queue_rows.sqlite"); cf = open(TR + "/chain.jsonl", "a"); last_w = 0.0; last_h = time.time(); agg = {}
+    has_found = any(r[1] == "found_at" for r in db.execute("pragma table_info(items)"))   # a replay copy keeps only the columns read, so the found_at counters are skipped there
     def counts_refresh():
         c, i = st["cursor"]
         counts["backlog_ready"] = db.execute("select count(*) from items where ready_at is not null and (ready_at > ? or (ready_at = ? and id > ?))", (c, c, i)).fetchone()[0]
         counts["rows_ready_since_start"] = db.execute("select count(*) from items where ready_at >= ?", (START,)).fetchone()[0]
-        counts["never_ready_since_start"] = db.execute("select count(*) from items where found_at >= ? and ready_at is null", (START,)).fetchone()[0]
-        counts["rows_found_since_start"] = db.execute("select count(*) from items where found_at >= ?", (START,)).fetchone()[0]
-        counts["ready_found_before_start"] = db.execute("select count(*) from items where found_at < ? and ready_at >= ?", (START, START)).fetchone()[0]
+        if has_found: counts["never_ready_since_start"] = db.execute("select count(*) from items where found_at >= ? and ready_at is null", (START,)).fetchone()[0]
+        if has_found: counts["rows_found_since_start"] = db.execute("select count(*) from items where found_at >= ?", (START,)).fetchone()[0]
+        if has_found: counts["ready_found_before_start"] = db.execute("select count(*) from items where found_at < ? and ready_at >= ?", (START, START)).fetchone()[0]
     def write_run(state=None):
         nonlocal agg, last_w
         if state: st["state"] = state
@@ -340,7 +351,7 @@ def main():
             rows = db.execute(sql, (st["cursor"][0], st["cursor"][0], st["cursor"][1])).fetchall()
             for row in rows:
                 if time.time() >= ends: break
-                rd = time.time(); line, text, full = ch.trace(row); line.update(seq=st["seq"], read_at=rd, lag_s=round(rd - row[7], 2))
+                rd = time.time(); line, text, full = ch.trace(row); keep_row(kc, row); line.update(seq=st["seq"], read_at=rd, lag_s=round(rd - row[7], 2))
                 if line["state"] == "traced":
                     _tj = time.perf_counter(); d = JD.add(line["id"], line["journal"]["story_key"], line["source"], st["seq"], run_id, code_hash, (line.get("published") or "")[:10] or None) if JD else JR.classify(kidx, line["journal"]["story_key"], line["source"], st["seq"]); _jms = (time.perf_counter() - _tj) * 1000
                     line["journal"].update(story_key=d["keys"], dup={"kind": d["kind"], "of_seq": d["of_seq"]}, publishers=d["publishers"], novelty_proxy=novelty_proxy(d))   # skipped lines carry no journal

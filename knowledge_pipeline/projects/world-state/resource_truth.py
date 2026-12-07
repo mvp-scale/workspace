@@ -27,7 +27,7 @@ KEYMAP = {   # resource id -> words (regex, word-start, case-insensitive). PROVI
     "state_capacity": r"\bwar\b|attack|\bkilled\b|shooting|terror|police|protest|\briot|crime|military|airstrike|missile|drone|arrest|ceasefire|explosion|bomb|gunmen|\bkills?\b",
     "knowledge": r"disinformation|misinformation|fake news|research|scientists|\bstudy\b|journal|fact-check|propaganda|censorship"}
 RX = {r: re.compile(w, re.I) for r, w in KEYMAP.items()}
-def build_snapshot(trace=TRACE, out=SNAP):
+def build_snapshot(trace=TRACE, out=SNAP, trace_label=None):
     """ledger_split --state --persist on the trace folder (CPU), then (resource, day) mass and items and the independent items per day; the snapshot is what the tests read"""
     d = tempfile.mkdtemp(prefix="resource-truth-"); r = subprocess.run([PYNP if os.path.exists(PYNP) else sys.executable, H + "/ledger_split.py", trace, "--state", d + "/state.json", "--persist", d + "/ticks.jsonl", "--state-only"], capture_output=True, text=True, cwd=H)
     if r.returncode: raise SystemExit("ledger_split failed: " + r.stderr[-500:])
@@ -37,7 +37,7 @@ def build_snapshot(trace=TRACE, out=SNAP):
         if not t["ind"]: continue
         ind[t["day"]] += 1
         for e in t["events"]: c = rd[e[0]][t["day"]]; c["items"] += 1; c["mass"] += e[1] + e[2] + e[3]
-    snap = {"version": "resource-truth-snapshot-v1", "built_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "trace": trace, "chain_sha256": hashlib.sha256(open(trace + "/chain.jsonl", "rb").read()).hexdigest(), "state_sha256": state["sha256"], "state_version": state["version"], "seed_status": "PROVISIONAL (seed resources.csv, guess)",
+    snap = {"version": "resource-truth-snapshot-v1", "trace": trace if trace_label is None else trace_label, "chain_sha256": hashlib.sha256(open(trace + "/chain.jsonl", "rb").read()).hexdigest(), "state_sha256": state["sha256"], "state_version": state["version"], "seed_status": "PROVISIONAL (seed resources.csv, guess)",
             "traced_items_per_day": dict(sorted(allday.items())), "independent_items_per_day": dict(sorted(ind.items())), "resource_day": {r_: {d_: {"items": v["items"], "mass": round(v["mass"], 6)} for d_, v in sorted(x.items())} for r_, x in sorted(rd.items())}}
     os.makedirs(os.path.dirname(out), exist_ok=True); json.dump(snap, open(out, "w"), indent=1); return snap
 def day_add(d, n): return (datetime.date.fromisoformat(d) + datetime.timedelta(days=n)).isoformat()

@@ -273,8 +273,10 @@ def anchors(subjs):
 def _scorer():
     if os.environ.get("FACT_JOIN") == "lemma": return None, "fallback: same predicate lemma (FACT_JOIN=lemma)", None
     try:
-        import fact_join as FJ; sc = FJ.Scorer(); ver = getattr(sc, "version", None) or (getattr(sc, "model", None) or {}).get("version") if isinstance(getattr(sc, "model", None), dict) else getattr(sc, "version", None); return sc, "fact_join %s (%s), threshold %.3f" % (ver or "model", getattr(sc, "mode", "?"), sc.threshold), FJ
-    except Exception as ex: return None, "fallback: same predicate lemma (fact_join unavailable: %s)" % str(ex)[:120], None
+        import fact_join as FJ; sc = FJ.Scorer()
+        if sc.mode == "no-embedding": raise RuntimeError("embedding model %s did not load: %s" % (FJ.EMBED_MODEL, getattr(sc, "embed_error", "unknown error")))   # a scorer without its embedding is the silent fallback: stop instead
+        ver = getattr(sc, "version", None) or (getattr(sc, "model", None) or {}).get("version") if isinstance(getattr(sc, "model", None), dict) else getattr(sc, "version", None); return sc, "fact_join %s (%s), threshold %.3f" % (ver or "model", getattr(sc, "mode", "?"), sc.threshold), FJ
+    except Exception as ex: raise SystemExit("fact_join unavailable: %s: %s (scorer model file %s, embedding model %s). Stopping: no silent fallback to the lemma rule; set FACT_JOIN=lemma to choose that rule on purpose" % (type(ex).__name__, str(ex)[:200], getattr(sys.modules.get("fact_join"), "MODEL_PATH", "fact_join.MODEL_PATH (module not imported)"), getattr(sys.modules.get("fact_join"), "EMBED_MODEL", "fact_join.EMBED_MODEL (module not imported)")))
 def _mention(e, FJ):
     f = e["fragments"][0]; at = e.get("attrs") or {}; sent = str(f.get("sent") or ""); sent = sent.split("#", 1)[1].strip() if "#" in sent[:300] else sent
     who = [" ".join(_name(e["subj"]))] + ([" ".join(_name(at["speaker"]))] if at.get("speaker") else []); where = [at["place"]] if at.get("place") else []
