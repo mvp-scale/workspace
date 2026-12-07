@@ -8,6 +8,7 @@ Five stages run AFTER the v3 stages and the story-key journal step, in this swit
 A flag that is off is recorded with a why, so every v4 line has all five stages: state "deferred" (why "slow clock") for the stages the slow clock computes after the window (claims_v1, identity_g4, contradictions; T158 plan 1a, LT_SLOW_CLOCK=0 turns this off), state not_attached (the v3 pattern, OFF_WHY) for the rest. Nothing here changes a v3 stage: trace() is untouched, this module only appends.
 The page (simulation/raw-units.py) imports the same modules (raw_core, fewnerd_typing, claims_units, g4_align, journal), so the page and the chain run the same code. CPU only, no hosted calls."""
 import os, time, json, collections, pathlib
+import flags_config as CFG   # T197: the one place flags are read (env of the same name still overrides)
 HERE = pathlib.Path(__file__).resolve().parent
 FLAGS = ("journal", "fewnerd", "claims", "identity", "contradictions")   # switch-on order
 DEFAULT_ON = {"journal": True, "fewnerd": True, "claims": False, "identity": False, "contradictions": False}   # a flag turns ON by default only after its gate passed (replay match + p90 <= 600 ms on the warm timing run). 2026-11-21 wave 1: journal (p90 541) and fewnerd (551) passed and are ON; claims failed (676), identity and contradictions stay OFF (identity goes to the slow clock). Ledger T158 / T172
@@ -22,23 +23,23 @@ OFF_WHY = {"journal": "flag LT_V4_JOURNAL=0 for this run (default is on since 20
            "contradictions": "flag LT_V4_CONTRADICTIONS is off and no slow clock is configured (LT_SLOW_CLOCK=0): contradiction edges are not computed in this window; source g4_align.py contradict_edges"}
 CODE_FILES = ("live_trace_schema_v4.json", "live_trace_v4.py", "raw_core.py", "claims_units.py", "claims_v1.py", "fewnerd_typing.py", "g4_align.py")   # hashed into run.json file_sha (drift check) beside live_trace.py
 SLOW_STAGES = ("claims", "identity", "contradictions")   # the stages the slow clock runs per finished window (latency over the 600 ms budget, L2898); output is PROVISIONAL there
-SLOW_CLOCK = os.environ.get("LT_SLOW_CLOCK", "1") != "0"   # slow clock configured (default): an off slow stage is "deferred", not "not_attached"
+SLOW_CLOCK = CFG.get("LT_SLOW_CLOCK") != "0"   # slow clock configured (default): an off slow stage is "deferred", not "not_attached"
 SLOW_DETAIL = {"claims": "claims v1 is computed after the window by the slow clock (chain p90 676 ms against the 600 ms budget, L2898); output PROVISIONAL",
                "identity": "entity identity and G4 alignment are computed after the window by the slow clock (+600 to 760 ms in the chain, L2898); output PROVISIONAL",
                "contradictions": "contradiction edges are computed after the window by the slow clock, inside the identity pass (needs identity); output PROVISIONAL"}
 def env_name(f): return "LT_V4_" + f.upper()
 def read_flags(env=None):
     """{flag: bool} from the environment (LT_V4_JOURNAL=1 ...), falling back to DEFAULT_ON"""
-    env = os.environ if env is None else env
-    return {f: (env[env_name(f)] == "1") if env_name(f) in env else DEFAULT_ON[f] for f in FLAGS}
-def default_journal_dir(): return os.environ.get("JOURNAL_DIR") or str(HERE / "runs" / "journal")
+    if env is None: return {f: (CFG.get(env_name(f)) == "1") if CFG.present(env_name(f)) else DEFAULT_ON[f] for f in FLAGS}
+    return {f: (env[env_name(f)] == "1") if env_name(f) in env else DEFAULT_ON[f] for f in FLAGS}   # an explicit env dict (tests) is read as given
+def default_journal_dir(): return CFG.get("JOURNAL_DIR") or str(HERE / "runs" / "journal")
 def cap(out, limit=700):
     if out is not None and len(json.dumps(out, ensure_ascii=False)) > limit: return {"truncated": True, "head": json.dumps(out, ensure_ascii=False)[:limit - 140]}
     return out
 class V4:
     """per-Chain state of the v4 stages: the flags, the Few-NERD / claims results of the current article, the chain's own G4 graph (identity), the seq -> article map for story roots"""
     def __init__(self, ch, flags=None, g4_dir=None, budget=None, slow_ms=2000):
-        self.ch = ch; self.on = dict(flags or read_flags()); self.slow_ms = slow_ms; self.budget = budget; self.G = None; self.seqmap = {}; self.g4_dir = g4_dir if g4_dir is not None else os.environ.get("LT_V4_G4_DIR")
+        self.ch = ch; self.on = dict(flags or read_flags()); self.slow_ms = slow_ms; self.budget = budget; self.G = None; self.seqmap = {}; self.g4_dir = g4_dir if g4_dir is not None else CFG.get("LT_V4_G4_DIR")
         if self.on["contradictions"] and not self.on["identity"]: self.on["contradictions"] = False; self.forced_off = "contradictions needs identity"
         else: self.forced_off = None
     def active(self): return [f for f in FLAGS if self.on[f]]

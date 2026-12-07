@@ -293,6 +293,14 @@ def main(a):
         keep = {}; ix = seal(educate_index(cons, os.path.join(out, "resource_state.json"), keep=keep)); outs["educate_index"] = write(os.path.join(out, "educate_index.json"), ix); outs["educate_index"]["answers_with_statements"] = ix["answers_with_statements"]
         knote = {}; kn = seal(knowledge_final(knowledge(cons, meta, items_all, stores, g4p, ix, keep["IX"], trace), cons, ix, keep["IX"], knote))
         outs["knowledge"] = write(os.path.join(out, "knowledge.json"), kn); outs["knowledge"]["counters"] = {k: v["n"] for k, v in kn["counters"].items()}; outs["knowledge"]["yield"] = kn["yield"]; outs["knowledge"]["notes"] = knote; outs["knowledge"]["join"] = {k: kn["join"].get(k) for k in ("mode", "facts_raw", "slots", "merge_rate", "contested_kept", "contested_dropped")}
+    # T195 sighting log (owner yes L3491): opt-in, off unless --sighting-log <file> or $SIGHTING_LOG; appends rows to a log OUTSIDE the sealed outputs, so no sealed sha can change; a failure is recorded in the manifest and never stops the pass
+    slog = opt("--sighting-log") or os.environ.get("SIGHTING_LOG")
+    if slog:
+        try:
+            import sighting_store as SS; ts = time.time(); win = opt("--window") or SS.window_label(trace)
+            rows = SS.rows_of(win, items, jitems, stores, cons["edges"], kn["contested"], SS.read_chain_lang(chain)); n_, r_, d_ = SS.SightingLog(slog).add(rows)
+            man["sighting"] = {"window": win, "rows_built": len(rows), "rows_new": n_, "rows_refused": r_, "rows_already_there": d_, "stats": SS.stats(rows), "seconds": round(time.time() - ts, 1)}
+        except Exception as ex: man["sighting"] = {"error": "%s: %s" % (type(ex).__name__, str(ex)[:300])}
     signal.alarm(0)
     man.update({"state": "done", "ended": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "seconds": round(time.time() - t0, 1), "inputs": {"chain": {"file": rp(chain), "sha256": sha_file(chain), "traced_items": len(items)}, "journal_rows": len(jitems), "slow": {"file": rp(slow_path), "present": os.path.exists(slow_path), "lines": slines, "ids": len(slow), "stage_counts": scount}, "g4_stores": [{"file": rp(p), "sha256": sha_file(p), "bytes": os.path.getsize(p)} for p in g4p], "g4_missing": [rp(p) for p in g4missing]},
                 "outputs": outs, "layers": cons["layers"], "note": "every output PROVISIONAL; truth scores reported, never gating; the half-life of the decay field is a guess"})

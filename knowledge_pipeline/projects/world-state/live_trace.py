@@ -7,9 +7,10 @@ live-trace-v4 (T172): five chain stages after the v3 stages, each behind its own
 T158 plan 0b/1a/1b additions, all add-only (stage states, n and out unchanged): line.input.read = {depth, reason, words} from the queue (READ_SQL, outside ALLOW); scan_dates out.time_proxy and line.journal.novelty_proxy, both PROVISIONAL proxies; decider change/traits carry reason "pending slow clock" and provisional true
     --time reads the last N rows of the window; TIME_SINCE=<epoch> fixes the window, TIME_IDS=<json list of queue ids> times exactly those articles; it prints the v3 stages alone and each v4 stage's share"""
 import os, sys
-if os.environ.get("PYTHONHASHSEED") != "0":
+import flags_config as CFG   # T197: the one place flags are read (env of the same name still overrides)
+if CFG.get("PYTHONHASHSEED") != "0":
     os.environ["PYTHONHASHSEED"] = "0"; os.execv(sys.executable, [sys.executable] + sys.argv)
-THREADS = int(os.environ.get("THREADS", 4))
+THREADS = CFG.get("THREADS")
 for _k in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"): os.environ[_k] = str(THREADS)
 os.environ["CUDA_VISIBLE_DEVICES"] = ""; os.environ.setdefault("WORLD_GPU", "0")
 import json, re, time, hashlib, sqlite3, collections, pathlib, statistics, glob
@@ -20,7 +21,7 @@ import journal as JR
 import live_trace_v4 as V4M   # live-trace-v4: five chain stages behind env flags, default off (live_trace_schema_v4.json); trace() below is untouched
 ALLOW = ["id", "url", "source", "title", "teaser", "body", "published", "ready_at"]
 FORBIDDEN = ("category", "region", "country", "story")
-QUEUE = os.environ.get("QUEUE_DB") or "/workspace/data/newsreader/queue.sqlite"   # QUEUE_DB=<window>/queue_rows.sqlite replays from the rows a window kept; unset = the live queue, as before
+QUEUE = CFG.get("QUEUE_DB") or CFG.default("QUEUE_DB")   # QUEUE_DB=<window>/queue_rows.sqlite replays from the rows a window kept; unset = the live queue, as before
 MEDTOP = "/workspace/data/ontology_src/iptc/medtop.json"; SCHEMA_VERSION = "live-trace-v4"; SCHEMAS_OK = ("live-trace-v1", "live-trace-v2", "live-trace-v2-nojournal", "live-trace-v3", "live-trace-v4")
 BUDGET = {"p50": 300, "p90": 600}; CAP_CHARS = 12000; MIN_CHARS = 40; SLOW_MS = 2000
 def select_sql(where, limit=None):
@@ -97,7 +98,7 @@ class Chain:
             if self.calib: self.share = LC.share_array(self.landing, self.calib); self.landing_version = self.landing_version.replace("landing-v0", "landing-v1", 1) + "; calib " + self.calib["sha16"]
         except Exception as e:
             why = "%s: %s" % (type(e).__name__, str(e)[:200])
-            if os.environ.get("ALLOW_NO_LANDING") != "1": raise RuntimeError("topic_landing could not build: " + why)
+            if CFG.get("ALLOW_NO_LANDING") != "1": raise RuntimeError("topic_landing could not build: " + why)
             self.landing = None; self.landing_version = None; self.rerank = None; self.rerank_why = "no landing"; self.iptc_release = None; self.calib = None; self.calib_why = "no landing"; self.NA["topic_landing"] = ("G3a", "source pack_view.Landing: medtop.json unreadable: " + why)
         self.rerank = getattr(self, "rerank", None); self.rerank_why = getattr(self, "rerank_why", None)
         if self.landing is not None:   # live-trace-v3: the round-1 topic re-ranker answers the level-1 code; a card list or cards_sha mismatch fails fast unless ALLOW_NO_RERANK=1 (landing-only run, run.json degraded)
@@ -105,10 +106,10 @@ class Chain:
                 import reranker as RR; self.rerank = RR.Reranker(self.landing, share=self.share if self.calib else None)
             except Exception as e:
                 self.rerank_why = "%s: %s" % (type(e).__name__, str(e)[:200])
-                if os.environ.get("ALLOW_NO_RERANK") != "1": raise RuntimeError("topic re-ranker could not build: " + self.rerank_why)
+                if CFG.get("ALLOW_NO_RERANK") != "1": raise RuntimeError("topic re-ranker could not build: " + self.rerank_why)
             if self.rerank and self.rerank.cal is None:
                 self.rerank_why = self.rerank.cal_why
-                if os.environ.get("ALLOW_NO_RERANK") != "1": raise RuntimeError("topic re-ranker has no matching calibration: " + str(self.rerank_why))
+                if CFG.get("ALLOW_NO_RERANK") != "1": raise RuntimeError("topic re-ranker has no matching calibration: " + str(self.rerank_why))
                 self.rerank = None
         import mnds_codes; self.table_version = mnds_codes.table()["version"]
         self.versions = {"windows": "analyze2.Reader.read_detail + expert1_v6b_student.pkl", "scan_dates": "scan_gate.scan", "facts": FL.FACT_VERSION, "independent_counter": FL.FACT_VERSION + " (ff[1])", "tags_bundles": "%s + %s" % (A2.CHG_VER, A2.FAC_VER), "span_rules": "span-rules-v0 + FL.quarantine",
@@ -313,9 +314,9 @@ def atomic(path, obj):
     tmp = path + ".tmp"; open(tmp, "w").write(json.dumps(obj, ensure_ascii=False)); os.replace(tmp, path)
 def main():
     import live_gaps as G, mnds_codes
-    kidx = JR.new_index(); jdir = os.environ.get("JOURNAL_DIR") or (V4M.default_journal_dir() if V4M.read_flags()["journal"] else None); JD = JR.Durable(os.path.join(jdir, "journal.jsonl")) if jdir else None; lab = lambda q: ch.pack.lab(q) if q in ch.pack.node else q
-    START = float(os.environ.get("START", time.time())); DUR = min(3600.0, float(os.environ.get("DURATION", 3600))); POLL = float(os.environ.get("POLL", 15))
-    TR = os.path.join(os.environ.get("PAGE_DIR", "/workspace/demo/mockups/structure-live"), "trace"); os.makedirs(TR + "/a", exist_ok=True)
+    kidx = JR.new_index(); jdir = CFG.get("JOURNAL_DIR") or (V4M.default_journal_dir() if V4M.read_flags()["journal"] else None); JD = JR.Durable(os.path.join(jdir, "journal.jsonl")) if jdir else None; lab = lambda q: ch.pack.lab(q) if q in ch.pack.node else q
+    START = CFG.get("START"); START = time.time() if START is None else START; DUR = min(3600.0, CFG.get("DURATION")); POLL = CFG.get("POLL")
+    TR = os.path.join(CFG.get("PAGE_DIR"), "trace"); os.makedirs(TR + "/a", exist_ok=True)
     if os.path.exists(TR + "/chain.jsonl") and os.path.getsize(TR + "/chain.jsonl"): sys.exit("refusing: %s/chain.jsonl already has lines (a chain never restarts in place; use a new PAGE_DIR)" % TR)
     t_load = time.time()
     try: ch = Chain()
@@ -375,12 +376,12 @@ def main():
     except Exception as e:
         write_run("error"); raise
 def timeit(n):
-    db = sqlite3.connect("file:%s?mode=ro" % QUEUE, uri=True); rows = db.execute(select_sql("ready_at is not null and ready_at >= ?", 400), (float(os.environ["TIME_SINCE"]) if os.environ.get("TIME_SINCE") else time.time() - 7200,)).fetchall()[-n:]   # TIME_SINCE=<epoch> fixes the window, so two timed runs read the same rows
-    if os.environ.get("TIME_IDS"): rows = [r for r in (db.execute(select_sql("id = ?"), (i,)).fetchone() for i in json.load(open(os.environ["TIME_IDS"]))[:n]) if r]   # TIME_IDS=<json list of queue ids>: time exactly these articles (read-only), e.g. the articles of an earlier live run
+    db = sqlite3.connect("file:%s?mode=ro" % QUEUE, uri=True); rows = db.execute(select_sql("ready_at is not null and ready_at >= ?", 400), (float(CFG.get("TIME_SINCE")) if CFG.get("TIME_SINCE") else time.time() - 7200,)).fetchall()[-n:]   # TIME_SINCE=<epoch> fixes the window, so two timed runs read the same rows
+    if CFG.get("TIME_IDS"): rows = [r for r in (db.execute(select_sql("id = ?"), (i,)).fetchone() for i in json.load(open(CFG.get("TIME_IDS")))[:n]) if r]   # TIME_IDS=<json list of queue ids>: time exactly these articles (read-only), e.g. the articles of an earlier live run
     t0 = time.time(); ch = Chain(); print("load_s", round(time.time() - t0, 1), "v4 flags on:", ch.v4.active() or "none", flush=True); res = []
     kidx = JR.new_index(); jdir = None; JD = None
     if ch.v4.on["journal"]:
-        import tempfile; jdir = os.environ.get("JOURNAL_DIR") or tempfile.mkdtemp(prefix="lt-time-journal-"); JD = JR.Durable(os.path.join(jdir, "journal.jsonl")); print("journal dir", jdir, flush=True)   # timing writes a throwaway journal (JOURNAL_DIR if given)
+        import tempfile; jdir = CFG.get("JOURNAL_DIR") or tempfile.mkdtemp(prefix="lt-time-journal-"); JD = JR.Durable(os.path.join(jdir, "journal.jsonl")); print("journal dir", jdir, flush=True)   # timing writes a throwaway journal (JOURNAL_DIR if given)
     for i, r in enumerate(rows):
         l, text, full = ch.trace(r)
         if l["state"] == "traced":   # the same journal + v4 steps main() runs
@@ -388,7 +389,7 @@ def timeit(n):
             l["journal"].update(story_key=d["keys"], dup={"kind": d["kind"], "of_seq": d["of_seq"]}, publishers=d["publishers"], novelty_proxy=novelty_proxy(d)); ch.v4.post(l, text, full, r, d, _jms, JD.seen[l["id"]]["gseq"] if JD else i)
         res.append(l)
     tr = [l for l in res if l["state"] == "traced"]; print("traced", len(tr), "skipped", len(res) - len(tr))
-    v4n = {V4M.STAGE[f] for f in V4M.FLAGS}; SK = int(os.environ.get("TIME_SKIP", 2)); base = sorted(round(sum(s["ms"] for s in l["stages"] if s["name"] not in v4n), 2) for l in tr[SK:])   # TIME_SKIP=N: leave the first N traced rows out of the stats (default 2); warm-up rows put in front of TIME_IDS then fill the caches as the live process has them   # the v3 stages alone, to tell load drift from what the v4 stages add
+    v4n = {V4M.STAGE[f] for f in V4M.FLAGS}; SK = CFG.get("TIME_SKIP"); base = sorted(round(sum(s["ms"] for s in l["stages"] if s["name"] not in v4n), 2) for l in tr[SK:])   # TIME_SKIP=N: leave the first N traced rows out of the stats (default 2); warm-up rows put in front of TIME_IDS then fill the caches as the live process has them   # the v3 stages alone, to tell load drift from what the v4 stages add
     if base: print("v3 stages alone (excluding first %d) p50" % SK, base[len(base) // 2], "p90", base[min(len(base) - 1, int(0.9 * len(base)))], "n", len(base))
     for label, sub in (("all", tr), ("excluding first %d (warm-up)" % SK, tr[SK:])):
         t = sorted(l["total_ms"] for l in sub); print(label, "p50", t[len(t) // 2], "p90", t[min(len(t) - 1, int(0.9 * len(t)))], "n", len(t))

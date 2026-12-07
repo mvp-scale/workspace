@@ -1,0 +1,6 @@
+# T195 notes (S builder, 2026-12-07; owner yes L3491). Synthetic tests only; no real window touched.
+Files (projects/world-state/): sighting_store.py (writer, row schema, counters from rows), t195_backfill.py, t195_rebuild_check.py; slow_consolidate.py +8 lines (opt-in hook `--sighting-log F` / $SIGHTING_LOG, `--window LABEL`; log is outside the sealed outputs).
+Row: window, kind (story|assertion|contested|capability), ref, art, sub, pub, day, language, date_kind, owner, (+anchor/source_owner, title_key/prefix_key, area), key (sha256 of window,kind,ref,art,sub), v. Writer refuses a row with language, date_kind or owner absent/None/empty.
+Sources: owner = consolidate._OWN (publisher-owners.json) else 'owner unknown'. date_kind = published (chain line published) | journal_day | g4_store_day | unknown. language: no source in the stage code (plan B.2: NOT MET); value 'unknown' on every row, counted by stats().
+Commands (main session): `cd projects/world-state; CUDA_VISIBLE_DEVICES= /workspace/models/embed-zs/.venv/bin/python t195_backfill.py --trace W --log LOG --window runs-e2e-101` (run twice: second prints rows_new 0), then `t195_rebuild_check.py --trace W --log LOG --window runs-e2e-101` (exit 0 = 4 of 4 equal).
+Revert: delete the new files, `git checkout slow_consolidate.py`, delete the log.
