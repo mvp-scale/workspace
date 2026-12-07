@@ -10,7 +10,7 @@ Bring the mature seven-stage knowledge pipeline (Read, Understand, Extract, Conn
 - Back-out: git tag `pre-contract-v2-2026-12-06` (9bab9c0), branch `contract-v2-release` (commits 59e95a8, ba314b1; the work tree is on this branch), backup `data/backups/ledger-20261207T002652Z`. Rollback is runbook 6A (`integration-2026-12-03/plan/cut-over-runbook.md`) or a v2.1. Nothing pushed.
 - Poller restarted (`kit/live/poll_live.py --every 180`), queue switch `kit/live/backlog.enabled` restored, bench :18770 pid 2912166 untouched.
 - Open items recorded at release: `window_hours` 48 and `ready_after` 3 are provisional; capability `confirmed` is empty; relevance ranking, meaning and projection, reader state stay `later`; north-star is the agent reading of D69 and D70 (DRAFT line removed in the v2.0 copy).
-- T201 and T202 have all steps closed; their verdicts must come from a different agent against every acceptance line (not yet recorded). T202 V6 (live jobs vs `ls runs-live`) was counted, not compared.
+- T201 and T202 are completed with blind Haiku verdicts FAIL as worded (L3489, L3490; note L3486): criteria wrote the refile path, 10 rows and an uncheckable sha list. The cut-over itself stands: 262 files to 296, only ledger.jsonl changed among old files, V6 matches. Same class as T184, T187, T191, T194.
 - Ledger closes recorded as not met as worded: T184, T187, T191, T194; older rounds T183, T193, T198, T200 stay failed as reference.
 
 ## Waiting on the owner (owner page :18766 needs you = 0)
@@ -18,8 +18,7 @@ Bring the mature seven-stage knowledge pipeline (Read, Understand, Extract, Conn
 2. Older asks parked under D70/D72, not part of this migration: T152 to T155, T176, T179, T181.
 
 ## Next (startable without the owner)
-- Independent verdicts on T201 and T202 (blind Haiku against the acceptance lines, transcribed by the main session).
-- Compare T202 V6 job lists; then update amendments for the unrecorded process decisions listed by session_start (D55, D58, D59, D60, D61, D63, D64, D72) or say why not.
+- Update amendments for the unrecorded process decisions listed by session_start (D55, D58, D59, D60, D61, D63, D64, D72) or say why not.
 - Then pick the next conversion step from the plan section D; no new areas.
 
 ## Loop rules (learned this session; the owner corrected each)
