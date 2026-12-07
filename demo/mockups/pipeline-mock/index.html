@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Operational pipeline, one page (mock-up)</title>
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--line:#262b36;--text:#e6e9ef;--mute:#8b93a4;--ok:#4cc38a;--warn:#e5b04a;--bad:#e5645a;--blue:#6aa5ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:20px;margin:0 0 4px}.sub{color:var(--mute);margin:0 0 14px}
+.banner{background:#2a2410;border:1px solid #5a4a16;color:#f0d98a;padding:8px 12px;border-radius:8px;margin-bottom:14px;font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;white-space:nowrap}
+.chip b{font-weight:600}.chip.bad{border-color:#6b2f2a;color:#f2a49d}.chip.ok{border-color:#235a40;color:#9fe0c0}.chip.warn{border-color:#5a4a16;color:#f0d98a}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;margin-bottom:6px}
+.head{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:2px}
+.num{font-size:12px;color:var(--mute);width:18px}.name{font-size:17px;font-weight:650}
+.q{color:var(--mute)}.goal{color:var(--mute);font-size:13px;margin:2px 0 10px 30px}
+.cols{display:grid;grid-template-columns:1.5fr 1.2fr 1fr;gap:14px;margin-left:30px}
+@media(max-width:900px){.cols{grid-template-columns:1fr;margin-left:0}.goal{margin-left:0}}
+.col h4{margin:0 0 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.row{display:flex;gap:8px;align-items:baseline;padding:3px 0;border-bottom:1px dashed #20242e;font-size:13px}
+.row:last-child{border-bottom:0}.row .n{flex:1;min-width:0;overflow-wrap:anywhere}.row .m{color:var(--mute);font-size:12px;white-space:nowrap}
+.tag{font-size:10px;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--mute);margin-left:4px}
+.st-ran{color:var(--ok)}.st-empty{color:var(--mute)}.st-abstain{color:var(--warn)}.st-not_attached{color:var(--bad)}.st-deferred{color:var(--blue)}
+.gate{padding:4px 0;border-bottom:1px dashed #20242e;font-size:13px}.gate:last-child{border-bottom:0}
+.gate .id{font-weight:650}.gate .never{color:var(--warn)}.gate .t{color:var(--mute);font-size:12px}
+.task{display:flex;gap:8px;padding:3px 0;font-size:13px}.task .id{font-weight:650;white-space:nowrap}.task .s{color:var(--mute);font-size:12px;white-space:nowrap}
+.task.dropped{opacity:.45;text-decoration:line-through}
+.note{color:var(--mute);font-size:12.5px}
+.arrow{text-align:center;color:var(--mute);font-size:12px;margin:2px 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:18px}
+.panel h3{margin:0 0 8px;font-size:15px}.panel ul{margin:6px 0 0 18px;padding:0}.panel li{margin:3px 0}
+table.hist{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}table.hist th{color:var(--mute);font-weight:600;text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+table.hist td{padding:4px 6px;border-bottom:1px dashed #20242e;white-space:nowrap}tr.cur td{background:#14231c}tr.small td{color:var(--mute)}.okn{color:var(--ok)}.badn{color:var(--bad)}
+.wrap{overflow-x:auto}.cmd{background:#0b0d11;border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;margin:4px 0;overflow-x:auto;white-space:pre}
+.layers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:8px}@media(max-width:900px){.layers{grid-template-columns:1fr}}.layer{border:1px solid var(--line);border-radius:8px;padding:10px}.layer h4{margin:0 0 4px;font-size:13px}
+</style></head><body><main id="app"></main>
+<script>
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function chip(label,val,cls){var c=el('span','chip'+(cls?' '+cls:''));if(val!=null){var b=el('b','',val);c.appendChild(b);c.appendChild(document.createTextNode(' '+label))}else c.textContent=label;return c}
+fetch('data.json').then(function(r){return r.json()}).then(function(D){
+ var app=document.getElementById('app'),W=D.window;
+ app.appendChild(el('h1','','Operational knowledge pipeline, on one page'));
+ app.appendChild(el('p','sub','Read, Understand, Extract, Connect, Knowledge, World state, Decision. One spine: what each stage is for, what it did in the newest window, which gates measure it, and which tasks build it.'));
+ app.appendChild(el('div','banner','MOCK-UP, not wired into the viewer. The tables are built from the served ledger data (contract '+D.contract+') and from the window records. Two summary sentences and the list of what is still missing are my own statements from ledger notes (L3554, L3563 to L3571). Stage grouping follows the gate letters in the run itself and is my reading, to be confirmed.'));
+ var bar=el('div','bar');
+ bar.appendChild(chip('window '+W.name,null));
+ bar.appendChild(chip('traced',W.traced+' of '+(W.traced+W.skipped)));
+ bar.appendChild(chip('minutes',W.minutes));
+ bar.appendChild(chip('p50 ms (budget '+W.budget.p50+')',Math.round(W.p50_ms),W.p50_ms>W.budget.p50?'bad':'ok'));
+ bar.appendChild(chip('p90 ms (budget '+W.budget.p90+')',Math.round(W.p90_ms),W.p90_ms>W.budget.p90?'bad':'ok'));
+ bar.appendChild(chip('items over budget',W.over_budget+' of '+W.traced,W.over_budget?'warn':'ok'));
+ bar.appendChild(chip('code hash '+W.code_hash,null));
+ var ng=0,nm=0;D.stages.forEach(function(s){s.gates.forEach(function(g){ng++;if(g.runs>0)nm++})});
+ bar.appendChild(chip('run-time gates measured',nm+' of '+ng,nm?'ok':'bad'));
+ app.appendChild(bar);
+ var models={};
+ D.stages.forEach(function(s,i){
+  var st=el('section','stage');
+  var h=el('div','head');h.appendChild(el('span','num',String(i+1)));h.appendChild(el('span','name',s.name));h.appendChild(el('span','q',s.question||''));st.appendChild(h);
+  st.appendChild(el('div','goal',s.goal||''));
+  var cols=el('div','cols');
+  var c1=el('div','col');c1.appendChild(el('h4','','In the newest window'));
+  if(!s.chain.length){
+   var msg=s.id==='read'?'Runs before the chain: the news queue fetches and holds each article. '+W.traced+' rows reached the chain; this window has no per-stage record for intake.':
+     s.id==='world-state'?'Runs in the slow pass (resource state). The T158 window ran the live chain only, so there is nothing to show here yet.':'No chain stage mapped here.';
+   c1.appendChild(el('div','note',msg));
+  }
+  s.chain.forEach(function(a){
+   var r=el('div','row');var n=el('div','n',a.name);n.appendChild(el('span','tag',a.kind));n.appendChild(el('span','tag',a.gate));r.appendChild(n);
+   var parts=[];Object.keys(a.states).forEach(function(k){var sp=el('span','st-'+k,a.states[k]+' '+k.replace('_',' '));parts.push(sp)});
+   var m=el('div','m');parts.forEach(function(p,j){if(j)m.appendChild(document.createTextNode(', '));m.appendChild(p)});
+   if(a.p50!=null)m.appendChild(document.createTextNode(' · p50 '+a.p50+' ms'));
+   r.appendChild(m);c1.appendChild(r);
+   if(a.kind==='model'&&a.version)models[a.name]=a.version;
+  });
+  cols.appendChild(c1);
+  var c2=el('div','col');c2.appendChild(el('h4','','Gates (contract '+D.contract+')'));
+  s.gates.forEach(function(g){var d=el('div','gate');d.appendChild(el('span','id',g.id));d.appendChild(document.createTextNode(' '+g.test));
+   var t=el('div','t','threshold: '+g.threshold+' · '+g.status+' · ');
+   t.appendChild(g.runs>0?el('span','',g.runs+' measurements'):el('span','never','never measured'));d.appendChild(t);c2.appendChild(d)});
+  cols.appendChild(c2);
+  var c3=el('div','col');c3.appendChild(el('h4','','Tasks'));
+  s.tasks.forEach(function(t){var d=el('div','task'+(t.status==='dropped'?' dropped':''));d.appendChild(el('span','id',t.id));d.appendChild(el('span','',t.title));d.appendChild(el('span','s',t.status));c3.appendChild(d)});
+  cols.appendChild(c3);
+  st.appendChild(cols);app.appendChild(st);
+  if(i<D.stages.length-1)app.appendChild(el('div','arrow','▼'));
+ });
+ function pc(x){return x==null?'':Math.round(x*100)+'%'}
+ var hp=el('div','panel');hp.appendChild(el('h3','','Quality by version, from the first window to now'));
+ hp.appendChild(el('div','note','Each row is one finished window of the live pipeline. These are run-quality signals: speed, answered against abstained, and an internal gap rate. They are NOT accuracy against outside truth; that is the gate layer below. Windows under 100 items are greyed.'));
+ var bt=el('table','hist');var bh=el('tr');['version','windows','items','median p50 ms','median p90 ms','story type answered','topic answered'].forEach(function(x){bh.appendChild(el('th','',x))});bt.appendChild(bh);
+ D.by_version.forEach(function(v){var tr=el('tr');[v.version.replace('live-trace-',''),v.windows,v.items,v.p50,v.p90,pc(v.story_type),pc(v.topic)].forEach(function(x,i){var td=el('td','',String(x));if(i===3)td.className=v.p50>W.budget.p50?'badn':'okn';if(i===4)td.className=v.p90>W.budget.p90?'badn':'okn';tr.appendChild(td)});bt.appendChild(tr)});
+ var w0=el('div','wrap');w0.appendChild(bt);hp.appendChild(w0);
+ var tb=el('table','hist');var hd=el('tr');['window','version','date','items','p50 ms','p90 ms','over budget','story type','topic','unplaced','errors'].forEach(function(x){hd.appendChild(el('th','',x))});tb.appendChild(hd);
+ D.history.slice().reverse().forEach(function(r){var tr=el('tr',(r.window===W.name?'cur':'')+(r.small?' small':''));
+  [r.window,r.version.replace('live-trace-',''),r.date,r.traced,r.p50!=null?Math.round(r.p50):'',r.p90!=null?Math.round(r.p90):'',r.over!=null?Math.round(r.over*100)+'%':'',pc(r.story_type),pc(r.topic),pc(r.unplaced),r.errors].forEach(function(x,i){var td=el('td','',String(x));if(i===4&&r.p50!=null)td.className=r.p50>W.budget.p50?'badn':'okn';if(i===5&&r.p90!=null)td.className=r.p90>W.budget.p90?'badn':'okn';tr.appendChild(td)});tb.appendChild(tr)});
+ var w1=el('div','wrap');w1.appendChild(tb);hp.appendChild(w1);app.appendChild(hp);
+ var lp=el('div','panel');lp.appendChild(el('h3','','How quality is measured today: three layers'));var ly=el('div','layers');
+ function layer(t,lines){var d=el('div','layer');d.appendChild(el('h4','',t));lines.forEach(function(x){d.appendChild(el('div','note',x))});ly.appendChild(d)}
+ var rt=0,rtm=0;D.stages.forEach(function(s){s.gates.forEach(function(g){rt++;if(g.runs>0)rtm++})});
+ layer('1. Run quality, every window',['Speed, answered against abstained, internal gap rates, stage errors.',D.history.length+' windows across '+D.by_version.length+' versions; '+D.history.filter(function(r){return r.small}).length+' are small (under 100 items) and greyed, so compare versions on the larger ones.','No outside truth: it says how the pipeline behaved, not whether it was right.']);
+ layer('2. Gates against outside truth',[D.gate_readings.length+' of '+D.gates_total+' contract gates have at least one reading.',rtm+' of '+rt+' run-time gates (Q30 to Q49) measured, first readings taken 2026-12-07; 2 of those 4 failed their bar (Q39, Q40), and 2 are thin passes (Q30, Q36).','Build gates (Q01 to Q29) have the longest history, for example Q25 with '+((D.gate_readings.filter(function(g){return g.id==='Q25'})[0]||{}).runs)+' readings.']);
+ layer('3. Factory model scores',[D.factory.length+' models listed on the Training tab with their latest recorded result.','Several scores are agreement with a teacher model, not accuracy against outside truth; each is labelled where it says so.','The newest window ran '+Object.keys(models).length+' of these models.']);
+ lp.appendChild(ly);app.appendChild(lp);
+ var ap=el('div','panel');ap.appendChild(el('h3','','Automating it in one compact script'));
+ ap.appendChild(el('div','note','One file, opkp.py. It reads the ledger page data and every past window, and writes this page. Counts only, no article text. Nothing recurring is scheduled; that needs the owner.'));
+ [['Rebuild this page now (read-only, under a second)',D.automation.report],['Show what a live window would do (dry run, starts nothing)',D.automation.run_dry],['Launch one bounded window, verify it, rebuild (live, 45 minutes by default, capped at 50; run it only when a live window is wanted)',D.automation.run]].forEach(function(x){ap.appendChild(el('div','note',x[0]));ap.appendChild(el('div','cmd',x[1]))});
+ ap.appendChild(el('div','note','Built '+D.built+'. Success looks like: one command in, news read through the seven stages, the verified window and its quality row added to the history above, with no manual steps.'));
+ app.appendChild(ap);
+ var f=el('div','panel');f.appendChild(el('h3','','Where the factory feeds this pipeline (BitMob models in the run)'));
+ f.appendChild(el('div','note','The factory (Frame, Define, Teach, Train, Prove, Ship, Learn) builds and proves the small models. This page only shows which of them the newest window actually ran, so the dependency is visible, not hidden. Build gates Q01 to Q29 stay on the factory side.'));
+ var ul=el('ul');Object.keys(models).forEach(function(k){ul.appendChild(el('li','',k+': '+models[k]))});f.appendChild(ul);app.appendChild(f);
+ var g=el('div','panel');g.appendChild(el('h3','','What the three reviews said is still missing (ledger L3554, T203 note)'));
+ var gl=el('ul');['Decision has no truth gate: only plumbing checks (task T214 added, proposed gate).','No end-to-end test that follows one answer back to the source bytes (task T215 added, proposed gate).','Entity and relation F1 on outside truth (Q35) and graph invariants (Q38) had no task (T210, T211 added).','Independent publishers against syndicated copies (T213 added).','Four parts of the design are not attached in the window: Function sentence, Novelty, Time, whole-story Factuality.','Latency: p50 and p90 are over budget. No single stage dominates: topic landing (155 ms) and the structure pack (103 ms) are the two slowest medians, and the stage medians add up to about 422 ms.'].forEach(function(x){gl.appendChild(el('li','',x))});g.appendChild(gl);app.appendChild(g);
+}).catch(function(e){document.getElementById('app').textContent='Could not load data.json: '+e});
+</script></body></html>
