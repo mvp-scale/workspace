@@ -27,6 +27,12 @@ def run_replay(ids):
     return json.loads(j[0][12:])
 def compare(a, b):
     A, B = json.load(open(a)), json.load(open(b)); bad = []
+    if os.path.realpath(a) == os.path.realpath(b): bad.append("the same file was given twice")
+    if not A["ids"]: bad.append("zero ids compared")
+    for nm, X in (("before", A), ("after", B)):
+        if X.get("self_diff_two_runs"): bad.append("%s: two fresh runs differ for %s" % (nm, X["self_diff_two_runs"]))
+        empty = [i for i in X["ids"] if not X["results"].get(i)]
+        if empty: bad.append("%s: no replay result for %s" % (nm, empty))
     if sorted(A["ids"]) != sorted(B["ids"]): bad.append("id sets differ")
     for i in A["ids"]:
         if A["results"].get(i) != B["results"].get(i): bad.append("id %s differs in stages %s" % (i, [k for k in set(A["results"].get(i, {})) | set(B["results"].get(i, {})) if A["results"].get(i, {}).get(k) != B["results"].get(i, {}).get(k)]))
