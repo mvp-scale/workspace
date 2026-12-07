@@ -344,7 +344,7 @@ function truthStrip() {
   const box = (n, t, q, big, sub, tip) => h('button', { class: 'stage', title: tip, onclick: () => go('engine') }, h('div', { class: 'n', text: `${n}  ${t}` }), h('div', { class: 'q', text: q }), h('div', { class: 'big num', style: 'font-size:15px;margin-top:6px', text: big }), h('div', { class: 'mt', text: sub }));
   return h('div', { class: 'life' },
     box(1, 'Qualify', 'Do labellers agree, and is the field worth classifying?', `${cnt('Clear')} clear · ${cnt('Tentative')} tentative · ${cnt('Reject')} reject`, `of ${fl.length} Pulse fields, by Krippendorff alpha`, 'Consensus = alpha bands from Krippendorff (0.80 clear, 0.667 tentative, under reject). Fit = four further tests, shown on the Engine tab with their sources.'),
-    box(2, 'Vote', 'Several systems label each item', 'Sonnet ×2 · Haiku ×2', 'plus local Clef and rules where they apply', 'No single system is the label. Each system\'s own risk is measured by how often it disagrees with the others and with itself.'),
+    box(2, 'Vote', 'Several systems label each item', 'Sonnet ×2 · Haiku ×2', 'plus rules where they apply', 'No single system is the label. Each system\'s own risk is measured by how often it disagrees with the others and with itself.'),
     box(3, 'Consensus', 'Unanimous, majority or split', `Split: ${sp || '–'}`, 'split items are left out, shown as contested', 'The consensus label is what most voters give. Items with no majority are reported, not forced.'),
     box(4, 'Train', 'A small CPU model learns the consensus', `${C.name} ${C.version} live`, 'v6b-student is the challenger', 'Distillation: a small fast model trained to copy the voters.'),
     box(5, 'Score', 'Beat always-guessing, on every item', 'Ready needs all four checks', 'low end of the range vs the guess rate', 'See the Ready rule on the Engine tab.'));
@@ -377,7 +377,7 @@ function story() {
     h('div', { style: 'flex-basis:100%' }, h('span', { class: `pill t-${D.ratchet.relaxations.length ? 'stop' : 'good'}`, text: D.ratchet.relaxations.length ? `${D.ratchet.relaxations.length} bar${D.ratchet.relaxations.length > 1 ? 's' : ''} lowered` : 'No bar lowered' })));
   const phases = D.waves.length ? h('div', { class: 'phases' }, D.waves.map((w) => h('button', { class: `ph${wave === w.id ? ' on' : ''}`, onclick: () => go('work', w.id) },
     h('b', { text: w.id }), h('span', { class: 'mt', text: w.title }), seg(counts(w.tasks.map((i) => T[i]).filter(Boolean)))))) : h('div', { class: 'empty', text: 'No phases yet.' });
-  return [h('div', { class: 'sec' }, h('h2', { text: 'Where we are' }), life), truthStrip() ? h('div', { class: 'sec' }, h('h2', { text: 'How a field earns its place (click: Engine tab)' }), truthStrip()) : null, runningStrip(),
+  return [h('div', { class: 'sec' }, h('h2', { text: 'Where we are' }), life), truthStrip() ? h('div', { class: 'sec' }, h('details', { class: 'det' }, h('summary', { text: 'Older field method for the first engine (reference only, not the seven stages)' }), truthStrip())) : null, runningStrip(),
     h('div', { class: 'sec grid3' }, h('div', null, h('h2', { class: 'sec-h', text: 'Next up', style: 'margin:0 0 10px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--t3)' }), nextCard),
       h('div', null, h('h2', { text: 'Needs you', style: 'margin:0 0 10px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--t3)' }), needCard),
       h('div', null, h('h2', { text: 'Pulse', style: 'margin:0 0 10px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--t3)' }), pulseCard)),
@@ -454,6 +454,10 @@ function opsView() {
 /* ---------- Rules ---------- */
 let TR = null, trAt = 0;
 function trainingView() {
+  const v = trainingView0(); const ban = h('div', { class: 'card', style: 'margin-bottom:10px;padding:8px 14px' }, h('div', { class: 'mt', text: 'Mostly the older consumer, reference only: the Clef, Jev, tolerance and 328-question rows below are from the first engine (newest curve 2026-11-12) and are not the seven-stage pipeline. Models for the seven stages are not grouped here yet.' }));
+  return Array.isArray(v) ? [ban, ...v] : [ban, v];
+}
+function trainingView0() {
   if (Date.now() - trAt > 60000) { trAt = Date.now(); fetch('./training', { cache: 'no-store' }).then((r) => r.json()).then((j) => { TR = j; if (view === 'training') draw(); }).catch(() => { if (!TR) { TR = { error: true }; if (view === 'training') draw(); } }); }
   if (!TR) return h('div', { class: 'card empty', text: 'Loading training data.' });
   if (TR.error) return h('div', { class: 'card empty', text: 'No training data yet. Run build_training.py in projects/world-state.' });
@@ -715,7 +719,8 @@ function engineView() {
   const det = (t, ...k) => h('details', { class: 'det' }, h('summary', { text: t }), ...k);
   const nm = (w) => all.filter((f) => verdict(f)[1] === w).map((f) => f.label);
   const lbl = 'text-transform:uppercase;letter-spacing:.08em;font-size:11px';
-  return [h('div', { class: 'card', style: 'margin-bottom:10px;padding:10px 14px' }, h('div', { style: 'display:flex;gap:10px;align-items:baseline;flex-wrap:wrap' }, h('h2', { text: `${C.name} ${C.version}`, style: 'margin:0;font-size:18px' }), h('span', { class: 'mt', text: `reads a ${C.domain}` })),
+  return [h('div', { class: 'card', style: 'margin-bottom:10px;padding:8px 14px' }, h('div', { class: 'mt', text: 'Older consumer, reference only. This card was recorded on 2026-11-12 and is not the seven-stage pipeline. "Ready" here means agreement with the older teacher, not outside truth; the live decider abstains on change, size and traits (window 105).' })),
+  h('div', { class: 'card', style: 'margin-bottom:10px;padding:10px 14px' }, h('div', { style: 'display:flex;gap:10px;align-items:baseline;flex-wrap:wrap' }, h('h2', { text: `${C.name} ${C.version}`, style: 'margin:0;font-size:18px' }), h('span', { class: 'mt', text: `reads a ${C.domain}` })),
       h('div', { style: 'margin-top:4px;font-size:15px;font-weight:650' }, h('span', { class: 't-good', style: 'color:var(--c)', text: `Ready: ${nm('Ready').join(', ') || 'none'}` }), h('span', { class: 'mt', text: '  ·  ' }), h('span', { class: 't-stop', style: 'color:var(--c)', text: `Not yet: ${nm('Not yet').length} of ${all.length - cnt.quiet}` })),
       h('div', { style: 'display:flex;gap:3px;margin:6px 0 2px' }, all.filter((f) => !f.later).map((f) => { const v = verdict(f); return h('div', { title: `${f.label}: ${v[1]}`, style: `flex:1;height:8px;border-radius:3px;background:var(--${{ good: 'good', warn: 'warn', stop: 'stop' }[v[0]] || 'quiet'})` }); })),
       det('Ready rule', h('div', { class: 'mt', style: 'padding:4px 0', text: C.rule }))),
