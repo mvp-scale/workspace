@@ -13,13 +13,16 @@ Bring the mature seven-stage knowledge pipeline (Read, Understand, Extract, Conn
 - T201 and T202 are completed with blind Haiku verdicts FAIL as worded (L3489, L3490; note L3486): criteria wrote the refile path, 10 rows and an uncheckable sha list. The cut-over itself stands: 262 files to 296, only ledger.jsonl changed among old files, V6 matches. Same class as T184, T187, T191, T194.
 - Ledger closes recorded as not met as worded: T184, T187, T191, T194; older rounds T183, T193, T198, T200 stay failed as reference.
 
-## Waiting on the owner (owner page :18766 needs you = 0)
-1. Optional, outside the original plan (breaking-change B5): `contract-v2/g6-replay-fixes.patch` (tested on a copy, NOT applied; owner's separate yes). Only rounds T195 to T197 need it.
-2. Older asks parked under D70/D72, not part of this migration: T152 to T155, T176, T179, T181.
+## Round done 2026-12-07 (owner O1 yes L3491): g6 patch, T197, T195, T196
+- g6 patch applied (replay 8 of 8 equal on window 102). T197 flags config, T195 sighting store, T196 known-before reader built by Sonnet builders, run and scored by the main session on windows 101 and 102 (counts and hashes only). Blind Haiku verdicts all FAIL as worded: T197 (check-flow step A fails identically before and after, a pre-existing failure from the 7-day text purge), T195 (language is the literal unknown on every row: no language source in the code), T196 (windows 101 and 102 share no stories, so the story criterion has denominator 0). Cut-over verdicts T201, T202 also FAIL as worded. Same class as T184, T187, T191, T194. MM3-0011, 0012, 0013 recorded (0012 found two real defects, fixed).
+- Code on branch `contract-v2-release`, local only. Gates 21 of 21 identical before and after; 13 of 21 fail in both states.
+
+## Waiting on the owner (owner page needs you = 0)
+1. T158 live walk-through (0 of 3 steps; needs the owner at the page for step 3). The runner `chain_windows.py` refuses because the check-flow gate step A fails (a fixture or code fix, owner-only). Option: a bare one-hour `live_trace.py` run with the code frozen and a prediction in the ledger first. Owner to say yes or choose the fix.
+2. Batched, not blocking: do amendments A1 to A6 and the drafted A7 to A13 (ledger L3513) go into a v1.1 or v2.0? Older asks parked under D70/D72: T152 to T155, T176, T179, T181.
 
 ## Next (startable without the owner)
-- Update amendments for the unrecorded process decisions listed by session_start (D55, D58, D59, D60, D61, D63, D64, D72) or say why not.
-- Then pick the next conversion step from the plan section D; no new areas.
+- Nothing. Round two candidates, not started: a language source for the sighting store; windows that share stories for T196; the check-flow fixtures; BitMob consolidation.
 
 ## Loop rules (learned this session; the owner corrected each)
 - Screen first: each tick read `http://localhost:18766/data` (counts live, needsYou) and report from it, never from memory. If your words and the page disagree, fix the ledger first.
