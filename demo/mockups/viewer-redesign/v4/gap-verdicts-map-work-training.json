@@ -1,0 +1,128 @@
+[
+  {
+    "tab": "map",
+    "old": "aria-expanded",
+    "verdict": "CODE",
+    "evidence": "knowledge_pipeline/.ledger/viewer.html:434 is 'aria-expanded': String(!closed) on the section header button. An ARIA attribute, not visible text. grep -nF 'aria-expanded' finds nothing in v4/map.html text.",
+    "new_place": ""
+  },
+  {
+    "tab": "map",
+    "old": "width:120px",
+    "verdict": "CODE",
+    "evidence": "knowledge_pipeline/.ledger/viewer.html:435 inline style 'width:120px' on the score bar wrapper. CSS, not text.",
+    "new_place": ""
+  },
+  {
+    "tab": "map",
+    "old": "rt num mt",
+    "verdict": "CODE",
+    "evidence": "knowledge_pipeline/.ledger/viewer.html:439 class 'rt num mt' on the good/total span. CSS class name.",
+    "new_place": ""
+  },
+  {
+    "tab": "map",
+    "old": "margin-top:8px",
+    "verdict": "CODE",
+    "evidence": "knowledge_pipeline/.ledger/viewer.html:53, 55, 735, 835, 846 contain 'margin-top:8px' inside style strings and CSS. Spacing only.",
+    "new_place": ""
+  },
+  {
+    "tab": "map",
+    "old": "grid-template-columns:1fr 80px 40px",
+    "verdict": "CODE",
+    "evidence": "knowledge_pipeline/.ledger/viewer.html:855 inline style on the capability button. CSS layout.",
+    "new_place": ""
+  },
+  {
+    "tab": "work",
+    "old": "sec hist",
+    "verdict": "CODE",
+    "evidence": "knowledge_pipeline/.ledger/viewer.html:463 class 'sec hist' on the history section. CSS class name.",
+    "new_place": ""
+  },
+  {
+    "tab": "work",
+    "old": "Show fewer",
+    "verdict": "MOVED",
+    "evidence": "knowledge_pipeline/.ledger/viewer.html:467 toggle text 'Show fewer' / 'Show all N'. The literal 'Show fewer' is absent from v4/work.html (python3 -I /tmp/claude-0/s/889875467776/scratchpad/ctx.py 'Show fewer' finds 0 hits). work.html text: 'Finished, newest first (165)' and 'Show all 165: link under the history strip. Kept in full as two folds, Finished and judged: passed, and Finished, never judged.' The collapse-back control is now the fold itself; I did not confirm the fold is a native details element.",
+    "new_place": "work.html, fold 'Finished, newest first (165)' (#g-done, #g-passed)"
+  },
+  {
+    "tab": "work",
+    "old": "margin-top:8px",
+    "verdict": "CODE",
+    "evidence": "knowledge_pipeline/.ledger/viewer.html:53, 55, 735 etc. CSS spacing in style strings.",
+    "new_place": ""
+  },
+  {
+    "tab": "work",
+    "old": "Why it matters",
+    "verdict": "MOVED",
+    "evidence": "knowledge_pipeline/.ledger/viewer.html:816 kv('Why it matters', p.why) on the phase sheet. v4/work.html task cards read 'Why, steps, acceptance, evidence' (e.g. 'T224 NEEDS YOU ... Why, steps, acceptance, evidence'). python3 -I /tmp/claude-0/s/889875467776/scratchpad/ctx.py 'Why' returned those hits on work.html.",
+    "new_place": "work.html, each task card fold, heading 'Why, steps, acceptance, evidence'"
+  },
+  {
+    "tab": "training",
+    "old": "Loading training data.",
+    "verdict": "LOST",
+    "evidence": "knowledge_pipeline/.ledger/viewer.html:504 if (!TR) return h('div', { class: 'card empty', text: 'Loading training data.' }). No new-page text: python3 -I /tmp/claude-0/s/889875467776/scratchpad/ctx.py 'Loading' finds 0 hits on map/work/training.html. build_training.py has no fetch( call (python3 -I check, 0 hits), so the page is a static build and this empty-data state cannot occur. No brief or drop-register line mentions it. Low impact, but no recorded retirement, so LOST.",
+    "new_place": ""
+  },
+  {
+    "tab": "training",
+    "old": "card tcurve",
+    "verdict": "CODE",
+    "evidence": "knowledge_pipeline/.ledger/viewer.html:519 class 'card tcurve' on the curve card. CSS class name.",
+    "new_place": ""
+  },
+  {
+    "tab": "training",
+    "old": "days ago",
+    "verdict": "MOVED",
+    "evidence": "knowledge_pipeline/.ledger/viewer.html:525 ageOf() returns 'N min ago' / 'N h ago' / 'N days ago'. v4/work.html shows the same as 'd ago' on task rows: '(3 d ago)', '(23 d ago)', '(29 d ago)'. training.html replaces curve ages with dates: 'Here grouped by family with update dates' and the result table column 'Updated (UTC)'.",
+    "new_place": "work.html task rows, e.g. '2026-11-16 04:37 (23 d ago)'; training.html 'Updated (UTC)' column"
+  },
+  {
+    "tab": "training",
+    "old": "LIVE · refreshing",
+    "verdict": "RETIRED",
+    "evidence": "knowledge_pipeline/.ledger/viewer.html:526 chip 'LIVE · refreshing' on an active curve. knowledge_pipeline/integration-2026-12-05/tabs-redesign-brief-2026-12-08.md section 5.3: 'E5, E7 | REMOVE from Training; MERGE into Live (Live already shows all jobs) | duplicate'. training.html now shows 'Live now Nothing is running (0 jobs in the training record). Jobs are also on the Live tab.'",
+    "new_place": "Live tab (jobs); training.html 'Live now' section"
+  },
+  {
+    "tab": "training",
+    "old": "grid-template-columns:minmax(190px,1.3fr) repeat( ,minmax(84px,1fr)) minmax(190px,1.3fr)",
+    "verdict": "CODE",
+    "evidence": "knowledge_pipeline/.ledger/viewer.html:547 inline style on the trust-check grid. CSS layout. 'minmax(190px' is absent from v4/training.html.",
+    "new_place": ""
+  },
+  {
+    "tab": "training",
+    "old": "Click a cell for its evidence and source file.",
+    "verdict": "MOVED",
+    "evidence": "knowledge_pipeline/.ledger/viewer.html:552 hint text. training.html: 'Hover a cell for its evidence.' and 'Evidence behind each cell ... [runs/label_store]' (source file shown). Note: the page says hover, not click; knowledge_pipeline/integration-2026-12-05/tabs-redesign-brief-2026-12-08.md section 5.3 E6 says 'click for'. The brief and page disagree.",
+    "new_place": "training.html trust-check grid, hint 'Hover a cell for its evidence.'"
+  },
+  {
+    "tab": "training",
+    "old": "training rows (thousands)",
+    "verdict": "MOVED",
+    "evidence": "knowledge_pipeline/.ledger/viewer.html:558 xlabel 'training rows (thousands)'. training.html: 'x = thousand training rows.' (python3 -I /tmp/claude-0/s/889875467776/scratchpad/ctx.py 'thousand' hit).",
+    "new_place": "training.html, learning-curve chart caption 'x = thousand training rows'"
+  },
+  {
+    "tab": "training",
+    "old": "l tgroup",
+    "verdict": "CODE",
+    "evidence": "knowledge_pipeline/.ledger/viewer.html:566-567 class 'l tgroup' on the group headings. CSS class. The visible headings 'Changed in the last 24 hours (n)' and 'Earlier (n)' are not on the new page; training.html says: 'the old tab also split them into changed in the last 24 hours and earlier. Here grouped by family with update dates.' That is a page note, not a ledger or brief line.",
+    "new_place": "training.html note: 'Every curve by family; the old tab also split them ...'"
+  },
+  {
+    "tab": "training",
+    "old": "install error",
+    "verdict": "MOVED",
+    "evidence": "knowledge_pipeline/.ledger/viewer.html:568 value 'install error' for a failed entity system. v4/work.html: 'T67 left spaCy transformer and GLiNER untested because of install errors'. v4/map.html: 'T68 Entity bake-off, the two failed installs (Auto-review)'.",
+    "new_place": "work.html task T67 text; map.html T68 entity bake-off line"
+  }
+]
