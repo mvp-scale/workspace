@@ -1167,9 +1167,10 @@ function engineView() {
     h('p', { class: 'mt', text: 'Speed per window is on World news. Pass or fail per gate is on Quality.' }),
     h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `Invite: ${miss.length} of ${meas.length} outside-truth gates that have a reading miss their bar. See the evidence and what is not measured.` }), inviteTbl,
       h('p', { class: 'mt', text: `Not read yet: ${unmeas.join(', ') || 'none'}. Agreement between our own models is not accuracy; only an outside dataset counts here.` }))),
-    tiles, lbl('Layer 1: the build loop that makes the BitMob models (gates by loop stage)'), loop,
+    tiles, h('p', { class: 'mt', text: 'load seconds: not served yet (run.json holds load_s)' }), lbl('Layer 1: the build loop that makes the BitMob models (gates by loop stage)'), loop,
     lbl('Layer 1b: the BitMob models, one row each (open one for its inputs, trainer and score)'), models,
     lbl('Layer 2: the chain that runs them on news, one row per stage (open one)'), stageDet,
+    h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: 'Glossary: every term used on these pages' }), h('div', { style: 'padding:6px 0' }, Object.entries(TERMS).map(([k, v]) => h('div', { class: 'mt', style: 'padding:3px 0' }, h('b', { text: `${k}: ` }), v))))),
     olderFold('Older Engine record, 2026-11-12 (reference only)', engineOld())];
 }
 
@@ -1212,7 +1213,7 @@ function gateTable(gs, wide) {
   return h('table', { class: 'tt' }, h('tr', null, (wide ? ['Gate', 'Checks', 'Bar', 'Last result', 'Truth source', 'Verdict', 'Ledger line'] : ['Gate', 'Checks', 'Bar', 'Result', 'Ledger line']).map((t) => h('th', { text: t }))),
     gs.map((g) => { const v = gverdict(g), res = g.last ? String(g.last.value || (g.last.pass ? 'pass' : 'fail')).slice(0, 140) : 'never read';
       return h('tr', null, h('td', null, gateBtn(g)), h('td', { text: String(g.test) }), h('td', { text: String(g.threshold) }), h('td', { text: res }),
-        wide ? [h('td', { text: String(g.truth_source || 'not recorded') }), h('td', null, h('span', { class: `pill t-${v[1]}`, text: v[0] }))] : null, h('td', { text: g.last ? String(g.last.line || '') : '' })); }));
+        wide ? [h('td', { text: String(g.truth_source || 'not recorded') }), h('td', null, h('span', { class: `pill t-${v[1]}`, text: v[0] }), g.status === 'provisional' ? h('span', { class: 'pill t-quiet', style: 'margin-left:4px', title: 'provisional = the bar was not fixed before the first run', text: 'provisional' }) : null)] : null, h('td', { text: g.last ? String(g.last.line || '') : '' })); }));
 }
 function quality() {
   ensureOps();
@@ -1221,7 +1222,7 @@ function quality() {
   const rt = G.filter((g) => gnum(g) >= 30), rtP = rt.filter(gpass), W = OPS && !OPS.error && OPS.window ? String(OPS.window.window).replace('runs-e2e-', '') : null;
   const R = D.ratchet.relaxations;
   const tiles = h('div', { class: 'sec grid3', style: 'grid-template-columns:repeat(auto-fit,minmax(220px,1fr))' },
-    tile('Gates passing, of those measured', h('div', null, tBig(`${P.length} of ${M.length}`, 'warn'), tSub('Gates that have been read and met their bar. Measured against each gate\'s own bar.'), tSub(`${UN.length} unsure (${UN.map((g) => g.id).join(', ') || 'none'}, ledger L3629) is not counted as a clean pass. ${R.length ? `${R.length} bar${R.length === 1 ? '' : 's'} lowered.` : 'No bar has been lowered.'}`))),
+    tile('Gates passing, of those measured', h('div', null, tBig(`${P.length} of ${M.length}`, 'warn'), tSub('Gates that have been read and met their bar. Measured against each gate\'s own bar.'), tSub(`${UN.length} unsure (${UN.map((g) => g.id).join(', ') || 'none'}, ledger L3629) is not counted as a clean pass. ${R.length} bar${R.length === 1 ? '' : 's'} lowered (counts relaxations of a frozen bar in the ratchet record).`))),
     tile('Gates never read', h('div', null, tBig(String(NR.length), NR.length ? 'warn' : 'good'), tSub('No result on record, so nothing to pass or fail.'), tSub(`Out of ${G.length} gates in the contract.`))),
     tile('Outside-truth gates passing, of those read', h('div', null, tBig(`${oP.length} of ${oR.length}`, 'warn'), tSub('Compared with a trusted public dataset, not with our own models.'), tSub(`${outside.length - oR.length} of ${outside.length} outside-truth gates were never read.`))),
     tile('Run-time gates passing', h('div', null, tBig(`${rtP.length} of ${rt.length}`, 'warn'), tSub('Checks on what the chain does when it reads news (Q30 and up).'), tSub(W ? `Latest window ${W}.` : 'Latest window loading.'))));
@@ -1233,7 +1234,7 @@ function quality() {
     h('p', { class: 'mt', text: 'How the engine works is on Engine. Speed per window is on World news.' }),
     h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `Invite: ${hook}` }), gateTable(oMiss, false),
       h('p', { class: 'mt', text: `Not read yet: ${outside.filter((g) => !g.last).map((g) => g.id).join(', ') || 'none'}. Agreement between our own models is not accuracy. Only an outside dataset counts for these gates.` }))),
-    tiles, secLbl(`All ${G.length} gates by stage: the build loop first, then the chain (open one)`), rows,
+    tiles, h('p', { class: 'mt', text: 'provisional = the bar was not fixed before the first run.' }), secLbl(`All ${G.length} gates by stage: the build loop first, then the chain (open one)`), rows,
     olderFold('Older Quality record (reference only)', qualityOld())];
 }
 
