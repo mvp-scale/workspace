@@ -185,14 +185,14 @@ ws_name, ws_ms = top5[0][0], top5[0][1]['p50_ms']
 S(round(ws_ms), f'{RJ} stages.{ws_name}.p50_ms (highest step median)')
 nextmove = f'<b>Next move:</b> speed up {E(SHORT[ws_name])}, the slowest step, at {round(ws_ms)} ms median.'
 mx5 = top5[0][1]['p50_ms']
-step_bars = ''.join(f'<div class="sb"><div class="bn">{E(SHORT[k])}</div><div class="track thin"><i class="fill neutral" style="width:{v["p50_ms"] / mx5 * 100:.1f}%"></i></div><div class="sbn">{numbtn(round(v["p50_ms"]), "ev-step-" + k)} ms</div></div>' for k, v in top5)
+step_bars = ''.join(f'<div class="sb"><div class="bn">{E(SHORT[k])}</div><div class="track thin"><i class="fill neutral" style="width:{v["p50_ms"] / mx5 * 100:.1f}%"></i></div><div class="sbn">{numbtn(round(v["p50_ms"]), "ev-step-" + k)} ms</div></div>' for k, v in top5[:3])
 for k, v in top5: S(round(v['p50_ms']), f'{RJ} stages.{k}.p50_ms')
 n_not = len(na_steps); n_def = len(def_steps); n_ran = len(ran_steps)
 S(n_ran, f'{RJ} stages with ran > 0'); S(n_not, f'{RJ} stages with not_attached > 0'); S(n_def, f'{RJ} stages with deferred > 0')
 ran_line = f'{traced} of {found} items answered · {n_ran} steps ran · {n_not} not attached · {n_def} deferred · percentiles are nearest-rank'
 
 first_screen = (f'<p class="verdict" id="verdict">{verdict_html}</p><p class="ctx muted">{ctx}</p><div class="bullets">{bullets}</div>'
-                f'<p class="nx">{nextmove}</p><div class="lbl">Slowest steps, by median</div><div class="sbs">{step_bars}</div><p class="ran" id="ran">{E(ran_line)}</p>')
+                f'<p class="nx">{nextmove}</p><div class="lbl">Slowest steps, by median</div><div class="sbs">{step_bars}</div>')
 
 # ---------- Evidence door ----------
 def hist_row(getter, fmt='{:.0f} ms'):
@@ -221,7 +221,7 @@ for k, v in top5:
                   srcrj[107] + f' stages.{k}.p50_ms; history ' + ', '.join(f'{n}: ' + (f'{run[n]["stages"][k]["p50_ms"]:.0f} ms' if k in run[n]['stages'] else 'n/a') for n in (104, 105))))
 ev.append(esec('ev-steps', 'Slowest steps', 'A step is one tool or model in the chain; its median is the middle time over the items it ran on in the window.', srows,
     'Median per step in windows 104 and 105 is in the source column; total chain median: ' + hist_row(lambda r: r['total_p50_ms']), 'run.json stages'))
-evidence_door = (f'<details name="more" id="evidence"><summary><b>Evidence behind the numbers</b> <span class="muted">definitions, source files, history</span></summary><div>{"".join(ev)}</div></details>')
+evidence_door = (f'<details name="more" id="evidence"><summary><b>Evidence behind the numbers</b> <span class="muted">definitions, source files, history</span></summary><div><p class="ran" id="ran">{E(ran_line)}</p>{"".join(ev)}<!--FOOT--></div></details>')
 
 # ---------- door: trace one item ----------
 trace_door = (f'<details name="more" id="trace"><summary><b>Trace one item through all {NSTEP} steps</b> <span class="muted">a real headline, ms per step, what each step got</span></summary><div>'
