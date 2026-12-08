@@ -349,7 +349,7 @@ function truthStrip() {
     box(4, 'Train', 'A small CPU model learns the consensus', `${C.name} ${C.version} live`, 'v6b-student is the challenger', 'Distillation: a small fast model trained to copy the voters.'),
     box(5, 'Score', 'Beat always-guessing, on every item', 'Ready needs all four checks', 'low end of the range vs the guess rate', 'See the Ready rule on the Engine tab.'));
 }
-function story() {
+function storyOld() {
   const all = D.tasks, c = counts(all), here = currentStage();
   const life = h('div', { class: 'life' }, D.journey.map((s) => {
     const sc = counts(tasksIn('stage', s.id));
@@ -382,6 +382,47 @@ function story() {
       h('div', null, h('h2', { text: 'Needs you', style: 'margin:0 0 10px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--t3)' }), needCard),
       h('div', null, h('h2', { text: 'Pulse', style: 'margin:0 0 10px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--t3)' }), pulseCard)),
     h('div', { class: 'sec' }, h('h2', { text: 'Roadmap: phases P0 to P12 (click one: why, success, today, how to check)' }), roadmap())];
+}
+
+
+/* ---------- Story (T223): one screen, seven stages, facts first ---------- */
+const STEP_STAGE = { windows: 'understand', area_function: 'understand', domain_rollup: 'understand', topic_landing: 'understand', condition: 'understand', place_student: 'understand', function_sentence: 'understand', time: 'understand', factuality_story: 'understand',
+  scan_dates: 'extract', facts: 'extract', independent_counter: 'extract', tags_bundles: 'extract', span_rules: 'extract', place_linker: 'extract', ner_fewnerd: 'extract', claims_v1: 'extract',
+  identity_g4: 'connect', contradictions: 'connect', journal_durable: 'connect', capability_list: 'connect', structure_pack: 'knowledge', novelty: 'knowledge', decider: 'decision' }; /* draft map from opkp.py; 7 steps are doubtful (findings 3) */
+const RUN7 = ['read', 'understand', 'extract', 'connect', 'knowledge', 'world-state', 'decision'];
+function ensureOps() { if (Date.now() - opsAt > 30000) { opsAt = Date.now(); fetch('./ops', { cache: 'no-store' }).then((r) => r.json()).then((j) => { OPS = j; if (view === 'story') draw(); }).catch(() => { if (!OPS) { OPS = { error: true }; if (view === 'story') draw(); } }); } }
+function story() {
+  ensureOps();
+  const W = OPS && !OPS.error ? OPS.window : null, steps = OPS && OPS.stages ? OPS.stages : [];
+  const liveState = (a) => Object.keys(a.states || {}).some((k) => ['ran', 'empty', 'abstain'].includes(k));
+  const stageRows = RUN7.map((id) => {
+    const st = D.journey.find((j) => j.id === id); if (!st) return null;
+    const gs = D.gates.filter((g) => g.stage === id), ms = gs.filter((g) => g.last), okc = ms.filter((g) => g.last.pass && !UNSURE.has(g.id)).length;
+    const sp = steps.filter((a) => STEP_STAGE[a.name] === id), lv = sp.filter(liveState).length, nonl = sp.filter((a) => !liveState(a));
+    const caps = st.domains.flatMap((d) => d.capabilities.map((c) => c.name));
+    const tk = live(tasksIn('stage', id)), judged = tk.filter((t) => t.status === 'passed').length, fail = tk.filter((t) => t.status === 'failed').length;
+    const gap = !sp.length ? 'No live step runs for this stage yet' : nonl.length ? `${nonl.length} of ${sp.length} steps not running (${nonl.map((a) => a.name).slice(0, 3).join(', ')}${nonl.length > 3 ? ', ...' : ''})` : (caps.length > sp.length ? `Its ${sp.length} step${sp.length === 1 ? '' : 's'} run, but the contract lists ${caps.length} capabilities` : 'All its steps run');
+    const chip = (g) => h('span', { class: `pill t-${gtone(g)}`, title: `${g.id} ${g.test}: ${g.last ? g.last.value || (g.last.pass ? 'pass' : 'fail') : 'not measured'} · measured against: ${g.truth_source || 'not recorded'}${g.last ? ` · ${ago(g.last.ts)}` : ''}`, text: `${g.id} ${!g.last ? '–' : UNSURE.has(g.id) ? '?' : g.last.pass ? '✓' : '✗'}` });
+    return h('button', { class: 'srow', onclick: () => open('stage', id), style: 'display:grid;grid-template-columns:110px 1.4fr 90px 1.3fr 1.5fr;gap:12px;align-items:start;width:100%;text-align:left;padding:10px 12px;border-top:1px solid var(--hair)' },
+      h('div', null, h('b', { text: st.name }), h('div', { class: 'mt', text: st.question })),
+      h('div', { class: 'mt', text: caps.join(', ') || 'no capability yet' }),
+      h('div', null, h('div', { class: 'num', style: 'font-size:15px', text: sp.length ? `${lv} of ${sp.length}` : '0' }), h('div', { class: 'mt', text: 'steps running' })),
+      h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px' }, ms.length ? gs.filter((g) => g.last).map(chip) : h('span', { class: 'mt', text: 'no gate measured' }), h('div', { class: 'mt', style: 'flex-basis:100%', text: `${okc} of ${ms.length} gates pass · ${judged} of ${tk.length} tasks judged${fail ? ` · ${fail} failed` : ''}` })),
+      h('div', { class: sp.length && !nonl.length ? 'mt' : 't-warn', style: 'color:var(--c)', text: gap }));
+  }).filter(Boolean);
+  const sure = RUN7.filter((id) => { const ms = D.gates.filter((g) => g.stage === id && g.last); return ms.length && ms.every((g) => g.last.pass && !UNSURE.has(g.id)); }).length;
+  const head = W ? `Latest window ${W.window.replace('runs-e2e-', '')}: ${W.traced} items, median ${Math.round(W.p50)} ms, slowest tenth ${Math.round(W.p90)} ms (budget ${W.budget ? W.budget.p90 || 600 : 600}). ${steps.filter(liveState).length} of ${steps.length} chain steps ran. ${sure} of 7 stages have every measured gate passing.` : 'Loading the latest window.';
+  const table = h('div', { class: 'card', style: 'padding:0' }, h('div', { class: 'srow', style: 'display:grid;grid-template-columns:110px 1.4fr 90px 1.3fr 1.5fr;gap:12px;padding:8px 12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--t3)' }, ['Stage', 'What it does', 'Live', 'Quality checks (hover: value, measured against, age)', 'Gap'].map((t) => h('span', { text: t }))), stageRows);
+  const build = D.journey.filter((j) => !RUN7.includes(j.id)).map((j) => { const c = counts(tasksIn('stage', j.id)); return `${j.name} ${c.good}/${c.total}`; }).join(' · ');
+  const need = (D.attention || []).filter((a) => !(a.rule && ['no-severity', 'no-blast', 'no-area', 'bug-no-evidence'].includes(a.rule)));
+  const nextT = D.next.map((id) => T[id]).filter(Boolean);
+  const line = (t, body) => h('div', { class: 'card', style: 'padding:10px 14px' }, h('div', { class: 'mt', style: 'text-transform:uppercase;letter-spacing:.09em;font-size:11px', text: t }), body);
+  const needBody = need.length ? need.slice(0, 4).map((a) => h('button', { class: 'item', onclick: () => (a.id ? open('task', a.id) : a.rule ? open('rule', a.rule) : go('work')) }, h('span', { class: 't-warn dot' }), h('span', null, h('div', { class: 'ti', text: a.id && T[a.id] ? T[a.id].title.replace(/^NEEDS YOU: /, '') : a.id || a.rule }), h('div', { class: 'mt', text: a.id && T[a.id] ? T[a.id].why : a.why })))) : h('div', { class: 'mt', text: 'Nothing is waiting on you in the ledger.' });
+  const nextBody = nextT.length ? nextT.slice(0, 3).map((t) => h('button', { class: 'item', onclick: () => open('task', t.id) }, h('span', { class: 'id', text: t.id }), h('span', { class: 'ti sub', text: t.title }))) : h('div', { class: 'mt', text: 'Nothing is ready to start.' });
+  return [h('div', { class: 'sec' }, h('h2', { text: 'The seven stages, as of the latest window' }), h('p', { class: 'sub', text: head }), table, h('div', { class: 'mt', style: 'padding:6px 2px', text: `Build stages (tasks passed of total): ${build}. A pass is only as good as what it was measured against: hover a check.` })),
+    h('div', { class: 'sec grid3' }, h('div', null, line('Needs you', needBody)), h('div', null, line('Next up', nextBody))),
+    h('div', { class: 'sec' }, h('details', { class: 'det' }, h('summary', { text: 'Older plan from October 2026 (history: 8 of 14 phases dropped, 4 passed, the rest finished but not judged)' }), roadmap())),
+    truthStrip() ? h('div', { class: 'sec' }, h('details', { class: 'det' }, h('summary', { text: 'Older field method for the first engine (reference only, not the seven stages)' }), truthStrip())) : null];
 }
 
 /* ---------- Map ---------- */
