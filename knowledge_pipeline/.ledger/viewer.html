@@ -318,7 +318,7 @@ async function fetchHist(reset) {
   } catch (e) { /* keep what is shown */ }
   draw();
 }
-function liveView() {
+function liveOld() {
   const a = activeRuns(), rows = LIVE.rows ?? D.history ?? [], total = LIVE.total ?? D.historyTotal ?? 0;
   const days = [...Array(14)].map((_, i) => new Date(Date.now() - (13 - i) * 86400000).toISOString().slice(0, 10)), by = D.byDay || {};
   const mx = Math.max(1, ...days.map((d) => (by[d] ? by[d].done + by[d].failed + by[d].other : 0)));
@@ -335,6 +335,44 @@ function liveView() {
       h('div', { class: 'card' }, groups.length ? groups.map((g, gi) => [h('div', { class: 'dayh', text: `${g.d} · ${g.rows.length}` }), runTable(g.rows, true, gi === 0)])
         : h('div', { class: 'empty', text: 'No finished runs match.' }),
         rows.length < total ? h('button', { class: 'link', style: 'color:var(--accent);padding-top:10px', text: `Load more (${total - rows.length} older)`, onclick: () => fetchHist(false) }) : null))];
+}
+
+/* ---------- Live (T233): rewired from the accepted mock v3/live.html; every number is computed here from D.live and D.history ---------- */
+const runKind = (r) => (/^auto-/.test(r.job || '') ? 'automatic' : /^chain-window/.test(r.job || '') ? 'window run' : whereWords(r.where) || 'not recorded');
+const utc = (ts) => (ts ? `${String(ts).slice(5, 16).replace('T', ' ')} UTC` : '');
+function liveView() {
+  const a = activeRuns(), rows = LIVE.rows ?? D.history ?? [], total = LIVE.total ?? D.historyTotal ?? 0;
+  const big = (t, c) => h('div', { class: `num t-${c || 'good'}`, style: 'font-size:28px;line-height:1.1;color:var(--c)', text: t });
+  const sub = (t) => h('div', { class: 'mt', style: 'margin-top:4px', text: t });
+  const stale = a.filter((r) => r.stale), oldest = a.slice().sort((p, q) => new Date(p.updated) - new Date(q.updated))[0];
+  /* failures in the last 24 hours with no later done run of the same job, among the finished runs loaded */
+  const day = rows.filter((r) => r.state === 'failed' && r.ended && Date.now() - new Date(r.ended).getTime() < 86400000);
+  const unretried = day.filter((f) => !rows.some((r) => r.job === f.job && r.state === 'done' && new Date(r.ended) >= new Date(f.ended)));
+  const tiles = h('div', { class: 'sec grid3', style: 'grid-template-columns:repeat(auto-fit,minmax(240px,1fr))' },
+    tile('Running now', h('div', null, big(String(a.length), stale.length ? 'warn' : 'good'),
+      a.length ? a.map((r) => h('div', { style: 'margin-top:4px' }, h('b', { text: r.job }), h('span', { class: 'mt', text: `: ${r.why ? String(r.why).split(/[.;:]/)[0] : 'no reason recorded'}` }))) : sub('Nothing is running.'),
+      sub(`${a.length - stale.length} of ${a.length} reported inside the time each one promises; ${stale.length} late. Rows the poller sees now, health check excluded.`))),
+    tile('Oldest heartbeat', h('div', null, big(oldest ? ago(oldest.updated) : 'none', stale.length ? 'warn' : 'good'),
+      sub(oldest ? `${oldest.job}. ${a.map((r) => `${r.job} ${ago(r.updated)}`).join(', ')}.` : 'No running job to read.'),
+      sub('Measured against each job\'s own promised beat (every_s); late means more than 2.5 times that.'))),
+    tile('Failures not retried, last 24 hours', h('div', null, big(String(unretried.length), unretried.length ? 'stop' : 'good'),
+      sub(`${day.length} failed in 24 hours; ${day.length - unretried.length} had a later done run of the same job.${unretried.length ? ` Not retried: ${unretried.map((r) => r.job).join(', ')}.` : ''}`),
+      sub(`Read over the newest ${rows.length} finished runs loaded of ${total}.`))));
+  const lbl = (t) => h('h2', { text: t, style: 'margin:18px 0 8px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--t3)' });
+  const svc = h('div', { style: 'padding:6px 0' }, a.length ? a.map((r) => h('div', { class: 'mt', style: 'padding:4px 0' }, h('b', { text: r.job }), `: ${r.why || 'no reason recorded'} Where: ${whereWords(r.where) || 'not recorded'}. Succeeds if: ${r.success || r.next || 'not recorded'}. State: ${r.state}${r.stale ? ' (late)' : ''}. Last beat: ${utc(r.updated)}, ${ago(r.updated)}. ${r.progress ? `Now: ${r.progress}.` : ''}`)) : h('div', { class: 'mt', text: 'Nothing is running.' }));
+  const manual = rows.filter((r) => runKind(r) !== 'automatic'), auto = rows.length - manual.length, shown = manual.slice(0, 12);
+  const groups = []; shown.forEach((r) => { const d = String(r.ended || '').slice(0, 10), g = groups[groups.length - 1]; if (g && g.d === d) g.rows.push(r); else groups.push({ d, rows: [r] }); });
+  const retried = (r) => r.state === 'failed' && rows.some((o) => o.job === r.job && o.state === 'done' && new Date(o.ended) >= new Date(r.ended));
+  const hist = h('div', null, h('p', { class: 'mt', text: `Newest ${shown.length} of the ${manual.length} started by a person or a task among the ${rows.length} loaded. ${auto} automatic rows are hidden here; ${Math.max(0, total - rows.length)} older runs are not loaded (use the filters and Load more in the older record below).` }),
+    shown.length ? h('table', { class: 'tt' }, h('tr', null, ['Job', 'Kind', 'State', 'Ended', 'Why', 'Result'].map((t) => h('th', { text: t }))),
+      groups.flatMap((g) => [h('tr', null, h('td', { colspan: '6', class: 'mt', text: `${g.d} · ${g.rows.length} run${g.rows.length === 1 ? '' : 's'}` })),
+        ...g.rows.map((r) => h('tr', null, h('td', null, h('b', { text: r.job })), h('td', { text: runKind(r) }), h('td', { text: retried(r) ? `${r.state} (then retried and done)` : r.state }), h('td', { text: utc(r.ended) }), h('td', { text: String(r.why || 'not recorded').slice(0, 90) }), h('td', { text: String(r.last || '').slice(0, 90) })))])) : h('div', { class: 'mt', text: 'No finished runs match.' }));
+  return [h('p', { class: 'sub', text: 'This page answers: is anything running, stuck or failing right now?' }),
+    h('p', { class: 'mt', text: 'What the chain did with the news is on World news. Task state is on Work.' }),
+    h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `Invite: ${a.length} thing${a.length === 1 ? ' is' : 's are'} running now (${a.map((r) => r.job).join(', ') || 'none'}). Open for what each does and when it last reported.` }), svc)),
+    tiles, lbl('Recent runs'),
+    h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `History: ${total} runs, ${auto} of the ${rows.length} loaded are automatic retries or auto-started` }), hist)),
+    olderFold('Older Live record (reference only)', liveOld())];
 }
 
 /* ---------- Story ---------- */
@@ -390,7 +428,7 @@ const STEP_STAGE = { windows: 'understand', area_function: 'understand', domain_
   scan_dates: 'extract', facts: 'extract', independent_counter: 'extract', tags_bundles: 'extract', span_rules: 'extract', place_linker: 'extract', ner_fewnerd: 'extract', claims_v1: 'extract',
   identity_g4: 'connect', contradictions: 'connect', journal_durable: 'connect', capability_list: 'connect', structure_pack: 'knowledge', novelty: 'knowledge', decider: 'decision' }; /* draft map from opkp.py; 7 steps are doubtful (findings 3) */
 const RUN7 = ['read', 'understand', 'extract', 'connect', 'knowledge', 'world-state', 'decision'];
-function ensureOps() { if (Date.now() - opsAt > 30000) { opsAt = Date.now(); fetch('./ops', { cache: 'no-store' }).then((r) => r.json()).then((j) => { OPS = j; if (view === 'story' || view === 'engine') draw(); }).catch(() => { if (!OPS) { OPS = { error: true }; if (view === 'story' || view === 'engine') draw(); } }); } }
+function ensureOps() { if (Date.now() - opsAt > 30000) { opsAt = Date.now(); fetch('./ops', { cache: 'no-store' }).then((r) => r.json()).then((j) => { OPS = j; if (view === 'story' || view === 'engine' || view === 'live' || view === 'ops') draw(); }).catch(() => { if (!OPS) { OPS = { error: true }; if (view === 'story' || view === 'engine' || view === 'live' || view === 'ops') draw(); } }); } }
 /* ---------- Shared parts (T231 step 0): built with h(), text only ---------- */
 /* TERMS: one glossary of plain-language definitions, shared by Engine and glossary(). */
 const TERMS = {
@@ -530,7 +568,7 @@ function work() {
 
 /* ---------- Operations: run-time side only, counts and latency, no article text ---------- */
 let OPS = null, opsAt = 0;
-function opsView() {
+function opsOld() {
   if (Date.now() - opsAt > 30000) { opsAt = Date.now(); fetch('./ops', { cache: 'no-store' }).then((r) => r.json()).then((j) => { OPS = j; if (view === 'ops') draw(); }).catch(() => { if (!OPS) { OPS = { error: true }; if (view === 'ops') draw(); } }); }
   if (!OPS) return h('div', { class: 'card empty', text: 'Loading operations data.' });
   if (OPS.error) return h('div', { class: 'card empty', text: 'No operations data. The /ops route did not answer.' });
@@ -552,6 +590,62 @@ function opsView() {
       tbl(['window', 'version', 'date', 'items', 'p50 ms', 'p90 ms', 'over budget', 'story type', 'topic', 'unplaced', 'errors'], OPS.history.slice().reverse().map((r) => [r.window + (r.small ? ' (small)' : ''), r.version.replace('live-trace-', ''), r.date, r.traced, rd(r.p50), rd(r.p90), pc(r.over), pc(r.story_type), pc(r.topic), pc(r.unplaced), r.errors]))),
     h('p', { class: 'muted', text: `Built ${OPS.built.slice(0, 19).replace('T', ' ')}Z from the window records under demo/mockups/structure-live.` }));
 }
+/* ---------- World news (T233): rewired from the accepted mock v3/world-news.html; every number is computed here from /ops ---------- */
+const DOUBTFUL = new Set(['place_student', 'tags_bundles', 'identity_g4', 'journal_durable', 'capability_list', 'structure_pack', 'novelty']); /* the 7 doubtful steps of the draft stage map, as marked in the mock */
+const SMALL_WINDOW = 100; /* the existing rule: windows under 100 items are small */
+function opsView() {
+  ensureOps();
+  if (!OPS) return h('div', { class: 'card empty', text: 'Loading operations data.' });
+  if (OPS.error) return h('div', { class: 'card empty', text: 'No operations data. The /ops route did not answer.' });
+  const W = OPS.window, B = W && W.budget, steps = OPS.stages || [], r2 = (x) => (x == null ? '' : String(Math.round(x * 100) / 100)), pc = (x) => (x == null ? '' : `${Math.round(x * 100)}%`);
+  const big = (t, c) => h('div', { class: `num t-${c || 'good'}`, style: 'font-size:28px;line-height:1.1;color:var(--c)', text: t });
+  const sub = (t) => h('div', { class: 'mt', style: 'margin-top:4px', text: t });
+  const ran = steps.filter((s) => s.states && s.states.ran), notRan = steps.filter((s) => !(s.states && s.states.ran));
+  const byStage = (list) => RUN7.map((id) => ({ id, n: list.filter((s) => STEP_STAGE[s.name] === id).length })).filter((x) => x.n);
+  const NAMES = { read: 'Read', understand: 'Understand', extract: 'Extract', connect: 'Connect', knowledge: 'Knowledge', 'world-state': 'World state', decision: 'Decision' };
+  const noStep = RUN7.filter((id) => !steps.some((s) => STEP_STAGE[s.name] === id));
+  const reasons = {}; notRan.forEach((s) => { const k = Object.keys(s.states || {}).filter((x) => x !== 'ran')[0] || 'no record'; (reasons[k] = reasons[k] || []).push(s); });
+  const wn = W ? String(W.window).replace('runs-e2e-', '') : '';
+  const overN = W ? Math.round(W.over * W.traced) : 0;
+  const tiles = W ? h('div', { class: 'sec grid3', style: 'grid-template-columns:repeat(auto-fit,minmax(240px,1fr))' },
+    tile('Latest window', h('div', null, big(`${W.traced} items`, W.small ? 'warn' : 'good'),
+      sub(`Window ${wn}: ${W.traced} items in ${W.minutes == null ? '?' : Math.round(W.minutes)} minutes${W.small ? `, a small window (under ${SMALL_WINDOW})` : ''}. ${W.errors} stage errors.`),
+      sub(`Median ${r2(W.p50)} ms against a ${B ? B.p50 : '?'} ms budget: ${B ? (W.p50 <= B.p50 ? 'under' : 'over') : '?'} budget. Slowest tenth ${r2(W.p90)} ms against ${B ? B.p90 : '?'} ms: ${B ? (W.p90 <= B.p90 ? 'under' : 'over') : '?'} budget.`),
+      sub(`${overN} of ${W.traced} items were over budget. Median means the middle item; slowest tenth means the 90th-percentile item.`))),
+    tile('Steps that ran', h('div', null, big(`${ran.length} of ${steps.length}`, 'warn'),
+      sub(`${byStage(ran).map((x) => `${NAMES[x.id]} ${x.n}`).join(', ')}.${noStep.length ? ` ${noStep.map((id) => NAMES[id]).join(' and ')}: none.` : ''}`),
+      sub(`Measured against the ${steps.length} steps of the chain on all ${W.traced} items. A step that ran is not a step that is right.`))),
+    tile('Steps that did not run', h('div', null, big(`${notRan.length} of ${steps.length}`, notRan.length ? 'warn' : 'good'),
+      sub(Object.entries(reasons).map(([k, l]) => `${k.replace('_', ' ')} (${l.length}): ${l.map((s) => s.name).join(', ')}`).join('. ') + '.'),
+      sub('Stage assignment is a draft map.')))) : h('div', { class: 'card empty', text: 'No window record yet.' });
+  const lbl = (t) => h('h2', { text: t, style: 'margin:18px 0 8px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--t3)' });
+  const th = (cols) => h('tr', null, cols.map((t) => h('th', { text: t })));
+  const td = (v, c) => h('td', { class: c, text: v == null ? '' : String(v) });
+  /* per-step outcomes, grouped under the seven stages */
+  const outc = (s) => Object.entries(s.states || {}).sort((p, q) => q[1] - p[1]).map(([k, v]) => `${v} ${k.replace('_', ' ')}`).join(', ');
+  const stepRows = RUN7.flatMap((id) => { const sp = steps.filter((s) => STEP_STAGE[s.name] === id);
+    if (!sp.length) return [h('tr', null, h('td', null, h('b', { text: NAMES[id] })), h('td', { colspan: '3', class: 'mt', text: 'No step runs here.' }))];
+    return sp.map((s, i) => h('tr', null, h('td', null, i ? '' : h('b', { text: NAMES[id] })), h('td', null, s.name, DOUBTFUL.has(s.name) ? h('span', { class: 'pill t-warn', style: 'margin-left:6px', text: 'doubtful' }) : null), h('td', { text: outc(s) }), td(s.p50 == null ? 'n/a' : r2(s.p50), 'num'))); });
+  const stepTbl = h('div', { style: 'overflow-x:auto' }, h('p', { class: 'mt', text: `Draft map: which stage each step belongs to is a reading, and ${steps.filter((s) => DOUBTFUL.has(s.name)).length} steps are doubtful (marked). Window ${wn}, ${W ? W.traced : '?'} items. Counts are items per outcome; no article text is read.` }),
+    steps.length ? h('table', { class: 'tt' }, th(['Stage', 'Step', 'Outcomes (items)', 'Median ms']), stepRows) : h('div', { class: 'mt', text: 'No per-step record for the newest window.' }));
+  /* window table, sorted by window number, plus one line per version */
+  const wnum = (r) => { const m = String(r.window).match(/(\d+)$/); return m ? parseInt(m[1], 10) : 0; };
+  const hist = (OPS.history || []).slice().sort((p, q) => wnum(p) - wnum(q));
+  const winTbl = h('div', { style: 'overflow-x:auto' }, h('p', { class: 'mt', text: `${hist.length} windows, sorted by window number. Windows under ${SMALL_WINDOW} items are small: compare versions on the larger ones. Story type and topic are the share of items the chain answered rather than abstained on; that is a run-quality signal, not accuracy against outside truth.` }),
+    h('table', { class: 'tt' }, th(['Window', 'Version', 'Date', 'Items', 'Median ms', 'Slowest tenth ms', 'Over budget', 'Story type answered', 'Topic answered', 'Errors']),
+      hist.map((r) => h('tr', null, td(r.window + (r.small ? ' (small)' : '')), td(String(r.version).replace('live-trace-', '')), td(r.date), td(r.traced, 'num'), td(r2(r.p50), 'num'), td(r2(r.p90), 'num'), td(pc(r.over), 'num'), td(pc(r.story_type), 'num'), td(pc(r.topic), 'num'), td(r.errors, 'num')))),
+    h('p', { class: 'mt', style: 'margin-top:10px', text: `By version, windows of ${SMALL_WINDOW} items or more only:` }),
+    h('table', { class: 'tt' }, th(['Version', 'Windows', 'Items', 'Median p50 ms', 'Median p90 ms', 'Story type answered', 'Topic answered']),
+      (OPS.by_version || []).map((v) => h('tr', null, td(String(v.version).replace('live-trace-', '')), td(v.windows, 'num'), td(v.items, 'num'), td(v.p50, 'num'), td(v.p90, 'num'), td(pc(v.story_type), 'num'), td(pc(v.topic), 'num')))));
+  return [h('p', { class: 'sub', text: 'This page answers: what did the chain do with the latest window of news?' }),
+    h('p', { class: 'mt', text: 'Machinery health is on Live. Pass or fail per gate is on Quality.' }),
+    h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `Invite: ${noStep.length ? `${noStep.length} of the seven stages have no step that runs (${noStep.map((id) => NAMES[id]).join(', ')})` : 'every stage has a step that runs'}. See every step by stage.` }), stepTbl)),
+    tiles, lbl('Windows'),
+    h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `Windows and versions: all ${hist.length} windows run` }), winTbl)),
+    h('p', { class: 'muted', text: `Built ${String(OPS.built || '').slice(0, 19).replace('T', ' ')}Z from the window records under demo/mockups/structure-live.` }),
+    olderFold('Older World news record (reference only)', opsOld())];
+}
+
 /* ---------- Rules ---------- */
 let TR = null, trAt = 0;
 function trainingView() {
