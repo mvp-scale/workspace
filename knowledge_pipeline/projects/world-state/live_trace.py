@@ -278,6 +278,7 @@ class Chain:
                 mk = self.FT[k]["marker"]; oc = D.decide(mk, p.source, p.validated, ctx["topic_pm"] if k == "topic_node" else int(1000 * p.confidence), thr.get(k, self.X.thr), True); hv = D.harvest(oc, p.source)
                 res[k] = {"outcome": oc.name, "answer_or_proposed": p.answer, "marker": D.Marker(mk).name if isinstance(mk, int) else str(mk), "harvest": hv.name == "TRAINING_LABEL" or hv.name == "LABEL_QUEUE" and False}
                 res[k]["harvest"] = hv.name
+                res[k]["src"] = src_ptr(k, det, ctx, am)   # T225: source pointer, added only; no existing key above is changed
                 if k in ("change", "traits"): res[k]["reason"] = p.how; res[k]["provisional"] = True   # T158 plan 1b: the outcome code is the decider's and unchanged; the reason says where the answer comes from (claims -> direction on the slow clock)
             ctx["decider"] = res; o = {k: v["outcome"] for k, v in res.items()}
             return {"state": "ran", "out": o, "n": len(res), "why": None, "full": res}
@@ -289,6 +290,16 @@ class Chain:
                            "story_key": JR.story_keys(title, body), "dup": None, "publishers": None, "permission": "public-news"}   # dup and publishers need the run's key index: main() fills them
         tot = round(sum(s["ms"] for s in stages), 2); line.update(state="traced", skip_reason=None, stages=stages, decider=ctx.get("decider") or "not_attached", total_ms=tot, over_budget=tot > BUDGET["p90"])
         return line, text, full
+def src_ptr(k, det, ctx, am):
+    """T225: ids of the spans an answer came from, in this item's own chain record (stages_full windows.offsets_text, facts.items). Read-only: never feeds decide(). Window id 'w<i>@<s>-<e>' = the reader window whose own vote agrees with the answer (story_type: the answered class; topic and topic_node: the top-2 topic classes); if no window votes for it, the window with the highest probability for that class. Amount id 'amount@<s>-<e>' = a stated amount fact."""
+    ot = det["offsets_text"]; w = lambda i: "w%d@%d-%d" % (i, ot[i][0], ot[i][1])
+    if k == "size": return ["amount@%d-%d" % (f["s"], f["e"]) for f in am[:4]]
+    if k == "story_type": P, top = det["ps_w"], [int(np.argmax(ctx["ps"]))]
+    elif k in ("topic", "topic_node"): P, top = det["pt_w"], [int(j) for j in np.argsort(-ctx["pt"])[:2]]
+    else: return []
+    ids = [i for i in range(len(ot)) if int(np.argmax(P[i])) in top]
+    if not ids and len(ot): ids = [int(np.argmax(P[:, top[0]]))]
+    return [w(i) for i in ids]
 # ---------------------------------------------------------------- run, time, replay
 def sha_file(p):
     h = hashlib.sha256()
