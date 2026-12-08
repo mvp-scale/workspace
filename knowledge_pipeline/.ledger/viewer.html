@@ -390,7 +390,7 @@ const STEP_STAGE = { windows: 'understand', area_function: 'understand', domain_
   scan_dates: 'extract', facts: 'extract', independent_counter: 'extract', tags_bundles: 'extract', span_rules: 'extract', place_linker: 'extract', ner_fewnerd: 'extract', claims_v1: 'extract',
   identity_g4: 'connect', contradictions: 'connect', journal_durable: 'connect', capability_list: 'connect', structure_pack: 'knowledge', novelty: 'knowledge', decider: 'decision' }; /* draft map from opkp.py; 7 steps are doubtful (findings 3) */
 const RUN7 = ['read', 'understand', 'extract', 'connect', 'knowledge', 'world-state', 'decision'];
-function ensureOps() { if (Date.now() - opsAt > 30000) { opsAt = Date.now(); fetch('./ops', { cache: 'no-store' }).then((r) => r.json()).then((j) => { OPS = j; if (view === 'story') draw(); }).catch(() => { if (!OPS) { OPS = { error: true }; if (view === 'story') draw(); } }); } }
+function ensureOps() { if (Date.now() - opsAt > 30000) { opsAt = Date.now(); fetch('./ops', { cache: 'no-store' }).then((r) => r.json()).then((j) => { OPS = j; if (view === 'story' || view === 'engine') draw(); }).catch(() => { if (!OPS) { OPS = { error: true }; if (view === 'story' || view === 'engine') draw(); } }); } }
 /* ---------- Shared parts (T231 step 0): built with h(), text only ---------- */
 /* TERMS: one glossary of plain-language definitions, shared by Engine and glossary(). */
 const TERMS = {
@@ -442,7 +442,7 @@ function fold(title, ...kids) {
 }
 /* olderFold(title, node): the "older record (reference only)" wrapper, in its own section. */
 function olderFold(title, node) {
-  return h('div', { class: 'sec' }, fold(title, node));
+  return h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: title }), node));
 }
 /* glossary(): a closed fold listing every term in TERMS with its definition. */
 function glossary(title) {
@@ -663,7 +663,7 @@ function rules() {
 }
 
 /* ---------- Engine: what the CPU engine can extract, by layer, across its versions ---------- */
-function engineView() {
+function engineOld() {
   const E = D.engine || {}, C = E.card; if (!C) return h('div', { class: 'card empty', text: 'No engine card on the ledger yet. Record one with: node cp.mjs engine <task> --card <json>' });
   const Q = (E.measures || []).filter((m) => m.gate === 'Q25'), skip = C.challengers || [], vers = [...new Set(Q.map((m) => m.version))].filter((x) => !skip.includes(x)), by = {};
   Q.forEach((m) => { (by[m.field] = by[m.field] || {})[m.version] = m; });
@@ -801,6 +801,76 @@ function engineView() {
     h('div', { class: 'sec' }, det('How it works and why', h('div', { style: 'padding:6px 0' }, h('div', { text: C.how }), h('div', { class: 'mt', style: 'margin-top:6px', text: C.why })))),
     h('div', { class: 'sec' }, h('h2', { text: 'What we tried instead, in short', style: 'margin:0 0 8px;font-size:15px' }), h('div', { class: 'card', style: 'padding:4px 14px' }, tried.map((g) => h('div', { class: 'trow' }, h('div', null, h('div', { class: 'ti', text: g.name }), h('div', { class: 'mt', text: g.summary })), h('div', null, h('span', { class: `evb t-${g.verdict === 'kept' ? 'good' : g.verdict === 'rejected' ? 'stop' : 'warn'}`, text: g.verdict[0].toUpperCase() + g.verdict.slice(1) })), h('div', { class: 'mt num', text: g.ledger }),
         det(`${g.items.length} test${g.items.length === 1 ? '' : 's'}`, g.items.map((t) => h('div', { class: 'mt', style: 'padding:3px 0' }, h('b', { text: `${t.ledger}: ${t.what}. ` }), `${t.result}. ${t.outcome}.`)))))))];
+}
+
+/* ---------- Engine (T232): rewired from the accepted mock v4/engine.html; every number is computed here from D.gates, OPS and TR ---------- */
+function engineTR() {
+  if (Date.now() - trAt > 60000) { trAt = Date.now(); fetch('./training', { cache: 'no-store' }).then((r) => r.json()).then((j) => { TR = j; if (view === 'engine') draw(); }).catch(() => { if (!TR) { TR = { error: true }; if (view === 'engine') draw(); } }); }
+}
+/* modelMarks(m): the five marks, same rules as build_engine.py lad(). */
+function modelMarks(m) {
+  const nz = (k) => !!m[k] && !String(m[k]).toLowerCase().startsWith('none');
+  return [nz('data') && /\d[\d,]{2,}/.test(String(m.data || '')), nz('trainer'), nz('v1'), /human labels|outside truth/.test(String(m.v1 || '')), /^(adopted|live)/.test(String(m.status || '').toLowerCase())];
+}
+function engineView() {
+  ensureOps(); engineTR();
+  const G = D.gates, num = (g) => parseInt(g.id.slice(1), 10), okg = (g) => !!g.last && g.last.pass === true, unread = (g) => !g.last;
+  const rt = G.filter((g) => num(g) >= 30), bd = G.filter((g) => num(g) < 30);
+  const rtId = `${rt[0] ? rt[0].id : ''} to ${rt.length ? rt[rt.length - 1].id : ''}`, bdId = `${bd[0] ? bd[0].id : ''} to ${bd.length ? bd[bd.length - 1].id : ''}`;
+  const steps = OPS && OPS.stages ? OPS.stages : [], opsOk = !!(OPS && !OPS.error && OPS.stages), ranN = steps.filter((s) => s.states && s.states.ran).length;
+  const big = (t, c) => h('div', { class: `num t-${c || 'warn'}`, style: 'font-size:28px;line-height:1.1;color:var(--c)', text: t });
+  const sub = (t) => h('div', { class: 'mt', style: 'margin-top:4px', text: t });
+  /* engine changes: only if /ops serves code_hash and model_sha for windows 104 and 105 */
+  const hist = opsOk && OPS.history ? OPS.history : [], wRow = (n) => hist.find((r) => String(r.window).endsWith(`-${n}`) || String(r.window) === String(n));
+  const r4 = wRow(104), r5 = wRow(105), served = !!(r4 && r5 && r4.code_hash && r5.code_hash && r4.model_sha && r5.model_sha);
+  let chg;
+  if (served) { const a = r4.model_sha, b = r5.model_sha, nch = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]).length, same = r4.code_hash === r5.code_hash;
+    chg = tile('Engine changes since the last round', h('div', null, big(same && !nch ? '0' : String(nch), same ? 'stop' : 'good'), sub(`Code hash ${same ? 'identical' : 'changed'} and ${nch} model files changed between window 104 and 105.`))); }
+  else chg = tile('Engine changes since the last round', h('div', null, big('not served yet', 'quiet'), sub('run.json holds it; serving it needs a cp.mjs change.')));
+  const tiles = h('div', { class: 'sec grid3', style: 'grid-template-columns:repeat(auto-fit,minmax(220px,1fr))' },
+    tile('Run-time gates passing', h('div', null, big(`${rt.filter(okg).length} of ${rt.length}`), sub(`Gates ${rtId}: fixed contract checks on what the chain does when it reads news.`))),
+    tile('Build-loop gates passing', h('div', null, big(`${bd.filter(okg).length} of ${bd.length}`), sub(`Gates ${bdId}: how the BitMob models are framed, labelled, trained, proven and shipped. ${bd.filter(unread).length} never read.`))),
+    tile('Chain steps that ran on the latest window', h('div', null, big(opsOk ? `${ranN} of ${steps.length}` : '…', opsOk ? 'warn' : 'quiet'), sub(opsOk ? `A step that ran is not a step that is right.${OPS.window ? ` Window ${String(OPS.window.window).replace('runs-e2e-', '')}, ${OPS.window.traced} items.` : ''}` : 'Loading the latest window.'))),
+    chg);
+  /* build-loop strip */
+  const LOOP = [['frame', 'Frame'], ['define', 'Define'], ['teach', 'Teach'], ['train', 'Train'], ['prove', 'Prove'], ['ship', 'Ship']];
+  const cell = (nm, a, b) => h('div', { class: 'card', style: 'padding:8px 12px;display:flex;flex-direction:column;gap:2px;font-size:13px' }, h('b', { text: nm }), h('span', { text: a }), h('span', { class: 'mt', text: b }));
+  const loop = h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px' },
+    LOOP.map(([id, nm]) => { const gs = G.filter((g) => g.stage === id); return cell(nm, `${gs.filter(okg).length} of ${gs.length} pass`, `${gs.filter(unread).length} never read`); }), cell('Learn', 'no gate', 'retrain trigger is not wired'));
+  /* Layer 1b: BitMob models */
+  const LAD = ['Data', 'Trained', 'Scored vs teacher', 'Outside truth', 'Adopted'], cols = 'display:grid;grid-template-columns:2fr repeat(5,.8fr) 2.2fr;gap:8px;align-items:center';
+  let models;
+  if (!TR) models = h('div', { class: 'mt', text: 'Loading the model list.' });
+  else if (TR.error || !TR.models) models = h('div', { class: 'mt', text: 'No model list: /training did not answer.' });
+  else {
+    const ms = TR.models, marks = ms.map(modelMarks), cnt = LAD.map((_, i) => marks.filter((m) => m[i]).length);
+    models = [h('p', { class: 'mt', text: `${LAD.map((n, i) => `${n}: ${cnt[i]} of ${ms.length}`).join(' | ')}. Data = a row count is stated; Trained = a trainer is named; Scored = a v1 result is stated; Outside truth = the file mentions human labels or outside truth; Adopted = status says adopted or live.${TR.note ? ` ${TR.note}` : ''}` }),
+      h('div', { class: 'mt', style: `${cols};font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:0 14px` }, h('span', { text: 'BitMob model' }), LAD.map((n) => h('span', { text: n })), h('span', { text: 'Status in the file' })),
+      ms.map((m, i) => h('details', { class: 'det', name: 'more' }, h('summary', { style: cols }, h('b', { text: m.model }), marks[i].map((v, j) => h('span', { class: `pill t-${v ? 'good' : 'quiet'}`, title: LAD[j], text: v ? 'yes' : 'none' })), h('span', { class: 'mt', text: m.status || '' })),
+        h('table', { class: 'tt' }, ['data', 'inp', 'out', 'trainer', 'curve', 'v1', 'status'].filter((k) => k in m).map((k) => h('tr', null, h('td', null, h('b', { text: k })), h('td', { text: String(m[k]) }))))))];
+  }
+  /* seven stages */
+  const NAMES = { read: 'Read', understand: 'Understand', extract: 'Extract', connect: 'Connect', knowledge: 'Knowledge', 'world-state': 'World state', decision: 'Decision' };
+  const stageDet = RUN7.map((id) => { const st = D.journey.find((j) => j.id === id), sp = steps.filter((a) => STEP_STAGE[a.name] === id), ran = sp.filter((a) => a.states && a.states.ran).length, gs = rt.filter((g) => g.stage === id);
+    const head = sp.length ? `${ran} of ${sp.length} steps ran` : opsOk ? 'no chain step' : 'loading', gt = `${gs.filter(okg).length} of ${gs.length} gates pass${gs.some(unread) ? `, ${gs.filter(unread).length} never read` : ''}`;
+    const body = sp.length ? h('table', { class: 'tt' }, h('tr', null, ['Step', 'Kind', 'Answers on the latest window', 'Median ms', 'Gate'].map((t) => h('th', { text: t }))),
+      sp.map((a) => h('tr', null, h('td', null, h('b', { text: a.name })), h('td', { text: a.kind || '' }), h('td', { text: Object.entries(a.states || {}).map(([k, v]) => `${k} ${v}`).join(', ') }), h('td', { class: 'num', text: a.p50 == null ? 'not run' : String(Math.round(a.p50)) }), h('td', { text: a.gate || '' }))))
+      : h('p', { class: 'mt', text: 'No step in the live chain; the contract has gates for this stage but nothing runs it.' });
+    return h('details', { class: 'det', name: 'more' }, h('summary', { style: 'display:grid;grid-template-columns:1.2fr 1.2fr 1.6fr;gap:10px;align-items:center' }, h('b', { text: NAMES[id] }), h('span', { class: 'mt', text: head }), h('span', { class: 'mt', text: gt })),
+      body, st ? stageRow(st, steps, () => open('stage', id)) : null); });
+  /* Invite: outside-truth gates with a reading that miss their bar */
+  const outside = G.filter((g) => String(g.truth_source || '').startsWith('outside-gold')), meas = outside.filter((g) => g.last), miss = meas.filter((g) => !g.last.pass), unmeas = outside.filter((g) => !g.last).map((g) => g.id);
+  const inviteTbl = h('table', { class: 'tt' }, h('tr', null, ['Gate', 'Checks', 'Bar', 'Result', 'Verdict', 'Ledger line'].map((t) => h('th', { text: t }))),
+    meas.map((g) => h('tr', null, h('td', null, h('b', { text: g.id })), h('td', { text: String(g.test).slice(0, 110) }), h('td', { text: String(g.threshold).slice(0, 60) }), h('td', { text: String(g.last.value).slice(0, 90) }), h('td', null, h('span', { class: `pill t-${g.last.pass ? 'good' : 'stop'}`, text: g.last.pass ? 'pass' : 'miss' })), h('td', { text: g.last.line || '' }))));
+  const lbl = (t) => h('h2', { text: t, style: 'margin:18px 0 8px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--t3)' });
+  return [h('p', { class: 'sub', text: 'This page answers: how the BitMob models are built and how the chain that reads news runs them, whether each part works, and what moved since the last round.' }),
+    h('p', { class: 'mt', text: 'Speed per window is on World news. Pass or fail per gate is on Quality.' }),
+    h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `Invite: ${miss.length} of ${meas.length} outside-truth gates that have a reading miss their bar. See the evidence and what is not measured.` }), inviteTbl,
+      h('p', { class: 'mt', text: `Not read yet: ${unmeas.join(', ') || 'none'}. Agreement between our own models is not accuracy; only an outside dataset counts here.` }))),
+    tiles, lbl('Layer 1: the build loop that makes the BitMob models (gates by loop stage)'), loop,
+    lbl('Layer 1b: the BitMob models, one row each (open one for its inputs, trainer and score)'), models,
+    lbl('Layer 2: the chain that runs them on news, one row per stage (open one)'), stageDet,
+    olderFold('Older Engine record, 2026-11-12 (reference only)', engineOld())];
 }
 
 /* ---------- Quality: the gate map, in and out ---------- */
