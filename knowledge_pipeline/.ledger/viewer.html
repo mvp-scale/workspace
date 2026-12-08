@@ -541,12 +541,13 @@ function trainingView0() {
     TR.teacher_scores && TR.teacher_scores.length ? tbl(['Head', 'Latest result against public truth (2026-11-12)', 'Can the CPU reader replace the teacher?'], TR.teacher_scores.map((r) => [r.head, r.score, r.cpu_reader])) : null) : null;
   return [kpis2, audit ? h('div', { class: 'sec' }, audit) : null, h('div', { class: 'sec' }, live), h('div', { class: 'sec' }, flow), curves, sel, stu, reference];
 }
+const KEEP_WARN = new Set(['no-steps', 'no-acceptance']); /* owner decisions D63, D64: stay warnings */
 function rules() {
   const all = live(D.tasks), passed = all.filter((t) => tone(t) === 'good').length, failed = all.filter((t) => /^Failed/.test(t.label)).length;
   const W = D.warnings, totalW = W.reduce((a, w) => a + w.count, 0), max = Math.max(1, ...W.map((w) => w.count));
   const kpi = (n, l, sub) => h('div', { class: 'card kpi' }, h('div', { class: 'big num', text: n }), h('div', { class: 'l', text: l }), sub ? h('div', { class: 'mt', text: sub }) : null);
   const kpis = h('div', { class: 'kpis' }, kpi(passed + failed ? `${pctOf(passed, passed + failed)}%` : '—', 'pass rate', `${passed} passed, ${failed} failed`), kpi(totalW, 'warnings', `${W.length} rules`),
-    kpi(D.rules.enforced.length + D.rules.dayOne.length, 'rules strict', `${D.rules.dayOne.length} from day one`), kpi(W.filter((w) => w.ready).length, 'ready to enforce', `after ${D.rules.readyAfter} tasks`));
+    kpi(D.rules.enforced.length + D.rules.dayOne.length, 'rules strict', `${D.rules.dayOne.length} from day one`), kpi(W.filter((w) => w.ready && !KEEP_WARN.has(w.rule)).length, 'ready to enforce', `after ${D.rules.readyAfter} tasks; no-steps and no-acceptance stay warnings by owner decision`));
   const bars = W.length ? h('div', { class: 'card bars' }, W.map((w) => h('button', { class: 'brow', onclick: () => open('rule', w.rule) }, h('span', { class: 'nm', text: w.rule }),
     h('div', { class: 'bar' }, h('i', { class: w.ready ? 'rdy' : '', style: `width:${(100 * w.count) / max}%` })), h('span', { class: 'num mt', text: w.count })))) : h('div', { class: 'card empty', text: 'No warnings.' });
   const sev = ['high', 'medium', 'low'], blast = ['code', 'component', 'container', 'system'], bugs = D.tasks.filter((t) => t.severity);
@@ -555,7 +556,7 @@ function rules() {
     sev.map((s) => [h('span', { text: s }), blast.map((b) => h('b', { class: 'num', style: `--k:${cell(s, b) / mx}`, text: cell(s, b) || '' }))]))) : h('div', { class: 'card empty', text: 'No defects recorded.' });
   const strict = h('div', { class: 'card chips' }, D.rules.enforced.length ? D.rules.enforced.map((r) => h('span', { class: 'tag', text: r })) : h('span', { class: 'empty', text: 'Only the day-one rules are strict.' }));
   const sec = (t, n) => h('div', { class: 'sec' }, h('h2', { text: t }), n);
-  return [kpis, sec('Warnings by rule', bars), h('div', { class: 'sec grid3' }, h('div', null, h('h2', { text: 'Defects: severity by reach', style: 'margin:0 0 10px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--t3)' }), matrix),
+  return [h('div', { class: 'card', style: 'margin-bottom:10px;padding:8px 14px' }, h('div', { class: 'mt', text: 'Ledger process rules, kit v1.0. These check how tasks are written, not the seven-stage pipeline. Tasks with no stage are not counted by stage.' })), kpis, sec('Warnings by rule', bars), h('div', { class: 'sec grid3' }, h('div', null, h('h2', { text: 'Defects: severity by reach', style: 'margin:0 0 10px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--t3)' }), matrix),
     h('div', null, h('h2', { text: 'Promoted to strict', style: 'margin:0 0 10px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--t3)' }), strict))];
 }
 
@@ -824,7 +825,7 @@ function gateSheet(g) {
 }
 function ruleSheet(r) {
   const w = D.warnings.find((x) => x.rule === r) || { rule: r, count: 0, tasks: [], text: '', fix: '' };
-  return [h('h2', { text: w.rule }), h('div', { class: 'chips' }, h('span', { class: 'tag', text: `${w.count} warnings` }), w.ready ? h('span', { class: 'pill t-good', text: 'ready to enforce' }) : null),
+  return [h('h2', { text: w.rule }), h('div', { class: 'chips' }, h('span', { class: 'tag', text: `${w.count} warnings` }), w.ready && !KEEP_WARN.has(w.rule) ? h('span', { class: 'pill t-good', text: 'ready to enforce' }) : null),
     w.text ? kv('What was wrong', h('p', { text: w.text })) : null, w.fix ? kv('Fix', h('p', { text: w.fix })) : null,
     w.tasks.length ? kv('Tasks', w.tasks.map((id) => T[id] && h('button', { class: 'item', onclick: () => open('task', id) }, h('span', { class: 'id', text: id }), h('span', { class: 'ti', text: T[id].title })))) : null];
 }
