@@ -588,8 +588,8 @@ function mapView() {
     olderFold('Older Map record (reference only)', mapOld())];
 }
 
-/* ---------- Work ---------- */
-function work() {
+/* ---------- Work (old record, kept whole inside the older fold) ---------- */
+function workOld() {
   const filt = h('div', { class: 'filters' }, h('button', { class: `chip${wave === null ? ' on' : ''}`, text: 'All', onclick: () => go('work', null) }),
     D.waves.map((w) => h('button', { class: `chip${wave === w.id ? ' on' : ''}`, text: `${w.id} ${w.title}`, onclick: () => go('work', w.id) })));
   const list = live(D.tasks).filter((t) => wave === null || t.wave === wave);
@@ -612,6 +612,47 @@ function work() {
       h('span', null, h('div', { class: 'ti', text: t.title }), h('div', { class: 'mt', text: `${String(t.last).slice(0, 10)} · ${t.status === 'passed' ? 'Passed: judged' : 'Done: no verdict yet'}` })))),
     fin.length > 10 ? h('button', { class: 'link', style: 'color:var(--accent);padding:8px 4px', text: showDone ? 'Show fewer' : `Show all ${fin.length}`, onclick: () => { showDone = !showDone; draw(); } }) : null);
   return [filt, h('div', { class: 'board' }, cols), history];
+}
+
+/* ---------- Work (T235): rewired from the accepted mock v4/work.html; every number is computed here from D.tasks and D.counts. A row opens the existing task sheet, no nested folds. ---------- */
+function work() {
+  const T0 = D.tasks, LV = live(T0), DR = T0.filter((t) => tone(t) === 'drop'), G = { need: [], live: [], ready: [], quiet: [], parked: [], good: [], done: [] };
+  LV.forEach((t) => G[grp(t)].push(t));
+  const BUILT = new Date(D.built).getTime(), ageH = (t) => (t.last ? (BUILT - new Date(t.last).getTime()) / 3600000 : null);
+  const ageTxt = (t) => { const a = ageH(t); return a === null ? 'no ledger line' : a < 48 ? `${Math.round(a)} h ago` : `${Math.round(a / 24)} d ago`; };
+  const nid = (t) => parseInt(String(t.id).replace(/\D/g, ''), 10) || 0, byId = (a) => [...a].sort((x, y) => nid(x) - nid(y)), byNew = (a) => [...a].sort((x, y) => String(y.last || '').localeCompare(String(x.last || '')));
+  const failed = G.parked.filter((t) => t.status === 'failed'), parked = G.parked.filter((t) => t.status !== 'failed');
+  const stuck = G.live.filter((t) => t.steps.length && t.steps.every((s) => s.done)), STALE_H = 48, stale = G.live.filter((t) => (ageH(t) || 0) > STALE_H);
+  const flagged = byId([...new Set([...stuck, ...stale])]), judged = [...G.good, ...failed];
+  const crit = (t) => { const v = t.verdictCriteria || []; if (v.length) { const p = v.filter((c) => c.result === 'pass').length; return p === v.length ? ['good', `met: ${p} of ${v.length} lines pass`] : ['stop', `not met: ${v.length - p} of ${v.length} lines fail`]; } const n = (t.acceptance || []).length; return ['quiet', n ? `not judged (${n} line${n === 1 ? '' : 's'} written)` : 'not judged (no line written)']; };
+  const th = (a) => h('tr', null, a.map((x) => h('th', { text: x })));
+  const row = (t) => { const n = t.steps.length, d = t.steps.filter((s) => s.done).length, c = crit(t);
+    return h('tr', { style: 'cursor:pointer', onclick: () => open('task', t.id) },
+      h('td', null, h('button', { class: 'link', style: 'color:var(--accent);font-weight:700', text: t.id, title: 'Open the task sheet', onclick: (e) => { e.stopPropagation(); open('task', t.id); } })),
+      h('td', null, t.title, stuck.includes(t) ? h('span', { class: 'pill t-quiet', style: 'margin-left:6px', text: 'every step done, still open' }) : null, stale.includes(t) ? h('span', { class: 'pill t-stop', style: 'margin-left:6px', text: `no ledger line for ${Math.round(ageH(t) / 24)} d` }) : null),
+      h('td', null, n ? h('span', { class: 'heatbar', style: 'display:inline-block;width:60px;vertical-align:middle;margin-right:6px' }, h('i', { style: `width:${pctOf(d, n)}%` })) : null, n ? `${d} of ${n}` : 'no steps written'),
+      h('td', { text: t.who || 'no holder recorded' }), h('td', { text: `${t.last ? String(t.last).slice(0, 16).replace('T', ' ') : 'none'} (${ageTxt(t)})` }), h('td', null, h('span', { class: `pill t-${c[0]}`, text: c[1] }))); };
+  const table = (ts) => (ts.length ? h('table', { class: 'tt' }, th(['Task', 'Title', 'Steps done', 'Held by', 'Last activity', 'Acceptance']), ts.map(row)) : h('p', { class: 'mt', text: 'None.' }));
+  const sfold = (name, ts, note, ord) => h('details', { class: 'det', name: 'more' }, h('summary', { style: 'display:grid;grid-template-columns:1.3fr 1fr 2.6fr;gap:10px;align-items:center' }, h('b', { text: name }), h('span', { class: 'mt', text: `${ts.length} tasks` }), h('span', { class: 'mt', text: note })), table((ord || byId)(ts)));
+  const nW = G.quiet.filter((t) => t.status === 'waiting').length, nB = G.quiet.filter((t) => t.status === 'blocked').length;
+  const tiles = h('div', { class: 'sec grid3', style: 'grid-template-columns:repeat(auto-fit,minmax(210px,1fr))' },
+    tile('Needs you', h('div', null, tBig(String(G.need.length), 'warn'), tSub('Tasks that only the owner can move, by their label in the ledger.'), tSub(`Measured against the ledger label. The rail badge reads ${D.counts.needsYou} (its own count).`))),
+    tile('In progress', h('div', null, tBig(String(G.live.length), 'live'), tSub('Started and not closed. Some may be done but never closed.'), tSub(`${stuck.length} have every step done but are still open; ${stale.length} had no ledger line for over ${STALE_H} h before the data was built.`))),
+    tile('Failed plus blocked', h('div', null, tBig(`${failed.length} + ${parked.length}`, 'stop'), tSub('Failed: the written acceptance lines were checked and missed. Blocked: parked, no verdict.'), tSub("Measured against each task's own acceptance lines. Blocked tasks are not finished."))),
+    tile('Waiting', h('div', null, tBig(String(G.quiet.length), 'quiet'), tSub('Tasks that cannot start until the tasks they need are done.'), tSub(`${nB} marked blocked, ${nW} waiting. Ready to start: ${G.ready.length}.`))),
+    tile('Judged tasks that passed', h('div', null, tBig(`${G.good.length} of ${judged.length}`, 'warn'), tSub('Tasks whose written acceptance lines were checked, and met.'), tSub(`${G.done.length} more finished but were never judged. Not counted: ${DR.length} dropped.`))));
+  const invite = h('details', { class: 'det', name: 'more' }, h('summary', { text: `Invite: ${flagged.length} of ${G.live.length} in-progress tasks look stuck: ${stuck.length} with every step done and ${stale.length} with no ledger line for over ${STALE_H} h. See why.` }),
+    h('table', { class: 'tt' }, th(['Task', 'Title', 'Held by', 'Last activity', 'Why flagged']), flagged.map((t) => h('tr', { style: 'cursor:pointer', onclick: () => open('task', t.id) }, h('td', null, h('b', { text: t.id })), h('td', { text: t.title }), h('td', { text: t.who || 'no holder recorded' }), h('td', { text: ageTxt(t) }),
+      h('td', { text: [stuck.includes(t) ? 'every step done, still open' : '', stale.includes(t) ? `no ledger line for ${Math.round(ageH(t) / 24)} d` : ''].filter(Boolean).join('; ') })))),
+    h('p', { class: 'mt', text: 'Idle is measured against the data build time, not the clock now. A task finished by evidence but not closed stays in progress until closed; the ledger cannot edit lines.' }));
+  return [h('p', { class: 'sub', text: 'This page answers: which tasks are moving, which wait on the owner, which stopped without passing, and which finished with their acceptance line met.' }),
+    h('p', { class: 'mt', text: `${LV.length} live tasks (data built ${String(D.built).slice(0, 16).replace('T', ' ')} UTC); ${DR.length} dropped are listed apart. In progress means started and not closed; it does not mean someone is working on it now. Click a task id or row to open its sheet.` }),
+    secLbl('Focus: what is moving, what is stuck, what needs you?'), tiles, secLbl('Invite'), h('div', { class: 'sec' }, invite),
+    secLbl(`All ${T0.length} tasks by state (open one)`),
+    h('div', { class: 'sec' }, sfold('Needs you', G.need, `owner only; ${G.need.filter((t) => t.status === 'blocked').length} blocked until you act`), sfold('In progress', G.live, `started, not closed; ${stuck.length} every step done, ${stale.length} idle over ${STALE_H} h`),
+      sfold('Ready', G.ready, 'can start now'), sfold('Failed (finished without passing)', failed, 'verdict lines checked and missed'), sfold('Blocked or parked', parked, 'not finished, no verdict'), sfold('Waiting', G.quiet, 'waits on other tasks'),
+      sfold('Done, not judged', G.done, 'newest first; no verdict yet, nothing for you', byNew), sfold('Passed', G.good, 'newest first; judged and met', byNew), sfold('Dropped', DR, 'withdrawn, kept so nothing is lost')),
+    olderFold('Older Work record (reference only)', workOld())];
 }
 
 /* ---------- Operations: run-time side only, counts and latency, no article text ---------- */
