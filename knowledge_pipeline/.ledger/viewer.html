@@ -737,10 +737,93 @@ function opsView() {
 
 /* ---------- Rules ---------- */
 let TR = null, trAt = 0;
+function trainingTR() {
+  if (Date.now() - trAt > 60000) { trAt = Date.now(); fetch('./training', { cache: 'no-store' }).then((r) => r.json()).then((j) => { TR = j; if (view === 'training') draw(); }).catch(() => { if (!TR) { TR = { error: true }; if (view === 'training') draw(); } }); }
+}
+/* trCurve(series, xmax, best, base): small SVG line chart, dev score 0 to 1 against epoch; dashed vertical = chosen epoch, dashed horizontal = baseline. */
+function trCurve(series, xmax, best, base) {
+  const W = 260, H = 100, L = 28, B = 16, T = 6, R = 8, x = (e) => L + ((W - L - R) * e) / (xmax || 1), y = (v) => T + (H - T - B) * (1 - Math.min(1, Math.max(0, v))), cols = ['#2b6cb0', '#2f855a', '#b7791f'];
+  const fa = { fill: 'currentColor', 'fill-opacity': 0.6, 'font-size': 9 };
+  const grid = [0, 0.5, 1].map((v) => [h('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: 'currentColor', 'stroke-opacity': 0.12 }), h('text', { ...fa, x: 2, y: y(v) + 3, text: v.toFixed(1) })]);
+  const bl = base != null ? h('line', { x1: L, x2: W - R, y1: y(base), y2: y(base), stroke: 'currentColor', 'stroke-dasharray': '4 3', 'stroke-opacity': 0.5 }) : null;
+  const bs = best != null ? h('line', { x1: x(best), x2: x(best), y1: T, y2: H - B, stroke: 'currentColor', 'stroke-dasharray': '2 3', 'stroke-opacity': 0.5 }) : null;
+  const ls = series.map((p, i) => h('polyline', { fill: 'none', stroke: cols[i % 3], 'stroke-width': 2, points: p.map(([a, b]) => `${x(a).toFixed(1)},${y(b).toFixed(1)}`).join(' ') }));
+  return h('svg', { viewBox: `0 0 ${W} ${H}`, style: 'width:100%;height:auto', role: 'img', 'aria-label': 'training curve' }, grid, bl, bs, ls, h('text', { ...fa, x: W - R, y: H - 3, 'text-anchor': 'end', text: `x max ${xmax}` }));
+}
+/* ---------- Training (T236): rewired from the accepted mock v4/training.html; every number is computed here from TR (= training/training.json). Scores are agreement with Sonnet labels on a sealed set, NOT outside truth. ---------- */
 function trainingView() {
-  const v = trainingView0(); const arr = Array.isArray(v) ? v : [v];
-  return [h('div', { class: 'card', style: 'margin-bottom:10px;padding:10px 14px' }, h('div', { class: 'mt', text: 'Models for the seven stages are not grouped here yet. Everything below is the record of the first engine (newest curve 2026-11-12), kept as reference only. For what the pipeline does now, see World news.' })),
-    h('details', { class: 'det' }, h('summary', { text: 'Older consumer training record (reference only)' }), ...arr)];
+  trainingTR();
+  const job = h('p', { class: 'sub', text: 'This page answers: how the training data and the BitMob models were made, what each training run scored, and what has not been proven.' });
+  const older = olderFold('Older Training record (reference only)', trainingView0());
+  if (!TR || TR.error) return [job, h('div', { class: 'card empty', text: TR ? 'No training data yet. Run build_training.py in projects/world-state.' : 'Loading training data.' }), older];
+  const LC = TR.teacher_label_counts, labs = Object.keys(LC), tot = labs.reduce((a, k) => a + LC[k], 0), nT = labs.length;
+  const sealedN = (String(TR.note).match(/sealed set \(([\d,]+) items\)/) || [])[1] || '?', noise = TR.audit.noise, BS = TR.baseline_sparse_sealed, V1 = TR.audit.v1_count, A = TR.audit;
+  const fams = [TR.runs, TR.kinds_runs, TR.area_runs, TR.learning_curves], ncur = fams.reduce((a, l) => a + l.length, 0), nact = fams.reduce((a, l) => a + l.filter((r) => r.active).length, 0);
+  const upd = fams.flat().map((r) => r.updated).filter(Boolean).sort().pop() || '';
+  const bt = Math.max(...TR.runs.map((r) => r.sealed.topic)), bs = Math.max(...TR.runs.map((r) => r.sealed.story_type));
+  const nrec = TR.recent_results.length, nflow = TR.next_flow.length, flowDone = TR.next_flow.filter((x) => String(x.state).startsWith('done')).length, nsel = TR.selective.length, nstu = TR.students.length, nts = TR.teacher_scores.length;
+  const cant = TR.teacher_scores.filter((t) => String(t.cpu_reader).toLowerCase().startsWith('no'));
+  const nrows = A.rows.length, ncols = A.columns.length, pc = (v) => `${(100 * v).toFixed(1)}%`;
+  const tbl = (head, rows) => h('table', { class: 'tt' }, h('tr', null, head.map((t) => h('th', { text: t }))), rows.map((r) => h('tr', null, r.map((v) => h('td', { text: v == null ? '' : String(v) })))));
+  const grp = (title, a, b, c, ...kids) => h('details', { class: 'det', name: 'more' }, h('summary', { style: 'display:grid;grid-template-columns:1.6fr 1fr 1fr 1.2fr;gap:10px;align-items:center' }, h('b', { text: title }), h('span', { class: 'mt', text: a }), h('span', { class: 'mt', text: b }), h('span', { class: 'mt', text: c })), ...kids);
+  const tiles = h('div', { class: 'sec grid3', style: 'grid-template-columns:repeat(auto-fit,minmax(230px,1fr))' },
+    tile('Teacher labels in the store', h('div', null, tBig(tot.toLocaleString('en-US'), 'warn'), tSub(`Across ${nT} teachers: ${labs.map((k) => `${k} ${LC[k].toLocaleString('en-US')}`).join(', ')}.`), tSub('Counts only. A label count says how much was labelled, not how right it is.'))),
+    tile('Training curves on record', h('div', null, tBig(`${ncur} curves, ${nact} running`, 'warn'), tSub(`Newest updated ${upd.slice(0, 10)}.`), tSub('Counts only. A finished run is a record, not a proof.'))),
+    tile('Best sealed score, encoder runs', h('div', null, tBig(`topic ${bt}, story type ${bs}`, 'warn'), tSub(`Old sparse heads on the same set: topic ${BS.topic}, story type ${BS.story_type}.`), tSub(`Measured against: agreement with Sonnet labels on the sealed set of ${sealedN} items. NOT outside truth. Noise across seeds about ${noise.topic} topic, ${noise.story_type} story type.`))),
+    tile('Models at v1 (every proof step shown)', h('div', null, tBig(`${V1.ok} of ${V1.models}`, V1.ok ? 'good' : 'stop'), tSub(`${V1.part} partly there, ${V1.no} tried and failed, ${V1.none} not started.`), tSub('Measured against: the trust check grid (models by method steps). Counts the older model list, not the live chain.'))),
+    tile('Result files, last 4 days', h('div', null, tBig(String(nrec), 'warn'), tSub('Files written by scored runs recently. Each file states what it was scored against.'))));
+  /* method prose is typed text from the crosswalk doc; numbers in it are computed */
+  const steps = [['1. Pool', 'Queue items are de-duplicated and sampled into a label store. Run by hand.', 'crosswalk doc section 2'],
+    ['2. Tools first', 'Rule tools run on every item; an answer a tool has validated is never sent to a teacher (playbook 15). Designed; the routing is not shown in any record today.', 'crosswalk doc section 2'],
+    ['3. Teachers label the rest', `The store holds ${tot.toLocaleString('en-US')} labels from ${nT} teachers. A teacher must pass its gate on gold first.`, 'training.json teacher_label_counts'],
+    ['4. Consensus', 'Keep a label when at least two qualified teachers agree. Designed; the plan is a soft weight, no label dropped.', 'crosswalk doc'],
+    ['5. Student learns', 'A small CPU model learns from the kept labels (encoder runs; condition and area are small heads on frozen vectors). Run by hand.', 'training.json runs, kinds_runs, area_runs'],
+    ['6. Test', `First the sealed set of ${sealedN} items (agreement with Sonnet, noise about ${noise.topic} topic), then outside truth where one exists, with leakage checks. A prediction and pass line come first.`, 'training.json note, audit.noise'],
+    ['7. Adopt', 'Adopt only if it beats the live model; the rule is fixed first; the owner approves.', 'crosswalk doc section 2'],
+    ['8. A miss becomes data', 'Nothing schedules a retrain; the Learn stage is a record, not an automated step.', 'crosswalk doc sections 2 and 4']];
+  const gMethod = grp(`How the training set is built, step by step (${steps.length} steps, ${nT} teachers)`, `${nT} teachers`, `${tot.toLocaleString('en-US')} labels`, 'typed method prose',
+    h('ol', { class: 'steps' }, steps.map(([a, b, c]) => h('li', null, h('b', { text: a }), `: ${b} `, h('span', { class: 'mt', text: `[${c}]` })))),
+    tbl(['Teacher', 'Labels in the store', 'Share'], labs.map((k) => [k, LC[k].toLocaleString('en-US'), pc(LC[k] / tot)])));
+  const cv = (title, sub, svg, foot) => h('div', { class: 'card', style: 'padding:10px 12px' }, h('b', { text: title }), h('div', { class: 'mt', text: sub }), svg, h('div', { class: 'mt', text: foot }));
+  const grid = (cs) => h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px' }, cs);
+  const byNew = (a) => [...a].sort((p, q) => String(q.updated).localeCompare(String(p.updated)));
+  const c1 = byNew(TR.runs).map((r) => { const xm = Math.max(r.planned_epochs, ...r.points.map((p) => p.epoch)), bi = r.points[r.best_index].epoch;
+    return cv(r.label, `${r.labels} labels, planned ${r.planned_epochs} epochs, updated ${String(r.updated).slice(0, 16)}`, trCurve(['topic', 'story_type', 'presence_f1'].map((k) => r.points.map((p) => [p.epoch, p[k]])), xm, bi), `blue topic, green story type, amber presence F1. Stop: ${r.stop_reason}. Chosen epoch ${bi}. Sealed: topic ${r.sealed.topic}, story type ${r.sealed.story_type}, presence F1 ${r.sealed.presence_f1} (old sparse heads ${BS.topic}, ${BS.story_type}, ${BS.presence_f1}). Agreement with Sonnet, not outside truth.`); });
+  const c2 = byNew(TR.kinds_runs).map((k) => cv(`Condition per kind, seed ${k.seed}`, `${k.task}, updated ${String(k.updated).slice(0, 16)}`, trCurve([k.points.map((p) => [p.epoch, p.dev])], Math.max(...k.points.map((p) => p.epoch)), k.points[k.best_index].epoch, k.dev_baseline_most_common_kind), `dev micro-F1, dashed = most-common-kind baseline ${k.dev_baseline_most_common_kind}. Stop: ${k.stop}. Best dev ${k.best_dev}. Sealed micro-F1 ${k.sealed.micro_f1} on ${k.sealed.n} items, agreement with Sonnet, not outside truth.`));
+  const c3 = byNew(TR.area_runs).map((k) => cv(`Area head, seed ${k.seed}`, `${k.task}, updated ${String(k.updated).slice(0, 16)}`, trCurve([k.points.map((p) => [p.epoch, p.dev])], Math.max(16, ...k.points.map((p) => p.epoch)), k.best_epoch), `dev agreement with its own pseudo-labels (not outside truth). Stop: ${k.stop}. Held-out MN-DS level 2 exact: fresh ${k.fresh.head} (mapping ${k.fresh.embedding}), fresh2 ${k.fresh2.head} (mapping ${k.fresh2.embedding}).`));
+  const c4 = TR.learning_curves.map((L) => { const P = L.points, last = P[P.length - 1];
+    return cv(`${L.head}: share of reads the CPU answers`, `test: ${L.test}`, trCurve([P.map((p) => [p.rows / 1000, p.v6b.coverage]), P.map((p) => [p.rows / 1000, p.joined.coverage])], Math.round(last.rows / 1000)), `blue v6b embedding, green three encoders joined, x = thousand training rows. At ${last.rows.toLocaleString('en-US')} rows: v6b ${pc(last.v6b.coverage)}, joined ${pc(last.joined.coverage)}. File ${L.file}.`); });
+  const fam = (n, cs) => [h('h3', { text: `${n} (${cs.length})`, style: 'margin:14px 0 6px;font-size:13px' }), grid(cs)];
+  const nlive = (TR.live || []).length;
+  const gCurves = grp(`Training runs and curves (${ncur}, ${nact} running)`, `${ncur} curves`, `${nact} running`, `newest ${upd.slice(0, 10)}`,
+    h('p', { class: 'mt', text: 'Every curve in the record, grouped by family. Scores are agreement with Sonnet labels, not outside truth.' }), fam('Encoder: topic, story type, presence', c1), fam('Condition per kind', c2), fam('Area', c3), fam('Answer when sure: coverage against training rows', c4),
+    nlive ? tbl(['Job', 'State', 'What', 'Updated'], TR.live.map((j) => [j.job, j.state, j.progress, String(j.updated || '').slice(11, 16)])) : h('p', { class: 'mt', text: `Nothing is running (${nlive} jobs in the training record). Jobs are also on the Live tab.` }));
+  const SV = TR.selective_vs_human;
+  const gSel = grp(`Teacher and answer-when-sure record (${nsel} heads, ${nts} teacher scores)`, `${nsel} heads`, `${nts} teacher scores`, 'against the teacher label',
+    h('p', { class: 'mt', text: 'The CPU student answers only when confident and sends the rest to the teacher. Coverage is the share of reads the CPU answers. Rule fixed in advance (typed from the record): at most 0.25% false positives and 5% misses against the teacher label. Measured against the teacher label, not human truth, except the CheckThat line.' }),
+    tbl(['Head', 'Student input', 'Trained on', 'Coverage', 'True-positive rate', 'False positives', 'Worst split', 'File'], TR.selective.map((r) => [r.head, r.input, r.trained_on, pc(r.coverage), r.tpr, r.fpr, r.fpr_worst, r.file])),
+    SV ? h('p', { text: `Against human labels (CheckThat, ${SV.n.toLocaleString('en-US')} sentences): the CPU answers ${pc(SV.coverage)} of them; on those its balanced accuracy is ${SV.student_on_answered} and the teacher's on the same sentences ${SV.teacher_on_same_rows}. Teacher alone ${SV.teacher_alone_all}, hybrid ${SV.hybrid_all}. File ${SV.file}.` }) : null);
+  const EB = TR.entity_bakeoff, ebs = EB.systems, nEx = Object.keys(ebs).length;
+  const gStu = grp(`Students and entity extractors (${nstu} students, ${nEx} extractors)`, `${nstu} students`, `${nEx} extractors`, 'older engine stories',
+    h('p', { class: 'mt', text: 'Agreement with the older engine\'s stored reading on its stories, never trained on a scored story. Older consumer, so reference.' }),
+    tbl(['Task', 'What', 'Text view', 'Trained on', 'Presence AUROC', 'Direction accuracy', 'File'], TR.students.map((s) => [s.task, s.label, s.view, s.labels, s.presence_auroc, s.direction_accuracy, s.file])),
+    h('p', { class: 'mt', text: `Entity extractors: Few-NERD sample, ${EB.sentences.toLocaleString('en-US')} sentences, ${EB.gold_spans.toLocaleString('en-US')} gold spans, type ignored, Wikipedia text; outside public text, not live items.` }),
+    tbl(['System', 'Exact F1', 'Overlap F1'], Object.entries(ebs).map(([k, s]) => [k, s.exact_f1 == null ? 'install error' : s.exact_f1, s.iou50_f1 == null ? '' : s.iou50_f1])));
+  const SYM = { ok: '✓', part: '◐', no: '✗', none: '–', na: '·' }, WORD = { ok: 'shown', part: 'partly shown', no: 'tried, failed', none: 'not started', na: 'not applicable' }, COL = { ok: 'good', part: 'warn', no: 'stop', none: 'quiet', na: 'quiet' };
+  const cells = A.rows.flatMap((r) => r.cells), stepsOk = cells.filter((c) => c.s === 'ok').length, full = A.rows.filter((r) => r.cells.every((c) => c.s === 'ok')).length;
+  const gapsl = A.rows.map((r) => [r.model, r.cells.filter((c) => c.s === 'none').length, r.cells.filter((c) => c.s !== 'na').length]).sort((p, q) => q[1] - p[1]).slice(0, 5);
+  const noOk = A.columns.filter((c, i) => A.rows.every((r) => r.cells[i].s !== 'ok'));
+  const gTrust = grp(`Trust check: ${nrows} models by ${ncols} method steps`, `${full} models fully shown`, `${stepsOk} of ${nrows * ncols} steps shown`, `${V1.ok} of ${V1.models} at v1`,
+    h('p', { class: 'mt', text: `${SYM.ok} shown by a result file, ${SYM.part} shown but weak or not independent, ${SYM.no} tried and failed, ${SYM.none} not started (a gap), ${SYM.na} not applicable. Hover a cell for its evidence. Gaps, most first: ${gapsl.map(([m, n, k]) => `${m} ${n} of ${k} not started`).join(' · ')}. Steps with no ${SYM.ok} in any model: ${noOk.join(', ') || 'none'}.` }),
+    h('table', { class: 'tt' }, h('tr', null, h('th', { text: 'Model' }), A.columns.map((c) => h('th', { text: c }))), A.rows.map((r) => h('tr', null, h('td', { text: r.model }), r.cells.map((c, i) => h('td', { style: 'text-align:center' }, h('span', { class: `t-${COL[c.s]}`, style: 'font-weight:700;color:var(--c)', title: `${WORD[c.s]}: ${c.t}${c.src ? ` [${c.src}]` : ''}`, text: SYM[c.s] })))))));
+  const gNext = grp(`What is next, and recent result files (${nflow} steps, ${nrec} files)`, `${nflow} steps`, `${flowDone} done`, `${nrec} result files`,
+    tbl(['#', 'Step', 'State', 'Why', 'Needs'], TR.next_flow.map((x) => [x.n, x.step, x.state, x.why, x.gate])),
+    tbl(['Result file (newest first)', 'Updated (UTC)', 'First values'], TR.recent_results.map((r) => [r.file, r.updated, r.summary])));
+  const hook = `${cant.length} of ${nts} teacher heads scored against public truth say the CPU reader cannot replace the teacher yet. See the scores and the teacher setup.`;
+  return [job, h('p', { class: 'mt', text: `Every score here is agreement with Sonnet labels on a sealed set of ${sealedN} items, not outside truth, unless a line says it uses public data. Data built ${String(TR.built).slice(0, 16).replace('T', ' ')} UTC (source: training/training.json).` }),
+    h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `Invite: ${hook}` }), tbl(['Head', 'Latest result against public truth', 'Can the CPU reader replace the teacher?'], TR.teacher_scores.map((r) => [r.head, r.score, r.cpu_reader])),
+      h('p', { class: 'mt', text: 'The CPU reader answers only when sure; the rest stays with the teacher. Agreement between our own models is not accuracy; public truth sets are.' }))),
+    tiles, secLbl('Groups (open one)'), h('div', { class: 'sec' }, gMethod, gCurves, gSel, gStu, gTrust, gNext), older];
 }
 function trainingView0() {
   if (Date.now() - trAt > 60000) { trAt = Date.now(); fetch('./training', { cache: 'no-store' }).then((r) => r.json()).then((j) => { TR = j; if (view === 'training') draw(); }).catch(() => { if (!TR) { TR = { error: true }; if (view === 'training') draw(); } }); }
@@ -827,7 +910,7 @@ function trainingView0() {
   return [kpis2, audit ? h('div', { class: 'sec' }, audit) : null, h('div', { class: 'sec' }, live), h('div', { class: 'sec' }, flow), curves, sel, stu, reference];
 }
 const KEEP_WARN = new Set(['no-steps', 'no-acceptance']); /* owner decisions D63, D64: stay warnings */
-function rules() {
+function rulesOld() {
   const all = live(D.tasks), passed = all.filter((t) => tone(t) === 'good').length, failed = all.filter((t) => /^Failed/.test(t.label)).length;
   const W = D.warnings, totalW = W.reduce((a, w) => a + w.count, 0), max = Math.max(1, ...W.map((w) => w.count));
   const kpi = (n, l, sub) => h('div', { class: 'card kpi' }, h('div', { class: 'big num', text: n }), h('div', { class: 'l', text: l }), sub ? h('div', { class: 'mt', text: sub }) : null);
@@ -843,6 +926,39 @@ function rules() {
   const sec = (t, n) => h('div', { class: 'sec' }, h('h2', { text: t }), n);
   return [h('div', { class: 'card', style: 'margin-bottom:10px;padding:8px 14px' }, h('div', { class: 'mt', text: 'Ledger process rules, kit v1.0. These check how tasks are written, not the seven-stage pipeline. Tasks with no stage are not counted by stage.' })), kpis, sec('Warnings by rule', bars), h('div', { class: 'sec grid3' }, h('div', null, h('h2', { text: 'Defects: severity by reach', style: 'margin:0 0 10px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--t3)' }), matrix),
     h('div', null, h('h2', { text: 'Promoted to strict', style: 'margin:0 0 10px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--t3)' }), strict))];
+}
+
+/* ---------- Rules (T236): rewired from the accepted mock v4/rules.html; every number is computed here from D.warnings, D.rules and D.tasks ---------- */
+function rules() {
+  const W = D.warnings, R = D.rules, T0 = D.tasks, isB = (i) => /^B\d+$/.test(i), bonly = (w) => w.tasks.length > 0 && w.tasks.every(isB);
+  const strictSet = new Set([...R.enforced, ...R.dayOne]), total = W.reduce((a, w) => a + w.count, 0), fromStrict = W.filter((w) => strictSet.has(w.rule)).reduce((a, w) => a + w.count, 0);
+  const readyFlag = W.filter((w) => w.ready), readyOld = readyFlag.filter((w) => !KEEP_WARN.has(w.rule) && !bonly(w)), readyKeep = readyFlag.filter((w) => KEEP_WARN.has(w.rule)), readyB = readyFlag.filter(bonly);
+  const sev = T0.filter((t) => t.severity), bugs = T0.filter((t) => isB(t.id)), TB = Object.fromEntries(T0.map((t) => [t.id, t]));
+  const state = (w) => (R.enforced.includes(w.rule) ? ['strict, promoted', 'good'] : R.dayOne.includes(w.rule) ? ['strict from day one', 'good'] : KEEP_WARN.has(w.rule) ? ['warning by owner decision (D63, D64)', 'quiet'] : bonly(w) ? ['warning; only B-id tasks trip it (kit-process, not a ready rule)', 'quiet'] : w.ready ? ['could become strict', 'warn'] : ['warning', 'stop']);
+  const tbl = (head, rows) => h('table', { class: 'tt' }, h('tr', null, head.map((t) => h('th', { text: t }))), rows);
+  const job = h('p', { class: 'sub', text: 'This page answers: is the ledger being written properly, and which writing rules could become strict?' });
+  const tiles = h('div', { class: 'sec grid3', style: 'grid-template-columns:repeat(auto-fit,minmax(230px,1fr))' },
+    tile('Writing warnings on the ledger', h('div', null, tBig(`${total} warnings`, 'warn'), tSub('Times a task was written against a rule.'), tSub(`Counted over ${W.length} rules: ${fromStrict} from rules already strict (blocked from now on), ${total - fromStrict} from warning-only rules.`))),
+    tile('Rules that block a bad line', h('div', null, tBig(`${strictSet.size} rules strict`, 'good'), tSub('A strict rule rejects a bad ledger line instead of warning.'), tSub(`${R.dayOne.length} strict from day one, ${R.enforced.length} promoted later. Measured against: the rule list the engine reports.`))),
+    tile('Rules the engine marks ready (viewer count)', h('div', null, tBig(`${readyOld.length} could become strict`, readyOld.length ? 'good' : 'stop'), tSub('Rules the engine marks ready, leaving out the two kept as warnings and the ones tripped only by B-ids.'), tSub(`Engine marks ${readyFlag.length} ready; ${readyKeep.length} are kept as warnings by owner decision, ${readyB.length} come only from B-id tasks.`))),
+    tile('Tasks that carry a severity', h('div', null, tBig(`${sev.length} defects recorded`, sev.length ? 'good' : 'stop'), tSub('A defect is a task that states a severity and a reach.'), tSub(`Out of ${T0.length} tasks. ${bugs.length} tasks have a B-id, which the engine reads as a bug.`))));
+  const hook = `The old tab shows ${readyFlag.length} rules the engine calls ready; ${readyOld.length} of them hold up. See why.`;
+  const hookTbl = tbl(['Rule', 'Warnings', 'Why it does or does not count'], readyFlag.map((w) => h('tr', null, h('td', null, h('b', { text: w.rule })), h('td', { text: String(w.count) }), h('td', { text: KEEP_WARN.has(w.rule) ? 'kept as warning by owner decision' : bonly(w) ? `tripped only by task ids ${w.tasks.join(', ')}, which the engine reads as bugs` : 'counts: could become strict' }))));
+  const grp = (title, a, b, c, ...kids) => h('details', { class: 'det', name: 'more' }, h('summary', { style: 'display:grid;grid-template-columns:1.1fr 1.3fr 1.6fr 1.4fr;gap:10px;align-items:center' }, h('b', { text: title }), h('span', { class: 'mt', text: a }), h('span', { class: 'mt', text: b }), h('span', { class: 'mt', text: c })), ...kids);
+  const ruleTbl = tbl(['Rule', 'What was wrong (example)', 'Fix', 'Warnings', 'State', 'Tasks'], [...W].sort((a, b) => b.count - a.count).map((w) => { const st = state(w);
+    return h('tr', { style: 'cursor:pointer', onclick: () => open('rule', w.rule) }, h('td', null, h('b', { text: w.rule })), h('td', { text: w.text || '' }), h('td', { text: w.fix || '' }), h('td', { text: String(w.count) }), h('td', null, h('span', { class: `pill t-${st[1]}`, text: st[0] })),
+      h('td', null, w.tasks.map((i) => h('div', { class: 'mt', text: `${i} ${TB[i] ? TB[i].title : ''}` })))); }));
+  const gRules = grp(`The ${W.length} rules`, `${total} warnings`, `${readyOld.length} could become strict`, 'most warnings first', ruleTbl);
+  const gStrict = grp('Strict rules', `${strictSet.size} strict`, `${R.enforced.length} promoted`, `${R.dayOne.length} from day one`,
+    h('p', null, h('b', { text: `Promoted to strict (${R.enforced.length}): ` }), R.enforced.join(', ') || 'none'), h('p', null, h('b', { text: `Strict from day one (${R.dayOne.length}): ` }), R.dayOne.join(', ')),
+    h('p', null, h('b', { text: `The five ledger principles (${R.five.length}):` })), h('ol', null, R.five.map((x) => h('li', { text: x }))));
+  const gDef = grp('Defects', `${sev.length} with severity`, `${bugs.length} B-id tasks`, sev.length ? 'severity by reach below' : 'matrix hidden while empty',
+    sev.length ? (() => { const SV = ['high', 'medium', 'low'], BL = ['code', 'component', 'container', 'system'], c = (a, b) => sev.filter((t) => t.severity === a && t.blast === b).length;
+      return tbl(['severity'].concat(BL), SV.map((a) => h('tr', null, h('td', { text: a }), BL.map((b) => h('td', { text: String(c(a, b) || '') }))))); })() : h('p', { text: `${sev.length} tasks carry a severity, so there is no severity-by-reach matrix to draw. It returns when any task has one.` }),
+    h('p', { text: `${bugs.length} tasks have a B-id: ${bugs.map((t) => `${t.id} ${t.title}`).join('; ') || 'none'}. The engine counts every task id of the form B plus digits as a bug, so they trip the four bug rules (no-severity, no-blast, no-area, bug-no-evidence) and make those rules look ready.` }));
+  return [job, h('p', { class: 'mt', text: 'Ledger process rules, kit v1.0. They check how tasks are written, not the seven stages of the pipeline. A warning is a flag that does not block; a strict rule blocks the bad line. Task pass rate is a Work question. The north-star sheet is opened from Story.' }),
+    h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `Invite: ${hook}` }), hookTbl, h('p', { class: 'mt', text: 'Two kit-process rules (no-steps, no-acceptance) stay warnings by owner decision (D63, D64). The viewer leaves them out of its ready count, and so does this page.' }))),
+    tiles, secLbl('Groups (open one)'), h('div', { class: 'sec' }, gRules, gStrict, gDef), olderFold('Older Rules record (reference only)', rulesOld())];
 }
 
 /* ---------- Engine: what the CPU engine can extract, by layer, across its versions ---------- */
