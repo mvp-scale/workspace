@@ -227,8 +227,8 @@ S(f'{tot(fastest):.0f}', f'{CJ} fastest item total_ms'); S(f'{tot(slowest):.0f}'
 css = re.search(r'<style>.*?</style>', open(V4).read(), re.S).group(0)
 extra = '''<style>
 .eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);padding:8px 0 0}
-.answer{font-size:22px;line-height:1.45;margin:6px 0 10px;letter-spacing:-.01em;max-width:62ch}
-.nx{font-size:15px;margin:4px 0;max-width:80ch}.numb{font:inherit;color:var(--accent);background:none;border:0;border-bottom:2px dotted var(--accent);padding:0 1px;cursor:pointer;font-weight:700}.numb:hover{background:#5ad1c422}
+.answer{font-size:22px;line-height:1.45;margin:6px 0 10px;letter-spacing:-.01em}
+.nx{font-size:15px;margin:4px 0}.numb{font:inherit;color:var(--accent);background:none;border:0;border-bottom:2px dotted var(--accent);padding:0 1px;cursor:pointer;font-weight:700}.numb:hover{background:#5ad1c422}
 .sheets{margin-top:6px}.sheet{margin:6px 0}.sheet summary{padding:9px 14px;font-size:13.5px}.sheet .k{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--t3);margin-right:8px}p.k{margin:10px 0 4px}
 .sheet table{table-layout:auto}.sheet td.r{text-align:right;white-space:nowrap;color:var(--t1)}code{font-size:12px;color:var(--t2)}
 .item:not(.def){display:none}.item:target{display:block}.items:has(.item:target) .item.def:not(:target){display:none}
