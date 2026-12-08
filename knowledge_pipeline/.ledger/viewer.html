@@ -115,6 +115,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .sq{display:flex;gap:3px;flex-wrap:wrap;min-width:20px}
 .sq i{width:13px;height:13px;border-radius:3px;background:color-mix(in srgb,var(--c) 85%,transparent);display:block}
 .sq i.none{background:var(--hair);outline:1px dashed var(--line);outline-offset:-1px}
+.sq i.k-done{background:transparent;outline:1.5px solid var(--quiet);outline-offset:-1.5px}.sq i.k-drop{background:transparent;outline:1px dashed var(--quiet);outline-offset:-1px;opacity:.6}
 .heatbar{height:8px;border-radius:99px;background:var(--hair);overflow:hidden}
 .heatbar i{display:block;height:100%;background:var(--good)}
 /* work */
@@ -428,7 +429,7 @@ const STEP_STAGE = { windows: 'understand', area_function: 'understand', domain_
   scan_dates: 'extract', facts: 'extract', independent_counter: 'extract', tags_bundles: 'extract', span_rules: 'extract', place_linker: 'extract', ner_fewnerd: 'extract', claims_v1: 'extract',
   identity_g4: 'connect', contradictions: 'connect', journal_durable: 'connect', capability_list: 'connect', structure_pack: 'knowledge', novelty: 'knowledge', decider: 'decision' }; /* draft map from opkp.py; 7 steps are doubtful (findings 3) */
 const RUN7 = ['read', 'understand', 'extract', 'connect', 'knowledge', 'world-state', 'decision'];
-function ensureOps() { if (Date.now() - opsAt > 30000) { opsAt = Date.now(); fetch('./ops', { cache: 'no-store' }).then((r) => r.json()).then((j) => { OPS = j; if (view === 'story' || view === 'engine' || view === 'live' || view === 'ops') draw(); }).catch(() => { if (!OPS) { OPS = { error: true }; if (view === 'story' || view === 'engine' || view === 'live' || view === 'ops') draw(); } }); } }
+function ensureOps() { if (Date.now() - opsAt > 30000) { opsAt = Date.now(); fetch('./ops', { cache: 'no-store' }).then((r) => r.json()).then((j) => { OPS = j; if (view === 'story' || view === 'engine' || view === 'live' || view === 'ops' || view === 'quality') draw(); }).catch(() => { if (!OPS) { OPS = { error: true }; if (view === 'story' || view === 'engine' || view === 'live' || view === 'ops' || view === 'quality') draw(); } }); } }
 /* ---------- Shared parts (T231 step 0): built with h(), text only ---------- */
 /* TERMS: one glossary of plain-language definitions, shared by Engine and glossary(). */
 const TERMS = {
@@ -524,7 +525,7 @@ function story() {
 }
 
 /* ---------- Map ---------- */
-function mapView() {
+function mapOld() {
   const legend = h('div', { class: 'legend' }, [['good', 'Passed'], ['live', 'In progress'], ['warn', 'Needs review or stalled'], ['stop', 'Blocked or failed'], ['ready', 'Ready'], ['quiet', 'Waiting']].map(([k, l]) => h('span', { class: `t-${k}` }, h('i'), l)));
   const stages = D.journey.map((s) => {
     const sc = counts(tasksIn('stage', s.id)), closed = shut.has(s.id);
@@ -538,6 +539,53 @@ function mapView() {
       })])));
   });
   return [legend, stages];
+}
+
+/* ---------- Map (T234): rewired from the accepted mock v4/map.html; every number is computed here from D.tasks and D.journey ---------- */
+const MCATS = [['good', 'Passed'], ['live', 'In progress'], ['warn', 'Needs review or stalled'], ['stop', 'Blocked or failed'], ['ready', 'Ready'], ['quiet', 'Waiting'], ['done', 'Done, not judged'], ['drop', 'Dropped']];
+const mcat = (t) => (tone(t) === 'drop' ? 'drop' : t.status === 'completed' ? 'done' : tone(t));
+const mcnt = (ts) => { const c = Object.fromEntries(MCATS.map(([k]) => [k, 0])); ts.forEach((t) => { c[mcat(t)]++; }); return c; };
+const msq1 = (t) => h('i', { class: `t-${['done', 'drop'].includes(mcat(t)) ? 'quiet' : mcat(t)} k-${mcat(t)}`, title: `${t.id} ${t.title}: ${t.label}` });
+const msq = (ts) => (ts.length ? h('span', { class: 'sq', style: 'display:inline-flex;vertical-align:middle' }, ts.map(msq1)) : h('span', { class: 'mt', text: 'no tasks yet' }));
+const taskBtn = (t) => h('button', { class: 'item', onclick: () => open('task', t.id) }, h('span', { class: 'sq' }, msq1(t)), h('span', { class: 'id', text: t.id }), h('span', { class: 'ti', text: `${t.title} (${t.label})` }));
+function mapView() {
+  const T0 = D.tasks, liveT = T0.filter((t) => mcat(t) !== 'drop'), CC = mcnt(T0), J = D.journey;
+  const caps = J.flatMap((s) => s.domains.flatMap((d) => d.capabilities.map((c) => ({ s, d, c })))), capT = Object.fromEntries(caps.map(({ c }) => [c.id, T0.filter((t) => t.capability === c.id)]));
+  const explored = caps.filter(({ c }) => capT[c.id].some((t) => mcat(t) !== 'drop')), conquered = caps.filter(({ c }) => { const lv = capT[c.id].filter((t) => mcat(t) !== 'drop'); return lv.length && lv.every((t) => mcat(t) === 'good'); });
+  const placedCap = liveT.filter((t) => t.capability), noneNone = liveT.filter((t) => !t.stage && !t.capability), stageOnly = liveT.filter((t) => t.stage && !t.capability), capOnly = T0.filter((t) => t.capability && !t.stage);
+  const confirmed = caps.filter(({ c }) => c.confirmed), rtCaps = caps.filter(({ s }) => RUN7.includes(s.id)), rtExp = rtCaps.filter((x) => explored.includes(x));
+  const tiles = h('div', { class: 'sec grid3', style: 'grid-template-columns:repeat(auto-fit,minmax(210px,1fr))' },
+    tile('Live tasks filed to a capability', h('div', null, tBig(`${placedCap.length} of ${liveT.length}`, 'warn'), tSub('Tasks that sit on the map at capability level.'), tSub(`Measured against the ${liveT.length} live tasks in the ledger; ${CC.drop} dropped tasks are not counted here.`))),
+    tile('Capabilities explored', h('div', null, tBig(`${explored.length} of ${caps.length}`, 'warn'), tSub('Explored means at least one live task is filed to the capability.'), tSub(`Measured against the capability list in the journey file. Run time only: ${rtExp.length} of ${rtCaps.length}.`))),
+    tile('Capabilities conquered', h('div', null, tBig(`${conquered.length} of ${caps.length}`, 'stop'), tSub('Conquered means every live task filed to it has passed its own acceptance.'), tSub(`Measured against task status passed. ${confirmed.length} capabilities are marked confirmed in the journey file.`))),
+    tile('Tasks passed', h('div', null, tBig(`${CC.good} of ${liveT.length}`, 'warn'), tSub('Tasks whose status is passed.'), tSub(`Measured against each task's own acceptance list. ${CC.stop} blocked or failed, ${CC.live} in progress.`))),
+    tile('Tasks done, not judged', h('div', null, tBig(String(CC.done), 'warn'), tSub('Finished tasks waiting for the automatic review. This is not a pass.'), tSub(`Out of ${liveT.length} live tasks.`))));
+  const legend = h('div', { class: 'legend' }, MCATS.map(([k, n]) => h('span', null, h('span', { class: 'sq' }, h('i', { class: `t-${['done', 'drop'].includes(k) ? 'quiet' : k} k-${k}` })), `${n} ${CC[k]}`)));
+  const stageFold = (s) => {
+    const ts = T0.filter((t) => t.stage === s.id), lv = ts.filter((t) => mcat(t) !== 'drop'), c = mcnt(ts), scaps = s.domains.flatMap((d) => d.capabilities), ex = scaps.filter((x) => capT[x.id].some((t) => mcat(t) !== 'drop')), so = ts.filter((t) => !t.capability);
+    const body = [h('p', null, h('b', { text: s.question })), h('p', { class: 'mt', text: s.goal }), h('div', { class: 'legend' }, MCATS.filter(([k]) => c[k]).map(([k, n]) => h('span', null, h('span', { class: 'sq' }, h('i', { class: `t-${['done', 'drop'].includes(k) ? 'quiet' : k} k-${k}` })), `${n} ${c[k]}`))),
+      s.domains.map((d) => [h('div', { style: 'font-weight:600;margin-top:10px', text: d.name }), h('p', { class: 'mt', text: d.goal }), d.capabilities.map((cp) => {
+        const cts = capT[cp.id], clv = cts.filter((t) => mcat(t) !== 'drop'), p = clv.filter((t) => mcat(t) === 'good').length, dr = cts.length - clv.length;
+        const inGoal = new Set(cp.goals.flatMap((g) => g.tasks)), nog = cts.filter((t) => !inGoal.has(t.id));
+        return h('div', { style: 'border-top:1px solid var(--hair);padding:8px 0' }, h('button', { class: 'link', style: 'color:var(--accent);font-weight:600', title: 'Open the capability sheet', text: cp.name, onclick: () => open('cap', cp.id) }), ' ', msq(cts),
+          h('div', { class: 'mt', text: `${clv.length ? `${p} of ${clv.length} live tasks passed` : 'no live tasks'}${dr ? `, ${dr} dropped` : ''}. Tier: ${cp.tier || 'not set'}. ${cp.confirmed ? 'Confirmed' : 'Not yet confirmed'}.` }), h('p', { class: 'mt', text: cp.definition }),
+          nog.length ? [h('div', { class: 'mt', text: `Tasks filed to this capability with no goal (${nog.length}):` }), nog.map(taskBtn)] : null); })]),
+      h('div', { style: 'font-weight:600;margin-top:10px', text: `In this stage, no capability (${so.length})` }), so.length ? so.map(taskBtn) : h('p', { class: 'mt', text: 'None.' })];
+    return h('details', { class: 'det', name: 'more' }, h('summary', { style: 'display:grid;grid-template-columns:1.1fr 1.2fr 1.3fr 1.4fr;gap:10px;align-items:center' }, h('b', { text: s.name }), h('span', { class: 'mt', text: `${lv.length} live tasks, ${c.good} passed` }),
+      h('span', { class: 'mt', text: `${ex.length} of ${scaps.length} capabilities explored` }), h('span', { class: 'mt', text: `${c.done} done, not judged; ${c.drop} dropped` })), body);
+  };
+  const unp = T0.filter((t) => !t.stage);
+  const unpFold = h('details', { class: 'det', name: 'more' }, h('summary', { style: 'display:grid;grid-template-columns:1.1fr 1.2fr 1.3fr 1.4fr;gap:10px;align-items:center' }, h('b', { text: 'Not on any stage' }), h('span', { class: 'mt', text: `${unp.length} tasks (dropped included)` }), h('span', { class: 'mt', text: `${noneNone.length} live, no capability` }), h('span', { class: 'mt', text: `${capOnly.length} with a capability only` })),
+    h('table', { class: 'tt' }, h('tr', null, ['Task', 'Title', 'Label', 'Capability'].map((t) => h('th', { text: t }))), unp.map((t) => h('tr', null, h('td', null, h('button', { class: 'link', style: 'color:var(--accent);font-weight:700', text: t.id, onclick: () => open('task', t.id) })), h('td', { text: t.title }), h('td', null, h('span', { class: 'sq' }, msq1(t)), ` ${t.label}`), h('td', { text: t.capability || 'none' })))));
+  return [h('p', { class: 'sub', text: 'This page answers: where has the work explored the pipeline, stage by stage and capability by capability, and where has it been conquered?' }),
+    h('p', { class: 'mt', text: 'Task progress lives here. What the chain produces is on Engine. Gate results are on Quality.' }),
+    h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `Invite: ${noneNone.length} live tasks sit on no stage and no capability, and ${capOnly.length} have a capability but no stage. See them all.` }),
+      h('p', { class: 'mt', text: `Capability-only tasks: ${capOnly.map((t) => t.id).join(', ') || 'none'}. Live tasks with a stage but no capability: ${stageOnly.length}. They are listed inside their stage fold and in the Not on any stage fold.` }))),
+    tiles, secLbl('Colours (one square is one task)'), legend,
+    secLbl(`Run time: the ${J.filter((s) => RUN7.includes(s.id)).length} stages the chain runs on news (open one)`), J.filter((s) => RUN7.includes(s.id)).map(stageFold),
+    secLbl(`Build time: the ${J.filter((s) => !RUN7.includes(s.id)).length} stages that build and prove the models (open one)`), J.filter((s) => !RUN7.includes(s.id)).map(stageFold),
+    secLbl('Tasks with no stage'), unpFold,
+    olderFold('Older Map record (reference only)', mapOld())];
 }
 
 /* ---------- Work ---------- */
@@ -908,7 +956,7 @@ function modelMarks(m) {
 }
 function engineView() {
   ensureOps(); engineTR();
-  const G = D.gates, num = (g) => parseInt(g.id.slice(1), 10), okg = (g) => !!g.last && g.last.pass === true, unread = (g) => !g.last;
+  const G = D.gates, num = (g) => parseInt(g.id.slice(1), 10), okg = (g) => !!g.last && g.last.pass === true && !UNSURE.has(g.id), unread = (g) => !g.last;
   const rt = G.filter((g) => num(g) >= 30), bd = G.filter((g) => num(g) < 30);
   const rtId = `${rt[0] ? rt[0].id : ''} to ${rt.length ? rt[rt.length - 1].id : ''}`, bdId = `${bd[0] ? bd[0].id : ''} to ${bd.length ? bd[bd.length - 1].id : ''}`;
   const steps = OPS && OPS.stages ? OPS.stages : [], opsOk = !!(OPS && !OPS.error && OPS.stages), ranN = steps.filter((s) => s.states && s.states.ran).length;
@@ -972,7 +1020,7 @@ const UNSURE = new Set(['Q36']); /* corrected to UNSURE at ledger L3629 */
 const gtone = (g) => (!g.last || UNSURE.has(g.id) ? 'quiet' : g.last.pass ? (g.last.thin ? 'warn' : 'good') : 'stop');
 const gateSq = (g) => h('button', { class: `gq t-${gtone(g)}${g.last ? '' : ' none'}${g.relaxed ? ' rx' : ''}${g.status === 'provisional' ? ' prov' : ''}`, onclick: () => open('gate', g.id),
   title: `${g.id} ${g.dimension}: ${g.test} (${g.threshold}) · truth: ${g.truth_source || 'not recorded'}`, 'aria-label': `${g.id} ${g.dimension}: ${!g.last ? 'not measured' : UNSURE.has(g.id) ? 'unsure' : g.last.pass ? 'passing' : 'failing'}`, text: g.relaxed ? '!' : '' });
-function quality() {
+function qualityOld() {
   const G = D.gates, M = G.filter((g) => g.last), P = M.filter((g) => g.last.pass && !UNSURE.has(g.id)), F = M.filter((g) => !g.last.pass).length, R = D.ratchet.relaxations;
   const counted = G.filter((g) => g.last && g.last.n_in), outside = P.filter((g) => /^outside/.test(g.truth_source || '')).length;
   const kpi = (n, l, sub, c) => h('div', { class: 'card kpi' }, h('div', { class: `big num${c ? ` t-${c}` : ''}`, style: c ? 'color:var(--c)' : null, text: n }), h('div', { class: 'l', text: l }), sub ? h('div', { class: 'mt', text: sub }) : null);
@@ -991,6 +1039,44 @@ function quality() {
     : h('div', { class: 'sub', text: first(D.ratchet.rule) || 'No bar has been lowered.' }));
   const hd = (t) => h('h2', { text: t, style: 'margin:0 0 10px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--t3)' });
   return [kpis, h('div', { class: 'sec' }, hd('Quality in and out, by stage'), legend, map), h('div', { class: 'sec grid3' }, h('div', null, hd('Yield through the gates'), fun), h('div', null, hd('Has the bar held?'), ratchet))];
+}
+
+/* ---------- Quality (T234): rewired from the accepted mock v4/quality.html; every number is computed here from D.gates ---------- */
+const tBig = (t, c) => h('div', { class: `num t-${c || 'good'}`, style: 'font-size:28px;line-height:1.1;color:var(--c)', text: t });
+const tSub = (t) => h('div', { class: 'mt', style: 'margin-top:4px', text: t });
+const secLbl = (t) => h('h2', { text: t, style: 'margin:18px 0 8px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--t3)' });
+const QSTAGES = ['frame', 'define', 'teach', 'train', 'prove', 'ship', 'read', 'understand', 'extract', 'connect', 'knowledge', 'world-state', 'decision'];
+const gnum = (g) => parseInt(String(g.id).slice(1), 10);
+const gpass = (g) => !!g.last && g.last.pass === true && !UNSURE.has(g.id); /* Q36 is unsure (L3629): never a clean pass */
+const gverdict = (g) => (!g.last ? ['never read', 'quiet'] : UNSURE.has(g.id) ? ['unsure', 'quiet'] : g.last.pass ? ['pass', 'good'] : ['miss', 'stop']);
+const gateBtn = (g) => h('button', { class: 'link', style: 'color:var(--accent);font-weight:700', title: 'Open the gate sheet', text: g.id, onclick: () => open('gate', g.id) });
+function gateTable(gs, wide) {
+  return h('table', { class: 'tt' }, h('tr', null, (wide ? ['Gate', 'Checks', 'Bar', 'Last result', 'Truth source', 'Verdict', 'Ledger line'] : ['Gate', 'Checks', 'Bar', 'Result', 'Ledger line']).map((t) => h('th', { text: t }))),
+    gs.map((g) => { const v = gverdict(g), res = g.last ? String(g.last.value || (g.last.pass ? 'pass' : 'fail')).slice(0, 140) : 'never read';
+      return h('tr', null, h('td', null, gateBtn(g)), h('td', { text: String(g.test) }), h('td', { text: String(g.threshold) }), h('td', { text: res }),
+        wide ? [h('td', { text: String(g.truth_source || 'not recorded') }), h('td', null, h('span', { class: `pill t-${v[1]}`, text: v[0] }))] : null, h('td', { text: g.last ? String(g.last.line || '') : '' })); }));
+}
+function quality() {
+  ensureOps();
+  const G = D.gates, M = G.filter((g) => g.last), P = G.filter(gpass), NR = G.filter((g) => !g.last), UN = G.filter((g) => g.last && UNSURE.has(g.id));
+  const outside = G.filter((g) => String(g.truth_source || '').startsWith('outside-gold')), oR = outside.filter((g) => g.last), oP = oR.filter(gpass), oMiss = oR.filter((g) => !g.last.pass);
+  const rt = G.filter((g) => gnum(g) >= 30), rtP = rt.filter(gpass), W = OPS && !OPS.error && OPS.window ? String(OPS.window.window).replace('runs-e2e-', '') : null;
+  const R = D.ratchet.relaxations;
+  const tiles = h('div', { class: 'sec grid3', style: 'grid-template-columns:repeat(auto-fit,minmax(220px,1fr))' },
+    tile('Gates passing, of those measured', h('div', null, tBig(`${P.length} of ${M.length}`, 'warn'), tSub('Gates that have been read and met their bar. Measured against each gate\'s own bar.'), tSub(`${UN.length} unsure (${UN.map((g) => g.id).join(', ') || 'none'}, ledger L3629) is not counted as a clean pass. ${R.length ? `${R.length} bar${R.length === 1 ? '' : 's'} lowered.` : 'No bar has been lowered.'}`))),
+    tile('Gates never read', h('div', null, tBig(String(NR.length), NR.length ? 'warn' : 'good'), tSub('No result on record, so nothing to pass or fail.'), tSub(`Out of ${G.length} gates in the contract.`))),
+    tile('Outside-truth gates passing, of those read', h('div', null, tBig(`${oP.length} of ${oR.length}`, 'warn'), tSub('Compared with a trusted public dataset, not with our own models.'), tSub(`${outside.length - oR.length} of ${outside.length} outside-truth gates were never read.`))),
+    tile('Run-time gates passing', h('div', null, tBig(`${rtP.length} of ${rt.length}`, 'warn'), tSub('Checks on what the chain does when it reads news (Q30 and up).'), tSub(W ? `Latest window ${W}.` : 'Latest window loading.'))));
+  const rows = QSTAGES.map((id) => { const gs = G.filter((g) => g.stage === id).sort((a, b) => gnum(a) - gnum(b)), st = D.journey.find((j) => j.id === id), p = gs.filter(gpass).length, u = gs.filter((g) => !g.last).length, us = gs.filter((g) => g.last && UNSURE.has(g.id)).length;
+    return h('details', { class: 'det', name: 'more' }, h('summary', { style: 'display:grid;grid-template-columns:1.2fr 1fr 1.2fr 1.2fr;gap:10px;align-items:center' }, h('b', { text: st ? st.name : id }), h('span', { class: 'mt', text: `${gs.length} gates` }),
+      h('span', { class: 'mt', text: `${p} pass${us ? `, ${us} unsure` : ''}` }), h('span', { class: 'mt', text: `${u} never read` })), gateTable(gs, true)); });
+  const hook = `${oMiss.length} of ${oR.length} outside-truth gates that were read miss their bar. See them and the ${outside.length - oR.length} never read.`;
+  return [h('p', { class: 'sub', text: 'This page answers: which contract checks have been read, which pass, and which were never measured.' }),
+    h('p', { class: 'mt', text: 'How the engine works is on Engine. Speed per window is on World news.' }),
+    h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `Invite: ${hook}` }), gateTable(oMiss, false),
+      h('p', { class: 'mt', text: `Not read yet: ${outside.filter((g) => !g.last).map((g) => g.id).join(', ') || 'none'}. Agreement between our own models is not accuracy. Only an outside dataset counts for these gates.` }))),
+    tiles, secLbl(`All ${G.length} gates by stage: the build loop first, then the chain (open one)`), rows,
+    olderFold('Older Quality record (reference only)', qualityOld())];
 }
 
 /* ---------- Sheets ---------- */
