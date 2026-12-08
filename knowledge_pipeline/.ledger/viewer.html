@@ -391,32 +391,92 @@ const STEP_STAGE = { windows: 'understand', area_function: 'understand', domain_
   identity_g4: 'connect', contradictions: 'connect', journal_durable: 'connect', capability_list: 'connect', structure_pack: 'knowledge', novelty: 'knowledge', decider: 'decision' }; /* draft map from opkp.py; 7 steps are doubtful (findings 3) */
 const RUN7 = ['read', 'understand', 'extract', 'connect', 'knowledge', 'world-state', 'decision'];
 function ensureOps() { if (Date.now() - opsAt > 30000) { opsAt = Date.now(); fetch('./ops', { cache: 'no-store' }).then((r) => r.json()).then((j) => { OPS = j; if (view === 'story') draw(); }).catch(() => { if (!OPS) { OPS = { error: true }; if (view === 'story') draw(); } }); } }
+/* ---------- Shared parts (T231 step 0): built with h(), text only ---------- */
+/* TERMS: one glossary of plain-language definitions, shared by Engine and glossary(). */
+const TERMS = {
+  'Ready': 'Passes every check: right at least 80% of the time over all items (low end of the range), beats always guessing the common answer, finds at least 80% of rare cases.',
+  'Partial': 'Right 80%+ but only on the items it answers, and it answers at least half.',
+  'Not yet': 'Fails at least one Ready check. The reason is in the expanded row.',
+  "Can't tell": 'Fewer than 30 items or no guess baseline, so no verdict.',
+  'Always-guess baseline': 'The score you get by always giving the most common answer. A field must beat this to count.',
+  'Target': 'The higher of 80% and the always-guess score. The line on the chart.',
+  'Gap': 'Low end of the 95% range minus the target, in points. Negative means short.',
+  '95% range': 'Where the true score probably sits, given how many items were tested.',
+  'Reach': 'Of the real conditions, the share the engine finds.',
+  'Fit': 'Is the field worth classifying at all? Four tests: not too subjective, enough real cases, a source of truth, evidence in the input. Not the same as Consensus.',
+  'Agreement score': 'Krippendorff\'s alpha: how much labellers agree beyond what chance alone would give. 1.0 is perfect; 0 is no better than guessing.',
+  'Consensus': 'Do independent labellers agree? Decided only by the sourced alpha bands (Krippendorff): 0.80 or more Clear, 0.667 to 0.80 Tentative, under 0.667 Reject. Our own measures are flags and never decide.',
+  'Clear': 'Alpha 0.80 or more: labellers agree beyond chance (Krippendorff).',
+  'Tentative': 'Alpha 0.667 to 0.80: usable for tentative conclusions only (Krippendorff).',
+  'Reject': 'Alpha under 0.667: labellers do not agree beyond chance. Fix the definition before training.',
+  'Same voter twice': 'The same model labelling the same item twice gives the same answer this often.',
+  'Sonnet vs Haiku': 'Two different models agree this often. Our ceiling: a student should not be expected to beat how well the teachers agree with each other.',
+  'Unanimous': 'Share of items where every voter gave the same answer.',
+  'Split': 'Share of items with no majority. Industry calls this conflict (Snorkel).',
+  'Surface': 'Stated in the text. Different models agree (90%+).',
+  'Mixed': 'Partly stated, partly judged. Models agree 75 to 90%.',
+  'Implied': 'Needs judgment or subtext. Models agree under 75%.',
+  'Snorkel': 'Open-source tool that combines several noisy labelling sources into one label and reports each source\'s coverage, overlap and conflict. We borrow the idea. Not installed.',
+  'Cleanlab multi-annotator': 'Library that builds one consensus label from several annotators and scores every label and every annotator. We borrow the idea. Not installed.',
+  'Consensus': 'The answer most voters give. Unanimous, majority, or split. No single system is the truth.',
+  'Distillation': 'Training a small fast model to copy a big slow one.',
+  'MAMA': 'Model, Annotate, Model, Annotate: pilot-label a small set, refine the definition, repeat.',
+  'Document classification': 'Give a whole text one label from a fixed list. The oldest, best-supported recipe.',
+  'Event detection': 'Decide whether a text reports an event of interest. Rare events make this lopsided.',
+  'Event-type classification': 'Given an event, say which type (ACE and TAC-KBP are the standard sets).',
+  'Ordinal classification': 'Labels with an order (minor to extreme). Neighbouring steps are near-misses.',
+  'Within one step': 'Counts a near-miss as right. Guessing the middle already scores about 97%, so it cannot prove skill.',
+  'Sealed set': 'Items nobody scores or labels until the owner says adopt. Stops us tuning to the test.'
+};
+/* chip(g): one gate as a small pill (id, mark, hover = value, measured against, age). */
+function chip(g) {
+  return h('span', { class: `pill t-${gtone(g)}`, title: `${g.id} ${g.test}: ${g.last ? g.last.value || (g.last.pass ? 'pass' : 'fail') : 'not measured'} · measured against: ${g.truth_source || 'not recorded'}${g.last ? ` · ${ago(g.last.ts)}` : ''}`, text: `${g.id} ${!g.last ? '–' : UNSURE.has(g.id) ? '?' : g.last.pass ? '✓' : '✗'}` });
+}
+/* tile(label, body): a small card with an upper-case caption over a body node. */
+function tile(t, body) {
+  return h('div', { class: 'card', style: 'padding:10px 14px' }, h('div', { class: 'mt', style: 'text-transform:uppercase;letter-spacing:.09em;font-size:11px', text: t }), body);
+}
+/* fold(title, ...kids): a closed details block. */
+function fold(title, ...kids) {
+  return h('details', { class: 'det' }, h('summary', { text: title }), ...kids);
+}
+/* olderFold(title, node): the "older record (reference only)" wrapper, in its own section. */
+function olderFold(title, node) {
+  return h('div', { class: 'sec' }, fold(title, node));
+}
+/* glossary(): a closed fold listing every term in TERMS with its definition. */
+function glossary(title) {
+  return fold(title || 'Glossary', h('div', { style: 'padding:6px 0' }, Object.entries(TERMS).map(([k, v]) => h('div', { class: 'mt', style: 'padding:3px 0' }, h('b', { text: `${k}: ` }), v))));
+}
+/* stageRow(st, steps, onopen): one Story stage row (name, capabilities, live count, gate chips, gap line). */
+function stageRow(st, steps, onopen) {
+  const id = st.id, liveState = (a) => Object.keys(a.states || {}).some((k) => ['ran', 'empty', 'abstain'].includes(k));
+  const gs = D.gates.filter((g) => g.stage === id), ms = gs.filter((g) => g.last), okc = ms.filter((g) => g.last.pass && !UNSURE.has(g.id)).length;
+  const sp = steps.filter((a) => STEP_STAGE[a.name] === id), lv = sp.filter(liveState).length, nonl = sp.filter((a) => !liveState(a));
+  const caps = st.domains.flatMap((d) => d.capabilities.map((c) => c.name));
+  const tk = live(tasksIn('stage', id)), judged = tk.filter((t) => t.status === 'passed').length, fail = tk.filter((t) => t.status === 'failed').length;
+  const gap = !sp.length ? 'No live step runs for this stage yet' : nonl.length ? `${nonl.length} of ${sp.length} steps not running (${nonl.map((a) => a.name).slice(0, 3).join(', ')}${nonl.length > 3 ? ', ...' : ''})` : (caps.length > sp.length ? `Its ${sp.length} step${sp.length === 1 ? '' : 's'} run, but the contract lists ${caps.length} capabilities` : 'All its steps run');
+  return h('button', { class: 'srow', onclick: onopen, style: 'display:grid;grid-template-columns:110px 1.4fr 90px 1.3fr 1.5fr;gap:12px;align-items:start;width:100%;text-align:left;padding:10px 12px;border-top:1px solid var(--hair)' },
+    h('div', null, h('b', { text: st.name }), h('div', { class: 'mt', text: st.question })),
+    h('div', { class: 'mt', text: caps.join(', ') || 'no capability yet' }),
+    h('div', null, h('div', { class: 'num', style: 'font-size:15px', text: sp.length ? `${lv} of ${sp.length}` : '0' }), h('div', { class: 'mt', text: 'steps running' })),
+    h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px' }, ms.length ? gs.filter((g) => g.last).map(chip) : h('span', { class: 'mt', text: 'no gate measured' }), h('div', { class: 'mt', style: 'flex-basis:100%', text: `${okc} of ${ms.length} gates pass · ${judged} of ${tk.length} tasks judged${fail ? ` · ${fail} failed` : ''}` })),
+    h('div', { class: sp.length && !nonl.length ? 'mt' : 't-warn', style: 'color:var(--c)', text: gap }));
+}
+
+
 function story() {
   ensureOps();
   const W = OPS && !OPS.error ? OPS.window : null, steps = OPS && OPS.stages ? OPS.stages : [];
   const liveState = (a) => Object.keys(a.states || {}).some((k) => ['ran', 'empty', 'abstain'].includes(k));
-  const stageRows = RUN7.map((id) => {
-    const st = D.journey.find((j) => j.id === id); if (!st) return null;
-    const gs = D.gates.filter((g) => g.stage === id), ms = gs.filter((g) => g.last), okc = ms.filter((g) => g.last.pass && !UNSURE.has(g.id)).length;
-    const sp = steps.filter((a) => STEP_STAGE[a.name] === id), lv = sp.filter(liveState).length, nonl = sp.filter((a) => !liveState(a));
-    const caps = st.domains.flatMap((d) => d.capabilities.map((c) => c.name));
-    const tk = live(tasksIn('stage', id)), judged = tk.filter((t) => t.status === 'passed').length, fail = tk.filter((t) => t.status === 'failed').length;
-    const gap = !sp.length ? 'No live step runs for this stage yet' : nonl.length ? `${nonl.length} of ${sp.length} steps not running (${nonl.map((a) => a.name).slice(0, 3).join(', ')}${nonl.length > 3 ? ', ...' : ''})` : (caps.length > sp.length ? `Its ${sp.length} step${sp.length === 1 ? '' : 's'} run, but the contract lists ${caps.length} capabilities` : 'All its steps run');
-    const chip = (g) => h('span', { class: `pill t-${gtone(g)}`, title: `${g.id} ${g.test}: ${g.last ? g.last.value || (g.last.pass ? 'pass' : 'fail') : 'not measured'} · measured against: ${g.truth_source || 'not recorded'}${g.last ? ` · ${ago(g.last.ts)}` : ''}`, text: `${g.id} ${!g.last ? '–' : UNSURE.has(g.id) ? '?' : g.last.pass ? '✓' : '✗'}` });
-    return h('button', { class: 'srow', onclick: () => open('stage', id), style: 'display:grid;grid-template-columns:110px 1.4fr 90px 1.3fr 1.5fr;gap:12px;align-items:start;width:100%;text-align:left;padding:10px 12px;border-top:1px solid var(--hair)' },
-      h('div', null, h('b', { text: st.name }), h('div', { class: 'mt', text: st.question })),
-      h('div', { class: 'mt', text: caps.join(', ') || 'no capability yet' }),
-      h('div', null, h('div', { class: 'num', style: 'font-size:15px', text: sp.length ? `${lv} of ${sp.length}` : '0' }), h('div', { class: 'mt', text: 'steps running' })),
-      h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px' }, ms.length ? gs.filter((g) => g.last).map(chip) : h('span', { class: 'mt', text: 'no gate measured' }), h('div', { class: 'mt', style: 'flex-basis:100%', text: `${okc} of ${ms.length} gates pass · ${judged} of ${tk.length} tasks judged${fail ? ` · ${fail} failed` : ''}` })),
-      h('div', { class: sp.length && !nonl.length ? 'mt' : 't-warn', style: 'color:var(--c)', text: gap }));
-  }).filter(Boolean);
+  const stageRows = RUN7.map((id) => { const st = D.journey.find((j) => j.id === id); return st ? stageRow(st, steps, () => open('stage', id)) : null; }).filter(Boolean);
   const sure = RUN7.filter((id) => { const ms = D.gates.filter((g) => g.stage === id && g.last); return ms.length && ms.every((g) => g.last.pass && !UNSURE.has(g.id)); }).length;
   const head = W ? `Latest window ${W.window.replace('runs-e2e-', '')}: ${W.traced} items, median ${Math.round(W.p50)} ms, slowest tenth ${Math.round(W.p90)} ms (budget ${W.budget ? W.budget.p90 || 600 : 600}). ${steps.filter(liveState).length} of ${steps.length} chain steps ran. ${sure} of 7 stages have every measured gate passing.` : 'Loading the latest window.';
   const table = h('div', { class: 'card', style: 'padding:0' }, h('div', { class: 'srow', style: 'display:grid;grid-template-columns:110px 1.4fr 90px 1.3fr 1.5fr;gap:12px;padding:8px 12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--t3)' }, ['Stage', 'What it does', 'Live', 'Quality checks (hover: value, measured against, age)', 'Gap'].map((t) => h('span', { text: t }))), stageRows);
   const build = D.journey.filter((j) => !RUN7.includes(j.id)).map((j) => { const c = counts(tasksIn('stage', j.id)); return `${j.name} ${c.good}/${c.total}`; }).join(' · ');
   const need = (D.attention || []).filter((a) => !(a.rule && ['no-severity', 'no-blast', 'no-area', 'bug-no-evidence'].includes(a.rule)));
   const nextT = D.next.map((id) => T[id]).filter(Boolean);
-  const line = (t, body) => h('div', { class: 'card', style: 'padding:10px 14px' }, h('div', { class: 'mt', style: 'text-transform:uppercase;letter-spacing:.09em;font-size:11px', text: t }), body);
+  const line = tile;
   const needBody = need.length ? need.slice(0, 4).map((a) => h('button', { class: 'item', onclick: () => (a.id ? open('task', a.id) : a.rule ? open('rule', a.rule) : go('work')) }, h('span', { class: 't-warn dot' }), h('span', null, h('div', { class: 'ti', text: a.id && T[a.id] ? T[a.id].title.replace(/^NEEDS YOU: /, '') : a.id || a.rule }), h('div', { class: 'mt', text: a.id && T[a.id] ? T[a.id].why : a.why })))) : h('div', { class: 'mt', text: 'Nothing is waiting on you in the ledger.' });
   const nextBody = nextT.length ? nextT.slice(0, 3).map((t) => h('button', { class: 'item', onclick: () => open('task', t.id) }, h('span', { class: 'id', text: t.id }), h('span', { class: 'ti sub', text: t.title }))) : h('div', { class: 'mt', text: 'Nothing is ready to start.' });
   return [h('div', { class: 'sec' }, h('h2', { text: 'The seven stages, as of the latest window' }), h('p', { class: 'sub', text: head }), table, h('div', { class: 'mt', style: 'padding:6px 2px', text: `Build stages (tasks passed of total): ${build}. A pass is only as good as what it was measured against: hover a check.` })),
@@ -644,41 +704,6 @@ function engineView() {
   const D1 = (v) => (v == null ? '–' : (v * 100).toFixed(1));
   const cell = (t, st) => h('div', { class: 'ec', style: st || null, text: t });
   const clr = (g) => `color:var(--${g >= 0 ? 'good' : 'stop'})`;
-  const TERMS = {
-    'Ready': 'Passes every check: right at least 80% of the time over all items (low end of the range), beats always guessing the common answer, finds at least 80% of rare cases.',
-    'Partial': 'Right 80%+ but only on the items it answers, and it answers at least half.',
-    'Not yet': 'Fails at least one Ready check. The reason is in the expanded row.',
-    "Can't tell": 'Fewer than 30 items or no guess baseline, so no verdict.',
-    'Always-guess baseline': 'The score you get by always giving the most common answer. A field must beat this to count.',
-    'Target': 'The higher of 80% and the always-guess score. The line on the chart.',
-    'Gap': 'Low end of the 95% range minus the target, in points. Negative means short.',
-    '95% range': 'Where the true score probably sits, given how many items were tested.',
-    'Reach': 'Of the real conditions, the share the engine finds.',
-    'Fit': 'Is the field worth classifying at all? Four tests: not too subjective, enough real cases, a source of truth, evidence in the input. Not the same as Consensus.',
-    'Agreement score': 'Krippendorff\'s alpha: how much labellers agree beyond what chance alone would give. 1.0 is perfect; 0 is no better than guessing.',
-    'Consensus': 'Do independent labellers agree? Decided only by the sourced alpha bands (Krippendorff): 0.80 or more Clear, 0.667 to 0.80 Tentative, under 0.667 Reject. Our own measures are flags and never decide.',
-    'Clear': 'Alpha 0.80 or more: labellers agree beyond chance (Krippendorff).',
-    'Tentative': 'Alpha 0.667 to 0.80: usable for tentative conclusions only (Krippendorff).',
-    'Reject': 'Alpha under 0.667: labellers do not agree beyond chance. Fix the definition before training.',
-    'Same voter twice': 'The same model labelling the same item twice gives the same answer this often.',
-    'Sonnet vs Haiku': 'Two different models agree this often. Our ceiling: a student should not be expected to beat how well the teachers agree with each other.',
-    'Unanimous': 'Share of items where every voter gave the same answer.',
-    'Split': 'Share of items with no majority. Industry calls this conflict (Snorkel).',
-    'Surface': 'Stated in the text. Different models agree (90%+).',
-    'Mixed': 'Partly stated, partly judged. Models agree 75 to 90%.',
-    'Implied': 'Needs judgment or subtext. Models agree under 75%.',
-    'Snorkel': 'Open-source tool that combines several noisy labelling sources into one label and reports each source\'s coverage, overlap and conflict. We borrow the idea. Not installed.',
-    'Cleanlab multi-annotator': 'Library that builds one consensus label from several annotators and scores every label and every annotator. We borrow the idea. Not installed.',
-    'Consensus': 'The answer most voters give. Unanimous, majority, or split. No single system is the truth.',
-    'Distillation': 'Training a small fast model to copy a big slow one.',
-    'MAMA': 'Model, Annotate, Model, Annotate: pilot-label a small set, refine the definition, repeat.',
-    'Document classification': 'Give a whole text one label from a fixed list. The oldest, best-supported recipe.',
-    'Event detection': 'Decide whether a text reports an event of interest. Rare events make this lopsided.',
-    'Event-type classification': 'Given an event, say which type (ACE and TAC-KBP are the standard sets).',
-    'Ordinal classification': 'Labels with an order (minor to extreme). Neighbouring steps are near-misses.',
-    'Within one step': 'Counts a near-miss as right. Guessing the middle already scores about 97%, so it cannot prove skill.',
-    'Sealed set': 'Items nobody scores or labels until the owner says adopt. Stops us tuning to the test.'
-  };
   const tip = (t, k) => h('span', { class: 'tt', title: TERMS[k || t] || '', text: t });
   const chip = (tone, word, k) => h('div', { class: 'ev' }, h('span', { class: `evb t-${tone}`, title: TERMS[k || word] || '', text: word }));
   const ln = (k, v, tk) => v == null ? null : h('div', null, h('b', null, tip(k, tk), ': '), v);
@@ -772,7 +797,7 @@ function engineView() {
     C.layers.map(layer), C.fitness ? fitness(C.fitness) : null, C.consensus ? consensus(C.consensus) : null,
     nx ? h('div', { class: 'card cta', style: 'padding:10px 14px' }, h('div', { class: 'mt', text: 'Next decision', style: lbl }), h('div', { style: 'font-weight:650;font-size:15px;margin:2px 0', text: nx.headline }), h('div', { style: 'font-weight:600', text: `${nx.who ? nx.who + ': ' : ''}${nx.ask}` }), det('Detail', h('div', { class: 'mt', style: 'padding:4px 0', text: nx.body }))) : null,
     (C.changes && C.changes.length) ? h('div', { class: 'sec' }, det(`What changed (${C.changes.length})`, h('div', { class: 'card', style: 'padding:2px 14px' }, C.changes.map((g) => h('div', { class: 'trow', title: g.text }, h('div', { class: 'ti', text: g.title }), h('span', { class: `evb t-${{ Win: 'good', Fixed: 'live', 'No gain': 'warn', Trying: 'quiet' }[g.tag] || 'quiet'}`, text: g.tag })))))) : null,
-    h('div', { class: 'sec' }, det('Glossary: hover any dotted term on the page', h('div', { style: 'padding:6px 0' }, Object.entries(TERMS).map(([k, v]) => h('div', { class: 'mt', style: 'padding:3px 0' }, h('b', { text: `${k}: ` }), v))))),
+    h('div', { class: 'sec' }, glossary('Glossary: hover any dotted term on the page')),
     h('div', { class: 'sec' }, det('How it works and why', h('div', { style: 'padding:6px 0' }, h('div', { text: C.how }), h('div', { class: 'mt', style: 'margin-top:6px', text: C.why })))),
     h('div', { class: 'sec' }, h('h2', { text: 'What we tried instead, in short', style: 'margin:0 0 8px;font-size:15px' }), h('div', { class: 'card', style: 'padding:4px 14px' }, tried.map((g) => h('div', { class: 'trow' }, h('div', null, h('div', { class: 'ti', text: g.name }), h('div', { class: 'mt', text: g.summary })), h('div', null, h('span', { class: `evb t-${g.verdict === 'kept' ? 'good' : g.verdict === 'rejected' ? 'stop' : 'warn'}`, text: g.verdict[0].toUpperCase() + g.verdict.slice(1) })), h('div', { class: 'mt num', text: g.ledger }),
         det(`${g.items.length} test${g.items.length === 1 ? '' : 's'}`, g.items.map((t) => h('div', { class: 'mt', style: 'padding:3px 0' }, h('b', { text: `${t.ledger}: ${t.what}. ` }), `${t.result}. ${t.outcome}.`)))))))];
