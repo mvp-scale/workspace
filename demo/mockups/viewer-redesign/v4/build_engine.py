@@ -84,6 +84,28 @@ for sid, nm in RUN7:
     rows.append(f'<details name="more" class="srow"><summary><span class="sn">{E(nm)}</span><span class="sc">{E(head)}</span><span class="sg">{E(gtxt)}</span><span class="sl">{E(chg)}</span></summary><div>{table}</div></details>')
 S('per-stage', 'STEP_STAGE draft map (viewer.html:389), 7 steps doubtful; /ops stages; gates by stage')
 
+# expedition map: the 11 BitMob models from training.json (fields stated by the file; ladder derived by simple rules, shown in the legend)
+import re
+TJ = json.load(open('/workspace/knowledge_pipeline/training/training.json'))
+def lad(m):
+    nz = lambda k: bool(m.get(k)) and not str(m[k]).lower().startswith('none')
+    adopted = bool(re.match(r'^(adopted|live)', str(m.get('status','')).lower()))
+    out = bool(re.search(r'human labels|outside truth', str(m.get('v1',''))))
+    return [nz('data') and bool(re.search(r'\d[\d,]{2,}', str(m.get('data','')))), nz('trainer'), nz('v1'), out, adopted]
+LAD = ['Data', 'Trained', 'Scored vs teacher', 'Outside truth', 'Adopted']
+mrows = []; cnt = [0]*5
+for m in TJ['models']:
+    l = lad(m)
+    for i, v in enumerate(l): cnt[i] += v
+    marks = ''.join(f'<span class="mk {"y" if v else "n"}" title="{LAD[i]}">{"yes" if v else "none"}</span>' for i, v in enumerate(l))
+    det = ''.join(f'<tr><td data-l="Field"><b>{E(k)}</b></td><td data-l="Says">{E(str(m[k]))}</td></tr>' for k in ('data','inp','out','trainer','curve','v1','status') if k in m)
+    mrows.append(f'<details name="more" class="mrow"><summary><span class="sn">{E(m["model"])}</span>{marks}<span class="sg">{E(m.get("status",""))}</span></summary><div><table><tbody>{det}</tbody></table></div></details>')
+NM = len(TJ['models'])
+for i, n in enumerate(cnt): S(n, f'training.json models[] rule: {LAD[i]}')
+legend = ' | '.join(f'{LAD[i]}: {cnt[i]} of {NM}' for i in range(5))
+mhead = '<div class="mrow hdr"><span>BitMob model</span>' + ''.join(f'<span>{x}</span>' for x in LAD) + '<span>Status in the file</span></div>'
+mapsec = f'<div class="lbl">Layer 1b: the BitMob models, one row each (open one for its inputs, trainer and score)</div><p class="muted">{E(legend)}. Data = a row count is stated; Trained = a trainer is named; Scored = a v1 result is stated; Outside truth = the file mentions human labels or outside truth; Adopted = status says adopted or live. {E(TJ["note"])}</p>{mhead}{"".join(mrows)}'
+
 # outside truth evidence
 def gline(g):
     l = g['last']; return f'<tr><td data-l="Gate"><b>{g["id"]}</b></td><td data-l="Checks">{E(g["test"])[:110]}</td><td data-l="Bar">{E(str(g["threshold"]))[:60]}</td><td data-l="Result">{E(str(l["value"]))[:90]}</td><td data-l="Verdict"><span class="chip {"same" if l["pass"] else "mis"}">{"pass" if l["pass"] else "miss"}</span></td><td data-l="Line">{E(l["line"])}</td></tr>'
@@ -104,6 +126,9 @@ summary::before{content:"\\25B6\\00a0\\00a0";color:var(--accent)}details[open]>s
 summary.hook{font-size:16px}summary.hook::before{content:"\\2192\\00a0\\00a0";font-weight:700}details.quiet summary{color:var(--t2);font-size:13px}
 .srow summary{display:grid;grid-template-columns:1.2fr 1.2fr 1.6fr 1.2fr;gap:10px;align-items:center}.srow summary::before{display:none}.sn{font-weight:650}.sc,.sg,.sl{color:var(--t2);font-size:13px}
 @media(max-width:700px){.srow summary{grid-template-columns:1fr}}
+.mrow summary,.mrow.hdr{display:grid;grid-template-columns:2fr repeat(5,.8fr) 2.2fr;gap:8px;align-items:center}.mrow summary::before{display:none}.mrow.hdr{font-size:11px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;padding:0 14px;margin-top:6px}
+.mk{font-size:12px;padding:2px 8px;border-radius:99px;text-align:center}.mk.y{background:#3fcf8e22;color:var(--good)}.mk.n{background:#ffffff0d;color:var(--t3)}
+@media(max-width:900px){.mrow summary,.mrow.hdr{grid-template-columns:1fr 1fr}.mrow.hdr{display:none}}
 ul.blocks{margin:6px 0;padding-left:18px}footer{margin-top:28px;font-size:12px;color:var(--t3)}
 </style>'''
 page = f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Engine (mock-up v4)</title><link rel="stylesheet" href="common.css">{css}</head><body><div class="wrap">
@@ -116,6 +141,7 @@ page = f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name
 <p class="muted">In progress now: {E(inp)}. Waiting on you: T224 and T225 (read from the work list). Nothing in that list changes engine code or models, my reading.</p>
 <div class="lbl">Layer 1: the build loop that makes the BitMob models (gates by loop stage)</div>
 {loop}
+{mapsec}
 <div class="lbl">Layer 2: the chain that runs them on news, one row per stage (open one)</div>
 {''.join(rows)}
 <div class="lbl">Invite</div>
