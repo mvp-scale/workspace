@@ -88,6 +88,34 @@ answer = (f'{A("s-need", need_clause)} {A("s-live", plural(nL,"task")+" "+("is" 
           f'the {A("s-oldest","oldest open task")} has been open {E(oldtxt)}.')
 answer_plain = re.sub(r'<[^>]+>', '', answer)
 
+
+# --- next move and success lines ---
+stuck = sorted([t for t in G['live'] if t['steps'] and all(x['done'] for x in t['steps'])], key=nid)
+nohold = sorted([t for t in G['quiet'] if not t['who']], key=nid)
+if G['need']:
+    t = sorted(G['need'], key=nid)[0]; nm = f'Decide {t["id"]}: {t["title"]}'; rule_hit = 'rule 1: Needs you is above 0'
+elif stuck:
+    t = stuck[0]; d_, n_ = steps(t); nm = f'Close {t["id"]}: every step is done ({d_} of {n_}), the task is still open'; rule_hit = 'rule 2: an in-progress task has every step done'
+elif G['ready']:
+    t = sorted(G['ready'], key=lambda x: (x['next'], nid(x)))[0]; nm = f'Start {t["id"]}: {t["title"]}'; rule_hit = 'rule 3: a task is ready'
+elif nohold:
+    t = nohold[0]; w = ', '.join(f'{x["id"]} ({x["label"]})' for x in t['needs']) or 'no needs written'; nm = f'Find a holder for {t["id"]}: it waits on {w}'; rule_hit = 'rule 4: the oldest waiting task without a holder'
+else:
+    t = None; nm = 'No move is computed: nothing needs you, is stuck, is ready or waits without a holder'; rule_hit = 'no rule matched'
+nstuck, nnh = len(stuck), len(nohold)
+S(nstuck, '/data in-progress tasks with every step done'); S(nnh, '/data waiting tasks with who empty')
+nextline = f'<b>Next move:</b> <a href="#s-next" data-open="s-next">{E(nm)}</a>'
+succ = (f'<b>Success looks like:</b> Needs you 0, every in-progress task closed with evidence, nothing waiting without a holder; today: '
+        f'<a href="#s-need" data-open="s-need">{nN} needs you</a>, <a href="#s-live" data-open="s-live">{nL} in progress</a> (<a href="#s-stuck" data-open="s-stuck">{nstuck} with every step done</a>), '
+        f'<a href="#s-nohold" data-open="s-nohold">{nnh} waiting without a holder</a>')
+nextplain = re.sub(r'<[^>]+>', '', nextline); succplain = re.sub(r'<[^>]+>', '', succ)
+rules = ('Rule, tried in order: 1 if Needs you is above 0, name its first task; 2 else if an in-progress task has every step done but is still open, say Close that task; '
+         '3 else the first Ready task; 4 else the oldest Waiting task with no holder, with what it waits on (its needs list). Matched today: ' + rule_hit + '.')
+extra = ''.join([
+ sheet('s-next', 'Next move: how it was chosen', rules, [t] if t else []),
+ sheet('s-stuck', f'In progress with every step done: {nstuck}', 'Every step done = all written steps are ticked, yet the task is not closed; it needs a close with evidence, not more work.', stuck),
+ sheet('s-nohold', f'Waiting without a holder: {nnh}', 'Without a holder = a waiting task whose holder field in the ledger is empty, so nobody has taken it.', nohold)])
+
 cols = [('quiet', 'Waiting', 'Waiting = not started, or blocked on another task.', 's-quiet'), ('ready', 'Ready', 'Ready = nothing blocks it; it can start now.', 's-ready'),
         ('live', 'In progress', 'In progress = started and not closed.', 's-live'), ('need', 'Needs you', 'Needs you = only the owner can move it.', 's-need')]
 board = ''
@@ -123,6 +151,7 @@ sheets = ''.join([
 css = r'''<style>
 .shell{display:flex;justify-content:flex-end;padding:6px 0}.dot{width:9px;height:9px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px #3fcf8e22}
 .answer{font-size:22px;line-height:1.35;margin:10px 0 18px;color:var(--t1);letter-spacing:-.01em}.answer a{color:var(--accent);text-decoration:underline dotted;text-underline-offset:4px}
+.two{margin:4px 0;font-size:15px;color:var(--t2)}.two a{color:var(--accent)}.two b{color:var(--t1)}
 .board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:start}.col{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px}
 .col h3{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between}.num{font-size:18px;font-weight:700;text-decoration:none}
 .c-quiet h3 .num{color:var(--quiet)}.c-ready h3 .num{color:var(--accent)}.c-live h3 .num{color:var(--live)}.c-need h3 .num{color:var(--warn)}
@@ -138,10 +167,12 @@ summary::before{content:"\25B6\00a0\00a0";color:var(--accent)}details[open]>summ
 body = f'''<div class="shell"><span class="dot" title="quiet: nothing flagged"></span></div>
 <h1>Work</h1>
 <p class="answer" id="answer">{answer}</p>
+<p class="two">{nextline}</p>
+<p class="two">{succ}</p>
 <div class="board">{board}</div>
 {lane}
 <div class="lbl">Open a number to see its definition, evidence and history</div>
-{sheets}
+{sheets}{extra}
 <footer>Mock-up v5, built by build_work.py from /data (built {E(D["built"][:16].replace("T"," "))} UTC) and ledger.jsonl. Static; nothing wired.</footer>'''
 script = '''<script>
 (function(){
@@ -157,7 +188,7 @@ page = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name=
         f'<link rel="stylesheet" href="common.css">{css}</head><body><div class="wrap"><div id="app"></div><template id="tpl">{body}</template></div>{script}</body></html>')
 open('/workspace/demo/mockups/viewer-redesign/v5/work.html', 'w').write(page)
 print('wrote work.html', len(page))
-print('ANSWER:', answer_plain)
+print('ANSWER:', answer_plain);print('NEXT:', nextplain);print('SUCCESS:', succplain)
 mine = {k: len(G[k]) for k in ('quiet', 'ready', 'live', 'need')}
 print('script counts (waiting, ready, live, need):', mine)
 print('viewer grp() in node on /data:', viewer, '| /data counts:', D['counts'])

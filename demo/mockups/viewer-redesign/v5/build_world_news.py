@@ -107,7 +107,6 @@ shown = [mid] + [i for i in (fastest, slowest) if i['seq'] != mid['seq']] + othe
 _u = {}
 for i in shown: _u.setdefault(i['seq'], i)
 shown = list(_u.values())
-longest = lambda it: max(it['stages'], key=lambda s: s['ms'])
 
 def sourced_num(x, srcs): return S(x, srcs)
 
@@ -147,6 +146,7 @@ def render_item(it, default=False):
     o.append('</div></section>')
     return '\n'.join(o)
 
+longest = lambda it: max(it['stages'], key=lambda s: s['ms'])
 # ---------- answer line ----------
 def num(label, sheet, val): return f'<button class="numb" data-open="{sheet}" title="Open the evidence behind this number">{E(val)}</button>'
 n_traced = S(traced, f'{RJ} counts.traced'); n_found = S(found, f'{RJ} counts.rows_found_since_start')
@@ -157,6 +157,16 @@ answer = (f'The chain answered {num("", "sh-items", n_traced)} of {num("", "sh-i
           f'median {num("", "sh-median", v_p50)} ms against a {num("", "sh-budget", v_b50)} ms budget, slowest tenth {num("", "sh-p90", v_p90)} ms against {num("", "sh-budget", v_b90)}: {both}. '
           f'{num("", "sh-steps", v_ran)} of {num("", "sh-steps", v_nst)} steps ran.')
 S('window 107', f'{RJ} run_id {R["run_id"]}')
+slow_steps = sorted(st.items(), key=lambda kv: -(kv[1]['p50_ms'] or 0))
+ws_name, ws_ms = slow_steps[0][0], slow_steps[0][1]['p50_ms']
+it_long = longest(mid)
+pn = lambda k: STEPNAME.get(k, k)
+v_itms = S(round(it_long['ms']), f'{CJ} item seq {mid["seq"]} longest stages[].ms'); v_wms = S(round(ws_ms), f'{RJ} stages.{ws_name}.p50_ms (highest step median)')
+v_gap50, v_gap90 = S(round(p50), f'{RJ} total_p50_ms'), S(round(p90), f'{RJ} total_p90_ms')
+nextmove = (f'<b>Next move:</b> look first at {E(pn(it_long["name"]))}, {num("", "sh-steps", v_itms)} ms, the slowest step in the item below; '
+            f'across the window the slowest step by median is {E(pn(ws_name))}, {num("", "sh-steps", v_wms)} ms, so cutting or moving that step is the way to get under budget.')
+success = (f'<b>Success looks like:</b> median under {num("", "sh-budget", S(b50, RJ + " budget_ms.p50"))} ms and slowest tenth under {num("", "sh-budget", S(b90, RJ + " budget_ms.p90"))} ms for the window; '
+           f'today {num("", "sh-median", v_gap50)} and {num("", "sh-p90", v_gap90)}, a gap of {round(p50 - b50) if p50 > b50 else 0} ms and {round(p90 - b90) if p90 > b90 else 0} ms.')
 
 # ---------- sheets ----------
 def sheet(sid, title, definition, evidence, history, source):
@@ -200,7 +210,7 @@ sh.append(sheet('sh-budget', f'Budget {b50} ms and {b90} ms',
     'Budget the same in windows ' + ', '.join(str(n) for n in run if run[n]['budget_ms'] == R['budget_ms']) + '; set as run.json budget_ms.', f'{RJ} budget_ms'))
 sh.append(sheet('sh-steps', f'{len(ran_steps)} of {NSTEP} steps ran',
     'A step is one tool or model in the chain. It "ran" if it produced a result on at least one item in this window; the rest are not plugged in or left for the slow clock.',
-    [('Ran on at least one item', f'{len(ran_steps)}')] + [('Not plugged in: ' + E(STEPNAME.get(k, k)), f'0 of {st[k]["not_attached"]} items') for k in na_steps] +
+    [('Ran on at least one item', f'{len(ran_steps)}')] + [('Slowest by median: ' + E(pn(k)), f'{(v["p50_ms"] or 0):.0f} ms') for k, v in slow_steps[:3]] + [('Not plugged in: ' + E(STEPNAME.get(k, k)), f'0 of {st[k]["not_attached"]} items') for k in na_steps] +
     [('Left for the slow clock: ' + E(STEPNAME.get(k, k)), f'{st[k]["deferred"]} items deferred') for k in def_steps] +
     [('Draft stage map', 'the step-to-stage grouping on this page is a draft; 7 of its 24 steps are doubtful')],
     hline('steps', '{:.0f} steps ran') + '.', f'{RJ} stages[step].ran / not_attached / deferred; STEP_STAGE in knowledge_pipeline/.ledger/viewer.html line 428 (draft map)'))
@@ -218,7 +228,7 @@ css = re.search(r'<style>.*?</style>', open(V4).read(), re.S).group(0)
 extra = '''<style>
 .eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);padding:8px 0 0}
 .answer{font-size:22px;line-height:1.45;margin:6px 0 10px;letter-spacing:-.01em;max-width:62ch}
-.numb{font:inherit;color:var(--accent);background:none;border:0;border-bottom:2px dotted var(--accent);padding:0 1px;cursor:pointer;font-weight:700}.numb:hover{background:#5ad1c422}
+.nx{font-size:15px;margin:4px 0;max-width:80ch}.numb{font:inherit;color:var(--accent);background:none;border:0;border-bottom:2px dotted var(--accent);padding:0 1px;cursor:pointer;font-weight:700}.numb:hover{background:#5ad1c422}
 .sheets{margin-top:6px}.sheet{margin:6px 0}.sheet summary{padding:9px 14px;font-size:13.5px}.sheet .k{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--t3);margin-right:8px}p.k{margin:10px 0 4px}
 .sheet table{table-layout:auto}.sheet td.r{text-align:right;white-space:nowrap;color:var(--t1)}code{font-size:12px;color:var(--t2)}
 .item:not(.def){display:none}.item:target{display:block}.items:has(.item:target) .item.def:not(:target){display:none}
@@ -236,6 +246,8 @@ ul.pick{list-style:none;padding:0;margin:0}ul.pick li{padding:7px 0;border-botto
 
 body = f'''<div class="eyebrow">World news · mock-up v5 · static, built from window 107 files · this page holds one headline, keep it local</div>
 <p class="answer" id="answer">{answer}</p>
+<p class="nx">{nextmove}</p>
+<p class="nx">{success}</p>
 <p class="muted">Computed from run.json. Small window: {N} items, under 100. Click any number to see what it means, the evidence rows and the history.</p>
 <div class="sheets">{''.join(sh)}</div>
 <div class="items">{''.join(render_item(i, i is mid) for i in shown)}</div>
