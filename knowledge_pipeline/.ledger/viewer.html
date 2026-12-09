@@ -803,6 +803,21 @@ function trCurve(series, xmax, best, base) {
   const ls = series.map((p, i) => h('polyline', { fill: 'none', stroke: cols[i % 3], 'stroke-width': 2, points: p.map(([a, b]) => `${x(a).toFixed(1)},${y(b).toFixed(1)}`).join(' ') }));
   return h('svg', { viewBox: `0 0 ${W} ${H}`, style: 'width:100%;height:auto', role: 'img', 'aria-label': 'training curve' }, grid, bl, bs, ls, h('text', { ...fa, x: W - R, y: H - 3, 'text-anchor': 'end', text: `x max ${xmax}` }));
 }
+/* trainingFront(): Training in two seconds. Does the model meet its bar? One quality graph per training run (dev score by epoch, the 80% bar drawn dashed, chosen epoch dotted) and a trust check computed from the graph: the sealed score against the bar, and the first epoch the bar was crossed. Scores are agreement with Sonnet on a sealed set, not outside truth. */
+function trainingFront() {
+  const bar = (D.engine.card && D.engine.card.bar) || 0.8, runs = TR.runs || [], pc = (v) => `${(v * 100).toFixed(1)}%`;
+  const cross = (r, k) => { const p = r.points.find((q) => q[k] >= bar); return p ? `epoch ${p.epoch}` : 'never'; };
+  const best = (k) => Math.max(...runs.map((r) => r.sealed[k])), bt = best('topic'), bs = best('story_type'), bp = best('presence_f1');
+  const verdict = `${[['topic', bt], ['story type', bs], ['condition presence', bp]].filter(([, v]) => v >= bar).length} of 3 fields clear the ${pc(bar)} bar on the sealed set: topic ${pc(bt)}, story type ${pc(bs)}, condition presence ${pc(bp)}.`;
+  const card = (r) => h('div', { class: 'card', style: 'padding:10px 12px;min-width:0' }, h('b', { text: r.label }),
+    h('div', { class: 'mt', text: `${r.points.length} evaluations, chosen epoch ${r.points[r.best_index] ? r.points[r.best_index].epoch : '?'}. ${r.stop_reason}.` }),
+    trCurve([r.points.map((q) => [q.epoch, q.topic]), r.points.map((q) => [q.epoch, q.story_type]), r.points.map((q) => [q.epoch, q.presence_f1])], Math.max(...r.points.map((q) => q.epoch)), r.points[r.best_index] ? r.points[r.best_index].epoch : null, bar),
+    h('table', { class: 'tt' }, h('tr', null, ['Field', 'Sealed score', `Bar ${pc(bar)}`, 'Bar first crossed'].map((t) => h('th', { text: t }))),
+      [['topic', 'topic', '#2b6cb0'], ['story_type', 'story type', '#2f855a'], ['presence_f1', 'condition presence', '#b7791f']].map(([k, n, c]) => h('tr', null, h('td', null, h('span', { style: `color:${c}`, text: '■ ' }), n), h('td', { class: 'num', text: pc(r.sealed[k]) }), h('td', null, h('span', { class: `pill t-${r.sealed[k] >= bar ? 'good' : 'stop'}`, text: r.sealed[k] >= bar ? 'clears' : 'below' })), h('td', { class: 'mt', text: cross(r, k) })))));
+  return h('div', { class: 'sec' }, h('h2', { text: verdict }),
+    h('p', { class: 'sub', text: `${runs.length} encoder training runs, newest ${String((runs[runs.length - 1] || {}).updated || '').slice(0, 10)}. Dashed horizontal line = the bar; dotted vertical = the epoch kept. Agreement with Sonnet on a sealed set, not outside truth. Older sparse heads on the same set: topic ${pc(TR.baseline_sparse_sealed.topic)}, story type ${pc(TR.baseline_sparse_sealed.story_type)}, presence ${pc(TR.baseline_sparse_sealed.presence_f1)}.` }),
+    h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px' }, runs.map(card)));
+}
 /* ---------- Training (T236): rewired from the accepted mock v4/training.html; every number is computed here from TR (= training/training.json). Scores are agreement with Sonnet labels on a sealed set, NOT outside truth. ---------- */
 function trainingView() {
   trainingTR();
@@ -873,7 +888,7 @@ function trainingView() {
     tbl(['#', 'Step', 'State', 'Why', 'Needs'], TR.next_flow.map((x) => [x.n, x.step, x.state, x.why, x.gate])),
     tbl(['Result file (newest first)', 'Updated (UTC)', 'First values'], TR.recent_results.map((r) => [r.file, r.updated, r.summary])));
   const hook = `${cant.length} of ${nts} teacher heads scored against public truth say the CPU reader cannot replace the teacher yet. See the scores and the teacher setup.`;
-  return [job, h('p', { class: 'mt', text: `Every score here is agreement with Sonnet labels on a sealed set of ${sealedN} items, not outside truth, unless a line says it uses public data. Data built ${String(TR.built).slice(0, 16).replace('T', ' ')} UTC (source: training/training.json).` }),
+  return [trainingFront(), job, h('p', { class: 'mt', text: `Every score here is agreement with Sonnet labels on a sealed set of ${sealedN} items, not outside truth, unless a line says it uses public data. Data built ${String(TR.built).slice(0, 16).replace('T', ' ')} UTC (source: training/training.json).` }),
     h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `Invite: ${hook}` }), tbl(['Head', 'Latest result against public truth', 'Can the CPU reader replace the teacher?'], TR.teacher_scores.map((r) => [r.head, r.score, r.cpu_reader])),
       h('p', { class: 'mt', text: 'The CPU reader answers only when sure; the rest stays with the teacher. Agreement between our own models is not accuracy; public truth sets are.' }))),
     tiles, secLbl('Groups (open one)'), h('div', { class: 'sec' }, gMethod, gCurves, gSel, gStu, gTrust, gNext), older];
