@@ -735,6 +735,34 @@ function opsOld() {
 /* ---------- World news (T233): rewired from the accepted mock v3/world-news.html; every number is computed here from /ops ---------- */
 const DOUBTFUL = new Set(['place_student', 'tags_bundles', 'identity_g4', 'journal_durable', 'capability_list', 'structure_pack', 'novelty']); /* the 7 doubtful steps of the draft stage map, as marked in the mock */
 const SMALL_WINDOW = 100; /* the existing rule: windows under 100 items are small */
+/* opsFront(W, steps): World news in two seconds. Is the chain fast enough today, did it answer, and how has it moved? The verdict against the 300/600 ms budget, a speed chart across every window with the budget lines, the change against the window before, and where the time goes by step. Numbers come from OPS (window, history, stages). */
+function opsFront(W, steps) {
+  const B = W.budget || { p50: 300, p90: 600 }, hist = (OPS.history || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.window).localeCompare(String(b.window), undefined, { numeric: true }));
+  const wn = (r) => String(r.window).replace('runs-e2e-', 'w'), r0 = (x) => Math.round(x), pc = (x) => `${Math.round(x * 100)}%`;
+  const over50 = W.p50 > B.p50, over90 = W.p90 > B.p90;
+  const big = hist.filter((r) => !r.small), prev = hist.filter((r) => r.window !== W.window).slice(-1)[0];
+  const ymax = Math.max(1200, ...hist.map((r) => r.p90)), Wd = 640, Ht = 170, L = 38, Bm = 22, T = 8, R = 10, x = (i) => L + ((Wd - L - R) * i) / Math.max(1, hist.length - 1), y = (v) => T + (Ht - T - Bm) * (1 - v / ymax), fa = { fill: 'currentColor', 'fill-opacity': 0.65, 'font-size': 9 };
+  const line = (k, col) => h('polyline', { fill: 'none', stroke: col, 'stroke-width': 2, points: hist.map((r, i) => `${x(i).toFixed(1)},${y(r[k]).toFixed(1)}`).join(' ') });
+  const dots = (k, col) => hist.map((r, i) => h('circle', { cx: x(i), cy: y(r[k]), r: 3.5, fill: r.small ? 'none' : col, stroke: col, 'stroke-width': 1.5 }, h('title', { text: `${r.window}, ${r.date}: ${r.traced} items, ${k === 'p50' ? 'median' : 'slowest tenth'} ${r0(r[k])} ms${r.small ? ' (small window)' : ''}` })));
+  const budget = (v, t) => [h('line', { x1: L, x2: Wd - R, y1: y(v), y2: y(v), stroke: 'currentColor', 'stroke-dasharray': '4 3', 'stroke-opacity': 0.5 }), h('text', { ...fa, x: Wd - R, y: y(v) - 3, 'text-anchor': 'end', text: t })];
+  const chart = h('svg', { viewBox: `0 0 ${Wd} ${Ht}`, style: 'width:100%;height:auto;max-height:240px', role: 'img', 'aria-label': 'speed of every window against the budget' },
+    [0, 0.5, 1].map((f) => [h('line', { x1: L, x2: Wd - R, y1: y(ymax * f), y2: y(ymax * f), stroke: 'currentColor', 'stroke-opacity': 0.1 }), h('text', { ...fa, x: 2, y: y(ymax * f) + 3, text: `${r0(ymax * f)}` })]),
+    budget(B.p50, `median budget ${B.p50} ms`), budget(B.p90, `slowest-tenth budget ${B.p90} ms`), line('p50', '#2b6cb0'), line('p90', '#b7791f'), dots('p50', '#2b6cb0'), dots('p90', '#b7791f'),
+    hist.map((r, i) => h('text', { ...fa, x: x(i), y: Ht - 6, 'text-anchor': 'middle', text: wn(r).replace('trace (v1 era)', 'v1') })));
+  const dl = (a, b) => `${b - a >= 0 ? '+' : ''}${r0(b - a)} ms`;
+  const tot = steps.reduce((a, s) => a + (s.p50 || 0), 0), top = steps.filter((s) => s.p50 != null).sort((a, b) => b.p50 - a.p50).slice(0, 8), mx = top[0] ? top[0].p50 : 1;
+  const bars = top.map((s) => h('button', { class: 'item', style: 'display:grid;grid-template-columns:160px 1fr 70px;gap:8px;align-items:center;width:100%', onclick: () => open('stage', STEP_STAGE[s.name] || 'read') },
+    h('span', { text: s.name }), h('span', { style: 'display:block;height:10px;background:var(--hair)' }, h('i', { style: `display:block;height:10px;width:${(100 * s.p50) / mx}%;background:#2b6cb0` })), h('span', { class: 'num', text: `${r0(s.p50)} ms` })));
+  return h('div', { class: 'sec' },
+    h('h2', { text: over50 || over90 ? `Not fast enough yet: median ${r0(W.p50)} ms against ${B.p50}; slowest tenth ${r0(W.p90)} against ${B.p90}.` : `Fast enough: median ${r0(W.p50)} ms (budget ${B.p50}); slowest tenth ${r0(W.p90)} ms (budget ${B.p90}).` }),
+    h('p', { class: 'sub', text: `Window ${String(W.window).replace('runs-e2e-', '')}: ${W.traced} items in ${W.minutes == null ? '?' : Math.round(W.minutes)} minutes, ${W.errors} stage errors. The chain answered story type on ${pc(W.story_type)} of items and topic on ${pc(W.topic)} (answered share, not accuracy; accuracy is on Engine). ${W.small ? 'A small window: read it as a sample.' : ''}` }),
+    h('div', { style: 'display:grid;grid-template-columns:minmax(320px,2fr) minmax(260px,1fr);gap:12px;align-items:start' },
+      h('div', { class: 'card', style: 'padding:10px 12px' }, h('b', { text: `Speed of all ${hist.length} windows` }), h('div', { class: 'mt', text: 'Blue = median, amber = slowest tenth; filled dot = 100+ items, hollow = small window. Hover a dot for the window.' }), chart),
+      h('div', { class: 'card', style: 'padding:10px 12px' }, h('b', { text: 'Before and after' }),
+        prev ? [h('div', { class: 'mt', text: `Latest ${wn(W)} against ${wn(prev)}${prev.small ? ' (also small)' : ''}:` }), h('div', { text: `Median ${r0(prev.p50)} → ${r0(W.p50)} ms (${dl(prev.p50, W.p50)})` }), h('div', { text: `Slowest tenth ${r0(prev.p90)} → ${r0(W.p90)} ms (${dl(prev.p90, W.p90)})` }),
+          h('div', { class: 'mt', style: 'margin-top:6px', text: big.length ? `Latest window with 100+ items: ${wn(big[big.length - 1])}, median ${r0(big[big.length - 1].p50)}, slowest tenth ${r0(big[big.length - 1].p90)} ms.` : '' })] : h('div', { class: 'mt', text: 'No earlier window.' }))),
+    h('div', { class: 'card', style: 'padding:10px 12px;margin-top:12px' }, h('b', { text: `Where the median time goes (top ${top.length} of ${steps.length} steps; steps sum to ${r0(tot)} ms)` }), h('div', { class: 'mt', text: 'Click a step to open its stage.' }), bars));
+}
 function opsView() {
   ensureOps();
   if (!OPS) return h('div', { class: 'card empty', text: 'Loading operations data.' });
@@ -779,7 +807,7 @@ function opsView() {
     h('p', { class: 'mt', style: 'margin-top:10px', text: `By version, windows of ${SMALL_WINDOW} items or more only:` }),
     h('table', { class: 'tt' }, th(['Version', 'Windows', 'Items', 'Median p50 ms', 'Median p90 ms', 'Story type answered', 'Topic answered']),
       (OPS.by_version || []).map((v) => h('tr', null, td(String(v.version).replace('live-trace-', '')), td(v.windows, 'num'), td(v.items, 'num'), td(v.p50, 'num'), td(v.p90, 'num'), td(pc(v.story_type), 'num'), td(pc(v.topic), 'num')))));
-  return [h('p', { class: 'sub', text: 'This page answers: what did the chain do with the latest window of news?' }),
+  return [W ? opsFront(W, steps) : null, h('p', { class: 'sub', text: 'This page answers: what did the chain do with the latest window of news?' }),
     h('p', { class: 'mt', text: 'Machinery health is on Live. Pass or fail per gate is on Quality.' }),
     h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `Invite: ${noStep.length ? `${noStep.length} of the seven stages have no step that runs (${noStep.map((id) => NAMES[id]).join(', ')})` : 'every stage has a step that runs'}. See every step by stage.` }), stepTbl)),
     tiles, lbl('Windows'),
