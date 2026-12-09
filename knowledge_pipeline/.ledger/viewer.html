@@ -341,6 +341,26 @@ function liveOld() {
 /* ---------- Live (T233): rewired from the accepted mock v3/live.html; every number is computed here from D.live and D.history ---------- */
 const runKind = (r) => (/^auto-/.test(r.job || '') ? 'automatic' : /^chain-window/.test(r.job || '') ? 'window run' : whereWords(r.where) || 'not recorded');
 const utc = (ts) => (ts ? `${String(ts).slice(5, 16).replace('T', ' ')} UTC` : '');
+/* liveFront(a, rows, total): Live in two seconds. Which jobs run, what each does, when it last reported, its last result and what it needs; then the most recent finished runs with their result. Rows come from D.live and the loaded history. */
+function liveFront(a, rows, total) {
+  const late = a.filter((r) => r.stale), work = a.filter((r) => r.task), svc = a.filter((r) => !r.task);
+  const day = rows.filter((r) => r.state === 'failed' && r.ended && Date.now() - new Date(r.ended).getTime() < 86400000);
+  const unret = day.filter((f) => !rows.some((r) => r.job === f.job && r.state === 'done' && new Date(r.ended) >= new Date(f.ended)));
+  const hd = ['Job', 'What it does', 'Last reported', 'Result so far', 'Needs from you'];
+  const trow = (r) => h('tr', { class: r.stale ? 't-warn' : '' }, h('td', null, h('b', { text: r.job }), h('div', { class: 'mt', text: `${r.where || ''}${r.task ? ` ${r.task}` : ''}` })),
+    h('td', { text: String(r.why || 'no reason recorded').slice(0, 220) }), h('td', null, h('span', { text: ago(r.updated) }), r.stale ? h('span', { class: 'pill t-warn', style: 'margin-left:6px', text: 'late' }) : null),
+    h('td', { class: 'mt', text: String(r.progress || r.last || '').slice(0, 200) }), h('td', { class: 'mt', text: r.need && r.need !== 'Nothing' ? r.need : 'Nothing' }));
+  const tbl = (title, why, rs) => h('div', { class: 'sec' }, h('h2', { text: `${title} (${rs.length})`, style: 'font-size:14px;margin:12px 0 2px' }), h('div', { class: 'mt', text: why }),
+    rs.length ? h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tt' }, h('tr', null, hd.map((t) => h('th', { text: t }))), rs.map(trow))) : h('div', { class: 'mt', text: 'None running.' }));
+  const recent = rows.slice(0, 8), res = (r) => String(r.result || r.last || r.progress || r.why || '').slice(0, 140);
+  return h('div', null, h('div', { class: 'sec' },
+    h('h2', { text: `${a.length} running: ${work.map((r) => r.job).join(', ') || 'no work job'} and ${svc.length} service${svc.length === 1 ? '' : 's'}. ${late.length ? `${late.length} late.` : 'All reporting on time.'} ${unret.length ? `${unret.length} failure${unret.length === 1 ? '' : 's'} in 24 h not retried.` : 'No unretried failures in 24 h.'}` }),
+    h('p', { class: 'sub', text: 'Late means more than 2.5 times the beat a job promises. Failures are counted over the finished runs loaded below.' })),
+    tbl('Work being done', 'Jobs tied to a ledger task.', work), tbl('Services that keep the pages alive', 'No task; they run until someone stops them.', svc),
+    h('div', { class: 'sec' }, h('h2', { text: `Last ${recent.length} finished runs of ${total}`, style: 'font-size:14px;margin:12px 0 2px' }),
+      h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tt' }, h('tr', null, ['Job', 'State', 'Ended', 'What it was for', 'Result'].map((t) => h('th', { text: t }))),
+        recent.map((r) => h('tr', null, h('td', null, h('b', { text: r.job })), h('td', null, h('span', { class: `pill t-${r.state === 'done' ? 'good' : r.state === 'failed' ? 'stop' : 'quiet'}`, text: r.state })), h('td', { text: utc(r.ended) }), h('td', { class: 'mt', text: String(r.why || '').slice(0, 120) }), h('td', { class: 'mt', text: res(r) })))))));
+}
 function liveView() {
   const a = activeRuns(), rows = LIVE.rows ?? D.history ?? [], total = LIVE.total ?? D.historyTotal ?? 0;
   const big = (t, c) => h('div', { class: `num t-${c || 'good'}`, style: 'font-size:28px;line-height:1.1;color:var(--c)', text: t });
@@ -368,7 +388,7 @@ function liveView() {
     shown.length ? h('table', { class: 'tt' }, h('tr', null, ['Job', 'Kind', 'State', 'Ended', 'Why', 'Result'].map((t) => h('th', { text: t }))),
       groups.flatMap((g) => [h('tr', null, h('td', { colspan: '6', class: 'mt', text: `${g.d} · ${g.rows.length} run${g.rows.length === 1 ? '' : 's'}` })),
         ...g.rows.map((r) => h('tr', null, h('td', null, h('b', { text: r.job })), h('td', { text: runKind(r) }), h('td', { text: retried(r) ? `${r.state} (then retried and done)` : r.state }), h('td', { text: utc(r.ended) }), h('td', { text: String(r.why || 'not recorded').slice(0, 90) }), h('td', { text: String(r.last || '').slice(0, 90) })))])) : h('div', { class: 'mt', text: 'No finished runs match.' }));
-  return [h('p', { class: 'sub', text: 'This page answers: is anything running, stuck or failing right now?' }),
+  return [liveFront(a, rows, total), h('p', { class: 'sub', text: 'This page answers: is anything running, stuck or failing right now?' }),
     h('p', { class: 'mt', text: 'What the chain did with the news is on World news. Task state is on Work.' }),
     h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `Invite: ${a.length} thing${a.length === 1 ? ' is' : 's are'} running now (${a.map((r) => r.job).join(', ') || 'none'}). Open for what each does and when it last reported.` }), svc)),
     tiles, lbl('Recent runs'),
