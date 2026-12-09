@@ -1,3 +1,9 @@
+STATUS 2026-12-09 (viewer rebuilt from the owner review, ledger L4075 to L4099)
+- Done, local commits only: all nine pages in the real viewer (:18766) open with their own front: Story, Work (Kanban), Engine (score table by version), Live, Training, World news, Quality, Rules, Map. One slim status line replaced the two banners; open folds persist through the refresh. T246, T247, T242 closed.
+- Ready: T245 (Read: put the adapter name in the trace, gate Q43). It changes live trace code, so the owner approves first.
+- Still open: B1 (held by "agent", cannot be closed by S?), T230 (owner decision on cp.mjs/engine.mjs Phase 1).
+- Known gaps: stage chips and lower Map tiles are the older ones; old subtitles under page titles; glossary on Engine only; browser caches viewer.html (cp.mjs change is owner-only), so open with ?v=N.
+
 # GO: current handoff (rewritten 2026-12-07 night by [S?]; owner words in the ledger up to L3575)
 
 ## STATUS 2026-12-08 night [S?] (read this first; the older sections below are history unless this says otherwise)
