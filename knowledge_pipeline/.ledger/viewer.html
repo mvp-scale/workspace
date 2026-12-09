@@ -666,7 +666,19 @@ function work() {
     h('table', { class: 'tt' }, th(['Task', 'Title', 'Held by', 'Last activity', 'Why flagged']), flagged.map((t) => h('tr', { style: 'cursor:pointer', onclick: () => open('task', t.id) }, h('td', null, h('b', { text: t.id })), h('td', { text: t.title }), h('td', { text: t.who || 'no holder recorded' }), h('td', { text: ageTxt(t) }),
       h('td', { text: [stuck.includes(t) ? 'every step done, still open' : '', stale.includes(t) ? `no ledger line for ${Math.round(ageH(t) / 24)} d` : ''].filter(Boolean).join('; ') })))),
     h('p', { class: 'mt', text: 'Idle is measured against the data build time, not the clock now. A task finished by evidence but not closed stays in progress until closed; the ledger cannot edit lines.' }));
-  return [h('p', { class: 'sub', text: 'This page answers: which tasks are moving, which wait on the owner, which stopped without passing, and which finished with their acceptance line met.' }),
+  /* Kanban front (owner L4037): Waiting, Ready, In progress, Needs you, in flow order. A card opens its task sheet. */
+  const rdy = [...G.ready].sort((a, b) => (a.next || 0) - (b.next || 0)), nxt = rdy[0] || G.live[0];
+  const kcard = (t) => h('button', { class: `tc t-${tone(t)}`, style: 'width:100%;text-align:left;margin-bottom:6px', onclick: () => open('task', t.id) },
+    h('div', { class: 'ti', text: `${t.id}  ${t.title}` }),
+    h('div', { class: 'mt', text: `${t.steps.length ? `${t.steps.filter((x) => x.done).length} of ${t.steps.length} steps · ` : ''}${t.who || 'no holder'} · ${ageTxt(t)}` }));
+  const kcol = (lbl, ts, tone2, why) => h('div', { class: `col t-${tone2}`, style: 'min-width:0' }, h('h3', null, h('i'), lbl, h('span', { class: 'num', text: ts.length })), h('div', { class: 'mt', style: 'margin:-4px 0 6px', text: why }),
+    ts.length ? [ts.slice(0, 6).map(kcard), ts.length > 6 ? h('details', { class: 'det' }, h('summary', { text: `${ts.length - 6} more` }), ts.slice(6).map(kcard)) : null] : h('div', { class: 'empty', text: 'None' }));
+  const board = h('div', { class: 'sec' },
+    h('h2', { text: `${G.live.length} in progress, ${G.ready.length} ready, ${G.need.length} need you, ${G.quiet.length} waiting` }),
+    h('p', { class: 'sub', text: nxt ? `Next move: ${nxt.id} ${nxt.title}. Done when the Ready and In progress columns are empty and every finished task has met its acceptance line (${G.good.length} met so far, ${G.done.length} finished with no verdict yet).` : 'Nothing is ready or in progress.' }),
+    h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;align-items:start' },
+      kcol('Waiting', byId(G.quiet), 'quiet', 'waits on other tasks'), kcol('Ready', rdy, 'ready', 'can start now'), kcol('In progress', byNew(G.live), 'live', `started, not closed; ${flagged.length} look stuck`), kcol('Needs you', byId(G.need), 'warn', 'only the owner can move these')));
+  return [board, h('p', { class: 'sub', text: 'This page answers: which tasks are moving, which wait on the owner, which stopped without passing, and which finished with their acceptance line met.' }),
     h('p', { class: 'mt', text: `${LV.length} live tasks (data built ${String(D.built).slice(0, 16).replace('T', ' ')} UTC); ${DR.length} dropped are listed apart. In progress means started and not closed; it does not mean someone is working on it now. Click a task id or row to open its sheet.` }),
     secLbl('Focus: what is moving, what is stuck, what needs you?'), tiles, secLbl('Invite'), h('div', { class: 'sec' }, invite),
     secLbl(`All ${T0.length} tasks by state (open one)`),
