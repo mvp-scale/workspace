@@ -287,7 +287,7 @@ class Chain:
             stages.append({"name": nm, "gate": gate, "kind": "model", "version": None, "state": "not_attached", "out": None, "n": None, "ms": 0, "provenance": None, "why": why}); full[nm] = None
         names = list(dict.fromkeys(f["text"] for f in ctx.get("facts", []) if f["kind"] == "name" and f["status"] == "stated"))[:20]   # strings until step 7 gives IDs
         line["journal"] = {"label_version": {"iptc_release": self.iptc_release, "cards": self.landing.cards_sha[:16] if self.landing else None, "table": self.table_version}, "ids": {"topic": ctx.get("ids_topic"), "places": ctx.get("places", []), "names": names, "names_id_space": "string"},
-                           "story_key": JR.story_keys(title, body), "dup": None, "publishers": None, "permission": "public-news"}   # dup and publishers need the run's key index: main() fills them
+                           "story_key": JR.story_keys(title, body), "dup": None, "publishers": None, "permission": "public-news", "adapter": "news"}   # dup and publishers need the run's key index: main() fills them
         tot = round(sum(s["ms"] for s in stages), 2); line.update(state="traced", skip_reason=None, stages=stages, decider=ctx.get("decider") or "not_attached", total_ms=tot, over_budget=tot > BUDGET["p90"])
         return line, text, full
 def src_ptr(k, det, ctx, am):

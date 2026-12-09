@@ -1,3 +1,15 @@
+STATUS 2026-12-09 night (read this first; ledger L4100 to L4184; the loop is STOPPED on purpose, /go restarts it)
+- Owner priority (his words, 2026-12-09): get the knowledge pipeline working again; many gap cards were lofty or leftovers; the owner calls most of these easy yeses; do not ask when the answer is obvious and undoable.
+- Done this session: filed gap cards from the Fable plan gap list (T248 parent, T251 to T267) and the 41 lost viewer items (T250 parent, T268 to T273). Ran one captain wave (crew files kept in knowledge_pipeline/integration-2026-12-05/gap-wave-2026-12-09/, crew-1 to crew-4; Haiku checks found a few wrong line numbers, so crew recommendations are PROVISIONAL). Owner agreed to triage: dropped T251, T254, T255, T259, T260, T261, T263, T264, T266, T273; PARKED (blocked) T252, T253, T257, T258, T262, T265, T267, T268, T269, T270, T271 as not needed to get the pipeline working (reopen later). T249 (seven gates never read) step 1 done: none has a measuring script; step 2 needs a Sonnet builder and the owner's cost yes.
+- T245 (adapter name in the trace, gate Q43): owner said yes. Code change made: projects/world-state/live_trace.py line 290 adds journal.adapter = "news". 5 of 5 fresh items carry it (L4184). NOT yet proven on a whole window: needs one window run (about 28 min, CPU, heartbeat first), then q43_adapter_permission.py on it and a look at the Story page. The poller poll_live.py was not restarted.
+- Open owner asks, unchanged: T230 (cp.mjs and engine.mjs change), four-rule enforcement call (no-severity, no-blast, no-area, bug-no-evidence), unpark T153 to T155, a builder for the T249 gate scripts (cost), contract amendments A7 to A13. Commit only on the owner's word; never push.
+
+## Next (first startable item, in order)
+1. T256: check that a clean copy of the system starts and runs (clean-install check only; no monitor, no live-engine change). Prediction in the ledger first.
+2. T272: Live and Training disagree about which model is the challenger; look it up in the model registry and fix the wrong sentence in the viewer (owner said yes).
+3. T245 step 3: one window run to prove Q43. Ask the owner for the go first thing (about 28 min CPU), register a heartbeat, then run and score.
+4. Then re-read the page counts (Work: Ready should be down to these), and ask the owner only the open asks above.
+
 STATUS 2026-12-09 (viewer rebuilt from the owner review, ledger L4075 to L4099)
 - Done, local commits only: all nine pages in the real viewer (:18766) open with their own front: Story, Work (Kanban), Engine (score table by version), Live, Training, World news, Quality, Rules, Map. One slim status line replaced the two banners; open folds persist through the refresh. T246, T247, T242 closed.
 - Ready: T245 (Read: put the adapter name in the trace, gate Q43). It changes live trace code, so the owner approves first.
