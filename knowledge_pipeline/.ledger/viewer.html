@@ -1337,6 +1337,25 @@ function gateTable(gs, wide) {
       return h('tr', null, h('td', null, gateBtn(g)), h('td', { text: String(g.test) }), h('td', { text: String(g.threshold) }), h('td', { text: res }),
         wide ? [h('td', { text: String(g.truth_source || 'not recorded') }), h('td', null, h('span', { class: `pill t-${v[1]}`, text: v[0] }), g.status === 'provisional' ? h('span', { class: 'pill t-quiet', style: 'margin-left:4px', title: 'provisional = the bar was not fixed before the first run', text: 'provisional' }) : null)] : null, h('td', { text: g.last ? String(g.last.line || '') : '' })); }));
 }
+/* qualityFront(): Quality in two seconds. Every contract check as a row, grouped top-down by stage: what it checks, the bar, the latest reading and what it was measured on, the result, how many readings, and the change since the reading before. A row opens the gate sheet. Q36 is unsure, never a pass. */
+function qualityFront() {
+  const G = D.gates, st = (g) => (g.last ? (UNSURE.has(g.id) ? 'unsure' : g.last.pass ? 'pass' : 'fail') : 'never'), cnt = (k) => G.filter((g) => st(g) === k).length;
+  const ORDER = [...RUN7, 'frame', 'define', 'teach', 'train', 'prove', 'ship', 'learn'], NM = Object.fromEntries(D.journey.map((j) => [j.id, j.name]));
+  const stages = ORDER.filter((id) => G.some((g) => g.stage === id)), rel = (D.ratchet.relaxations || []).length;
+  const worst = stages.map((id) => ({ id, bad: G.filter((g) => g.stage === id && st(g) === 'fail').length })).filter((x) => x.bad).sort((a, b) => b.bad - a.bad)[0];
+  const pill = (k) => h('span', { class: `pill t-${{ pass: 'good', fail: 'stop', unsure: 'warn', never: 'quiet' }[k]}`, text: { pass: 'pass', fail: 'fail', unsure: 'unsure', never: 'never read' }[k] });
+  const row = (g) => { const hs = g.history || [], l = g.last, pv = hs.length > 1 ? hs[hs.length - 2] : null, ch = !l ? 'never measured' : !pv ? 'one reading, nothing to compare' : pv.pass === l.pass ? `same as before (${l.pass ? 'pass' : 'fail'})` : `${pv.pass ? 'pass' : 'fail'} → ${l.pass ? 'pass' : 'fail'}`;
+    return h('tr', { style: 'cursor:pointer', onclick: () => open('gate', g.id) }, h('td', null, h('b', { text: g.id }), g.last && g.last.thin ? h('span', { class: 'pill t-quiet', style: 'margin-left:4px', title: 'thin: a small or indirect reading', text: 'thin' }) : null),
+      h('td', { text: String(g.test).slice(0, 120) }), h('td', { class: 'mt', text: String(g.threshold).slice(0, 40) }), h('td', null, pill(st(g))),
+      h('td', { class: 'mt', text: l ? String(l.value).slice(0, 150) : 'no reading yet' }), h('td', { class: 'num', text: String(g.runs || 0) }), h('td', { class: 'mt', text: ch }), h('td', { class: 'mt', text: l ? String(l.ts).slice(0, 10) : '' })); };
+  const head = h('tr', null, ['Gate', 'What it checks', 'Bar', 'Result', 'Latest reading (measured on)', 'Readings', 'Change', 'Last read'].map((t) => h('th', { text: t })));
+  return h('div', { class: 'sec' },
+    h('h2', { text: `${cnt('pass')} of ${G.length} checks pass. ${cnt('fail')} fail, ${cnt('unsure')} unsure, ${cnt('never')} never read.` }),
+    h('p', { class: 'sub', text: `${rel ? `${rel} bar${rel === 1 ? '' : 's'} lowered. ` : 'No bar has been lowered. '}${worst ? `Most failures: ${NM[worst.id] || worst.id} (${worst.bad}). ` : ''}Click a row for its definition, its full history and the ledger line behind it. A pass is only as good as what it was measured on; "thin" marks a small or indirect reading.` }),
+    stages.map((id) => { const gs = G.filter((g) => g.stage === id), c = (k) => gs.filter((g) => st(g) === k).length;
+      return h('details', { class: 'det', name: 'more', open: gs.some((g) => st(g) === 'fail') && RUN7.includes(id) ? true : null }, h('summary', { style: 'display:grid;grid-template-columns:1.2fr 3fr;gap:10px;align-items:center' }, h('b', { text: NM[id] || id }), h('span', { class: 'mt', text: `${c('pass')} pass · ${c('fail')} fail · ${c('unsure')} unsure · ${c('never')} never read` })),
+        h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tt' }, head, gs.map(row)))); }));
+}
 function quality() {
   ensureOps();
   const G = D.gates, M = G.filter((g) => g.last), P = G.filter(gpass), NR = G.filter((g) => !g.last), UN = G.filter((g) => g.last && UNSURE.has(g.id));
@@ -1352,7 +1371,7 @@ function quality() {
     return h('details', { class: 'det', name: 'more' }, h('summary', { style: 'display:grid;grid-template-columns:1.2fr 1fr 1.2fr 1.2fr;gap:10px;align-items:center' }, h('b', { text: st ? st.name : id }), h('span', { class: 'mt', text: `${gs.length} gates` }),
       h('span', { class: 'mt', text: `${p} pass${us ? `, ${us} unsure` : ''}` }), h('span', { class: 'mt', text: `${u} never read` })), gateTable(gs, true)); });
   const hook = `${oMiss.length} of ${oR.length} outside-truth gates that were read miss their bar. See them and the ${outside.length - oR.length} never read.`;
-  return [h('p', { class: 'sub', text: 'This page answers: which contract checks have been read, which pass, and which were never measured.' }),
+  return [qualityFront(), h('p', { class: 'sub', text: 'This page answers: which contract checks have been read, which pass, and which were never measured.' }),
     h('p', { class: 'mt', text: 'How the engine works is on Engine. Speed per window is on World news.' }),
     h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `Invite: ${hook}` }), gateTable(oMiss, false),
       h('p', { class: 'mt', text: `Not read yet: ${outside.filter((g) => !g.last).map((g) => g.id).join(', ') || 'none'}. Agreement between our own models is not accuracy. Only an outside dataset counts for these gates.` }))),
