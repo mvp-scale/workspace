@@ -589,6 +589,21 @@ const mcnt = (ts) => { const c = Object.fromEntries(MCATS.map(([k]) => [k, 0]));
 const msq1 = (t) => h('i', { class: `t-${['done', 'drop'].includes(mcat(t)) ? 'quiet' : mcat(t)} k-${mcat(t)}`, title: `${t.id} ${t.title}: ${t.label}` });
 const msq = (ts) => (ts.length ? h('span', { class: 'sq', style: 'display:inline-flex;vertical-align:middle' }, ts.map(msq1)) : h('span', { class: 'mt', text: 'no tasks yet' }));
 const taskBtn = (t) => h('button', { class: 'item', onclick: () => open('task', t.id) }, h('span', { class: 'sq' }, msq1(t)), h('span', { class: 'id', text: t.id }), h('span', { class: 'ti', text: `${t.title} (${t.label})` }));
+/* mapFront(): Map in two seconds. A grid of stages by capability, one square per capability: conquered (every live task passed), explored (some live task), or untouched. A square opens its capability sheet; counts are computed from D.tasks. */
+function mapFront() {
+  const T0 = D.tasks, J = D.journey, liveOf = (id) => T0.filter((t) => t.capability === id && mcat(t) !== 'drop');
+  const state = (c) => { const lv = liveOf(c.id); return !lv.length ? 'none' : lv.every((t) => mcat(t) === 'good') ? 'conquered' : 'explored'; };
+  const caps = J.flatMap((s) => s.domains.flatMap((d) => d.capabilities.map((c) => ({ s, d, c, st: state(c) })))), n = (k) => caps.filter((x) => x.st === k).length;
+  const col = { conquered: 'var(--good)', explored: 'var(--warn)', none: 'var(--hair)' }, lbl = { conquered: 'conquered', explored: 'explored', none: 'untouched' };
+  const rtU = caps.filter((x) => RUN7.includes(x.s.id) && x.st === 'none').length;
+  return h('div', { class: 'sec' }, h('h2', { text: `${n('conquered')} of ${caps.length} capabilities conquered, ${n('explored')} explored, ${n('none')} untouched.` }),
+    h('p', { class: 'sub', text: `Conquered = every live task filed to it passed its own acceptance. Explored = at least one live task. ${rtU} of the capabilities in the seven chain stages have no task at all. Click a square for its tasks and gates.` }),
+    h('div', { class: 'card', style: 'padding:6px 12px' }, J.map((s) => { const cs = caps.filter((x) => x.s.id === s.id), ex = cs.filter((x) => x.st !== 'none').length;
+      return h('div', { style: 'display:grid;grid-template-columns:150px 1fr 120px;gap:12px;align-items:start;padding:8px 0;border-top:1px solid var(--hair)' }, h('div', null, h('b', { text: s.name }), h('div', { class: 'mt', text: RUN7.includes(s.id) ? 'chain stage' : 'build stage' })),
+        h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' }, cs.map((x) => h('button', { class: 'item', style: `border-left:4px solid ${col[x.st]};padding:4px 8px;width:auto`, title: `${x.d.name}: ${lbl[x.st]}, ${liveOf(x.c.id).length} live tasks`, onclick: () => open('cap', x.c.id) }, h('span', { text: x.c.name }), h('span', { class: 'mt', style: 'margin-left:6px', text: `${liveOf(x.c.id).filter((t) => mcat(t) === 'good').length}/${liveOf(x.c.id).length}` })))),
+        h('div', { class: 'mt', text: `${ex} of ${cs.length} explored` })); })),
+    h('div', { class: 'mt', style: 'margin-top:6px', text: 'Left bar colour: green conquered, amber explored, grey untouched. Number = passed of live tasks.' }));
+}
 function mapView() {
   const T0 = D.tasks, liveT = T0.filter((t) => mcat(t) !== 'drop'), CC = mcnt(T0), J = D.journey;
   const caps = J.flatMap((s) => s.domains.flatMap((d) => d.capabilities.map((c) => ({ s, d, c })))), capT = Object.fromEntries(caps.map(({ c }) => [c.id, T0.filter((t) => t.capability === c.id)]));
@@ -618,7 +633,7 @@ function mapView() {
   const unp = T0.filter((t) => !t.stage);
   const unpFold = h('details', { class: 'det', name: 'more' }, h('summary', { style: 'display:grid;grid-template-columns:1.1fr 1.2fr 1.3fr 1.4fr;gap:10px;align-items:center' }, h('b', { text: 'Not on any stage' }), h('span', { class: 'mt', text: `${unp.length} tasks (dropped included)` }), h('span', { class: 'mt', text: `${noneNone.length} live, no capability` }), h('span', { class: 'mt', text: `${capOnly.length} with a capability only` })),
     h('table', { class: 'tt' }, h('tr', null, ['Task', 'Title', 'Label', 'Capability'].map((t) => h('th', { text: t }))), unp.map((t) => h('tr', null, h('td', null, h('button', { class: 'link', style: 'color:var(--accent);font-weight:700', text: t.id, onclick: () => open('task', t.id) })), h('td', { text: t.title }), h('td', null, h('span', { class: 'sq' }, msq1(t)), ` ${t.label}`), h('td', { text: t.capability || 'none' })))));
-  return [h('p', { class: 'sub', text: 'This page answers: where has the work explored the pipeline, stage by stage and capability by capability, and where has it been conquered?' }),
+  return [mapFront(), h('p', { class: 'sub', text: 'This page answers: where has the work explored the pipeline, stage by stage and capability by capability, and where has it been conquered?' }),
     h('p', { class: 'mt', text: 'Task progress lives here. What the chain produces is on Engine. Gate results are on Quality.' }),
     h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `Invite: ${noneNone.length} live tasks sit on no stage and no capability, and ${capOnly.length} have a capability but no stage. See them all.` }),
       h('p', { class: 'mt', text: `Capability-only tasks: ${capOnly.map((t) => t.id).join(', ') || 'none'}. Live tasks with a stage but no capability: ${stageOnly.length}. They are listed inside their stage fold and in the Not on any stage fold.` }))),
@@ -1025,6 +1040,21 @@ function rulesOld() {
 }
 
 /* ---------- Rules (T236): rewired from the accepted mock v4/rules.html; every number is computed here from D.warnings, D.rules and D.tasks ---------- */
+/* rulesFront(): Rules in two seconds. Which ledger rules block a bad line, which are still only warnings and how often they are tripped, which are ready to become strict. A row opens the rule sheet. No rule has an industry mapping recorded; the page says so. */
+function rulesFront() {
+  const W = D.warnings, R = D.rules, strict = [...R.dayOne, ...R.enforced], byRule = Object.fromEntries(W.map((w) => [w.rule, w])), total = W.reduce((a, w) => a + w.count, 0);
+  const ready = W.filter((w) => w.ready && !KEEP_WARN.has(w.rule) && !(w.tasks.length && w.tasks.every((i) => /^B\d+$/.test(i))));
+  const rows = [...W].sort((a, b) => b.count - a.count);
+  const trow = (w) => h('tr', { style: 'cursor:pointer', onclick: () => open('rule', w.rule) }, h('td', null, h('b', { text: w.rule })),
+    h('td', null, h('span', { class: `pill t-${strict.includes(w.rule) ? 'good' : KEEP_WARN.has(w.rule) ? 'quiet' : 'warn'}`, text: strict.includes(w.rule) ? 'blocks' : 'warns only' })),
+    h('td', { class: 'num', text: String(w.count) }), h('td', { class: 'mt', text: String(w.text || '').slice(0, 90) }), h('td', { class: 'mt', text: String(w.fix || '').slice(0, 110) }),
+    h('td', null, w.ready && !KEEP_WARN.has(w.rule) ? h('span', { class: 'pill t-good', text: 'ready to enforce' }) : h('span', { class: 'mt', text: KEEP_WARN.has(w.rule) ? 'kept as warning by owner decision' : 'not yet' })),
+    h('td', { class: 'mt', text: w.tasks.slice(0, 4).join(', ') + (w.tasks.length > 4 ? ` +${w.tasks.length - 4}` : '') }));
+  return h('div', { class: 'sec' }, h('h2', { text: `${strict.length} rules block a bad ledger line. ${W.length} more are only warnings, tripped ${total} times; ${ready.length} are ready to become strict.` }),
+    h('p', { class: 'sub', text: `A rule is "used" when it blocks a write or trips a warning; the count below is how often it tripped. These rules govern how tasks are written, not the seven stages. No rule has an industry standard mapped to it in the record, so alignment is unmeasured. Click a row for the rule, its tasks and its fix.` }),
+    h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tt' }, h('tr', null, ['Rule', 'Mode', 'Times tripped', 'What went wrong (example)', 'Fix', 'Ready?', 'Tasks'].map((t) => h('th', { text: t }))), rows.map(trow))),
+    h('details', { class: 'det', name: 'more' }, h('summary', { text: `The ${R.five.length} principles behind the rules, and the ${strict.length} strict rules by name` }), h('ol', null, R.five.map((x) => h('li', { text: x }))), h('div', { class: 'mt', text: `Strict: ${strict.join(', ')}.` })));
+}
 function rules() {
   const W = D.warnings, R = D.rules, T0 = D.tasks, isB = (i) => /^B\d+$/.test(i), bonly = (w) => w.tasks.length > 0 && w.tasks.every(isB);
   const strictSet = new Set([...R.enforced, ...R.dayOne]), total = W.reduce((a, w) => a + w.count, 0), fromStrict = W.filter((w) => strictSet.has(w.rule)).reduce((a, w) => a + w.count, 0);
@@ -1052,7 +1082,7 @@ function rules() {
     sev.length ? (() => { const SV = ['high', 'medium', 'low'], BL = ['code', 'component', 'container', 'system'], c = (a, b) => sev.filter((t) => t.severity === a && t.blast === b).length;
       return tbl(['severity'].concat(BL), SV.map((a) => h('tr', null, h('td', { text: a }), BL.map((b) => h('td', { text: String(c(a, b) || '') }))))); })() : h('p', { text: `${sev.length} tasks carry a severity, so there is no severity-by-reach matrix to draw. It returns when any task has one.` }),
     h('p', { text: `${bugs.length} tasks have a B-id: ${bugs.map((t) => `${t.id} ${t.title}`).join('; ') || 'none'}. The engine counts every task id of the form B plus digits as a bug, so they trip the four bug rules (no-severity, no-blast, no-area, bug-no-evidence) and make those rules look ready.` }));
-  return [job, h('p', { class: 'mt', text: 'Ledger process rules, kit v1.0. They check how tasks are written, not the seven stages of the pipeline. A warning is a flag that does not block; a strict rule blocks the bad line. Task pass rate is a Work question. The north-star sheet is opened from Story.' }),
+  return [rulesFront(), job, h('p', { class: 'mt', text: 'Ledger process rules, kit v1.0. They check how tasks are written, not the seven stages of the pipeline. A warning is a flag that does not block; a strict rule blocks the bad line. Task pass rate is a Work question. The north-star sheet is opened from Story.' }),
     h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `Invite: ${hook}` }), hookTbl, h('p', { class: 'mt', text: 'Two kit-process rules (no-steps, no-acceptance) stay warnings by owner decision (D63, D64). The viewer leaves them out of its ready count, and so does this page.' }))),
     tiles, secLbl('Groups (open one)'), h('div', { class: 'sec' }, gRules, gStrict, gDef), olderFold('Older Rules record (reference only)', rulesOld())];
 }
