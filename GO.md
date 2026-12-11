@@ -5,8 +5,8 @@ STATUS 2026-12-09 night (read this first; ledger L4100 to L4184; the loop is STO
 - Open owner asks, unchanged: T230 (cp.mjs and engine.mjs change), four-rule enforcement call (no-severity, no-blast, no-area, bug-no-evidence), unpark T153 to T155, a builder for the T249 gate scripts (cost), contract amendments A7 to A13. Commit only on the owner's word; never push.
 
 ## Next (first startable item, in order)
-1. T256: check that a clean copy of the system starts and runs (clean-install check only; no monitor, no live-engine change). Prediction in the ledger first.
-2. T272: Live and Training disagree about which model is the challenger; look it up in the model registry and fix the wrong sentence in the viewer (owner said yes).
+1. DONE (L4186 to L4192): T256 clean-copy check. The code compiles and the ledger verifies after npm install, but a clone cannot run end to end (untracked data and models, hard-coded /workspace paths).
+2. DONE (L4189, L4197): T272 viewer sentence fixed; viewer.html is uncommitted.
 3. T245 step 3: one window run to prove Q43. Ask the owner for the go first thing (about 28 min CPU), register a heartbeat, then run and score.
 4. Then re-read the page counts (Work: Ready should be down to these), and ask the owner only the open asks above.
 
