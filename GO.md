@@ -1,3 +1,9 @@
+STATUS 2026-12-11 (read this first; ledger to L4210)
+- Done: T248, T249, T250, T245 closed. Window runs-e2e-108 passes Q43 (69 of 69). Gate readings: Q03, Q21, Q24 miss; Q29 unmeasured; Q04, Q12, Q16 not measured (need raters or gold). Local commits only, not pushed.
+- Waiting on the owner: close T256, T272 and B1 (held as "agent"); T230 (ledger tool change); four-rule enforcement; T153 to T155; amendments A7 to A13.
+## Next
+Nothing is startable without the owner. Read the page, report the asks once.
+
 STATUS 2026-12-09 night (read this first; ledger L4100 to L4184; the loop is STOPPED on purpose, /go restarts it)
 - Owner priority (his words, 2026-12-09): get the knowledge pipeline working again; many gap cards were lofty or leftovers; the owner calls most of these easy yeses; do not ask when the answer is obvious and undoable.
 - Done this session: filed gap cards from the Fable plan gap list (T248 parent, T251 to T267) and the 41 lost viewer items (T250 parent, T268 to T273). Ran one captain wave (crew files kept in knowledge_pipeline/integration-2026-12-05/gap-wave-2026-12-09/, crew-1 to crew-4; Haiku checks found a few wrong line numbers, so crew recommendations are PROVISIONAL). Owner agreed to triage: dropped T251, T254, T255, T259, T260, T261, T263, T264, T266, T273; PARKED (blocked) T252, T253, T257, T258, T262, T265, T267, T268, T269, T270, T271 as not needed to get the pipeline working (reopen later). T249 (seven gates never read) step 1 done: none has a measuring script; step 2 needs a Sonnet builder and the owner's cost yes.
