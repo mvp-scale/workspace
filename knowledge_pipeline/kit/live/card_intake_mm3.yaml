@@ -1,0 +1,47 @@
+mak:
+  goal: The work card written in card-intake.txt can be read and judged by a person who has not seen the plan
+  depth: quick
+  where: [runs-live/card-intake.txt]
+  ask:
+    concerns:
+      readable:
+        family: correctness
+        pass: yes
+        1: From the title and why alone in `card-intake.txt`, could a reader who has not seen the plan say what the card produces and why?
+        2: Does each step in `card-intake.txt` name a different output you could point to?
+        3: Is every word in `card-intake.txt` plain enough to need no glossary?
+      measurable:
+        family: correctness
+        pass: yes
+        4: Can every acceptance line in `card-intake.txt` be marked pass or fail from a number or yes/no fact the run prints?
+        5: Does every acceptance line in `card-intake.txt` name what its number is out of, or end with (yes/no)?
+        6: Does each acceptance line in `card-intake.txt` hold exactly one test?
+      clean:
+        family: correctness
+        pass: no
+        7: Does the title, why, step or acceptance text in `card-intake.txt` contain a task id, line id or decision id?
+        8: Does the title, why, step or acceptance text in `card-intake.txt` contain a file name, path or link?
+        9: Does the title, why, step or acceptance text in `card-intake.txt` contain a date or a plan code like A1 or C3?
+    decisions:
+      severity:
+        pass: [none, low]
+        10:
+          scale: How serious is the worst readability fault in the card words?
+          levels: [none, low, medium, high, critical]
+      route:
+        pass: [file]
+        11:
+          choice: Is the card ready to file as written?
+          options: [file, rewrite, ask-owner]
+      scope:
+        pass: [enough]
+        12:
+          choice: Can this be judged from the card words shown?
+          options: [enough, partial, missing]
+mdl:
+  why: validate
+  area: build
+  stage: review
+  change: config
+  risk: low
+  problem: Check that a work card is plain, grouped and measurable before it is filed

@@ -34,14 +34,16 @@ Judging someone else's task: `node cp.mjs verdict T7 --result pass|fail --who <y
 ## Shaping work
 
 - Keep a task inside one capability, and a wave inside one domain. A task that spans capabilities gets a warning naming them: split it.
-- Give every task two to four steps, each an outcome of at most 60 characters. One agent works the steps of one task in order; that is the token-efficient pattern.
+- Write every card with the `card-intake` skill (`.claude/skills/card-intake/SKILL.md`). A card has: title, why, steps, acceptance, needs (cards and files) and an MM3 intake check. The words of title, why, steps and acceptance are plain: no task ids, line ids, decision ids, MM3 ids, file names, dates or links. Those live in `--file` (files used), `--needs` (cards) and `--intake` (the MM3 run).
+- Run `node cp.mjs lint --title ... --why ... --step ... --acceptance ...` before `add`; it writes nothing and names what to fix. An open card is fixed with `node cp.mjs reword <id> "<reason>" --title ... --why ... --file ... --intake MM3-<run>:pass`; steps and acceptance can be reworded only before the first start.
+- Give every task two to four steps, each one output you could point to, of at most 60 characters. Group actions that make the same output into one step. One agent works the steps of one task in order; that is the token-efficient pattern.
 - A bug names its severity (high, medium, low), blast radius (code, component, container, system) and capability. Its priority is computed; never type one. Only a high bug becomes a task; low and medium go to the pool.
 - Name the shared space on every task when the project has a journey: `--stage`, `--domain`, `--capability`, `--goal`, using ids from the contract. An id the contract does not hold is refused.
 - What comes first is set only at a ceremony, by a focus line with its reason: `node cp.mjs focus --order <capability or domain> --evidence <type:ref> "why it matters more now"`.
 
 ## Writing acceptance criteria
 
-Every task carries its acceptance criteria and is judged against them in their own words, so write them to be judged. The full method, with its sources, is `methods/acceptance-criteria.md`; its core:
+Every task carries its acceptance criteria and is judged against them in their own words, so write them to be judged. The card-level method is `methods/acceptance-criteria.md` (one "FAIL if" test per line, with a number and what it is out of); the classifier method is the `acceptance-criteria` skill. The core:
 
 - Start from the outcome: who uses the result, for what decision, and what a false or a missed claim costs.
 - Every measured criterion names its denominator (recall over actual positives, false alerts over all inputs) and its threshold's basis. A threshold with no basis is marked provisional, with an owner; it guides work and is not evidence of readiness.

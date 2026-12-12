@@ -15,7 +15,7 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { apply, replay, serialise, readyToEnforce, ready, brief, stale, shown, waveStatus, Violation } from './engine.mjs';
+import { cardLint, apply, replay, serialise, readyToEnforce, ready, brief, stale, shown, waveStatus, Violation } from './engine.mjs';
 
 export const KIT = dirname(fileURLToPath(import.meta.url));
 const Y = createRequire(join(KIT, 'package.json'))('yaml');
@@ -183,7 +183,7 @@ export function view(project, now = new Date().toISOString()) {
   const task = (t) => ({ id: t.id, title: t.title, why: t.why, ...say(st, t, staleIds), status: shown(st, t), who: t.who, wave: t.wave,
     stage: t.stage, domain: t.domain, capability: t.capability, goal: t.goal, steps: t.steps.map((x, i) => ({ text: x, done: i < t.step })),
     acceptance: t.acceptance, needs: t.needs.map((n) => ({ id: n, title: st.tasks[n].title, label: say(st, st.tasks[n], staleIds).label })),
-    validator: t.validator, priority: t.priority, severity: t.severity, blast: t.blast, attempts: t.attempts, next: order.indexOf(t.id),
+    files: t.files, intake: t.intake, validator: t.validator, priority: t.priority, severity: t.severity, blast: t.blast, attempts: t.attempts, next: order.indexOf(t.id),
     notes: t.notes, proof: t.proof, last: t.lastTs, history: history(t.id), verdictCriteria: ([...st.lines.values()].filter((l) => l.kind === 'verdict' && l.task === t.id).at(-1)?.criteria ?? []), warnings: st.warnings.filter((w) => w.task === t.id).map((w) => w.rule) });
   const all = tasks.map(task);
   const byId = Object.fromEntries(all.map((t) => [t.id, t]));
@@ -226,12 +226,20 @@ export function view(project, now = new Date().toISOString()) {
   };
 }
 
+/** "--intake MM3-0944:pass" becomes {run, result}. */
+const intakeOf = (x) => { const at = String(x).lastIndexOf(':'); return at < 0 ? { run: String(x), result: '' } : { run: x.slice(0, at), result: x.slice(at + 1) }; };
+
 /** The writing verbs: each makes one line, which append() checks, chains and warns on. */
 const LINE_VERBS = {
   add: ({ id, who, text, flag }) => ({ kind: 'task', who, task: id, title: flag('--title')[0] ?? text, text: flag('--title')[0] ?? text, why: flag('--why')[0] ?? '',
     acceptance: flag('--acceptance'), steps: flag('--step').length ? flag('--step') : undefined, capability: flag('--capability')[0], domain: flag('--domain')[0],
     stage: flag('--stage')[0], goal: flag('--goal')[0], validator: flag('--validator')[0], needs: flag('--needs'),
+    ...(flag('--file').length ? { files: flag('--file') } : {}), ...(flag('--intake')[0] ? { intake: intakeOf(flag('--intake')[0]) } : {}),
     ...(flag('--severity')[0] ? { severity: flag('--severity')[0], blast: flag('--blast')[0] } : {}), ...(flag('--wave')[0] ? { wave: flag('--wave')[0] } : {}) }),
+  reword: ({ id, who, text, flag }) => ({ kind: 'reword', who, task: id, text: text || `${id} reworded`,
+    ...(flag('--title')[0] ? { title: flag('--title')[0] } : {}), ...(flag('--why')[0] != null ? { why: flag('--why')[0] } : {}),
+    ...(flag('--step').length ? { steps: flag('--step') } : {}), ...(flag('--acceptance').length ? { acceptance: flag('--acceptance') } : {}),
+    ...(flag('--file').length ? { files: flag('--file') } : {}), ...(flag('--intake')[0] ? { intake: intakeOf(flag('--intake')[0]) } : {}) }),
   start: ({ id, who }) => ({ kind: 'start', who, task: id, text: `${id} started` }),
   step: ({ id, who, text }) => ({ kind: 'step', who, task: id, step: Number(text.split(' ')[0]), text: `${id} step ${text}` }),
   note: ({ id, who, text }) => ({ kind: 'note', who, task: id, text }),
@@ -372,6 +380,11 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
     console.log(JSON.stringify(view(project), null, 1));
   } else if (cmd === 'serve') {
     serve(project, Number(flag('--port')[0] ?? 18766));
+  } else if (cmd === 'lint') {
+    const found = cardLint({ title: flag('--title')[0], why: flag('--why')[0], steps: flag('--step'), acceptance: flag('--acceptance') });
+    for (const f of found) console.log(`${f.rule}: ${f.message}\n  fix: ${f.fix}`);
+    console.log(found.length ? `${found.length} thing(s) to fix before add` : 'card words are plain: ready for the MM3 intake check');
+    process.exit(found.length ? 1 : 0);
   } else if (LINE_VERBS[cmd]) {
     const who = flag('--who')[0] ?? 'agent';
     const ev = flag('--evidence').map((x) => { const at = x.indexOf(':'); return { type: x.slice(0, at), ref: x.slice(at + 1) }; });
@@ -381,7 +394,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
     if (!r.ok) fail(r.why, r.fix);
     console.log(`${r.ids.join(', ')} appended${r.warnings.length ? `; warned: ${r.warnings.map((w) => `${w.rule} (${w.text}; fix: ${w.fix})`).join('; ')}` : ''}`);
   } else {
-    console.log('usage: node cp.mjs <verify|release|versions|check|ready|brief|readme|view|serve|add|start|step|note|measure|engine|done|block|drop|verdict|exception|focus|decision> ... [--project <dir>]');
+    console.log('usage: node cp.mjs <verify|release|versions|check|ready|brief|readme|view|serve|lint|add|reword|start|step|note|measure|engine|done|block|drop|verdict|exception|focus|decision> ... [--project <dir>]');
     process.exit(2);
   }
 }

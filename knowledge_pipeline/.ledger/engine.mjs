@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 
 export const CAUSES = ['skill', 'tool', 'task-definition', 'grouping', 'language', 'source', 'budget', 'evidence-gap', 'other'];
 const KINDS = new Set(['wave', 'task', 'step', 'start', 'block', 'done', 'verdict', 'postmortem', 'opportunity', 'decision', 'ceremony', 'drop', 'note',
-  'focus', 'exception', 'warning', 'goal', 'draft', 'proof', 'answer']);
+  'focus', 'exception', 'warning', 'goal', 'draft', 'proof', 'answer', 'reword']);
 const RESOLUTIONS = new Set(['fixed', 'retry', 'pooled', 'dropped']);
 export const SEVERITIES = ['high', 'medium', 'low'];
 export const BLASTS = ['code', 'component', 'container', 'system'];
@@ -61,6 +61,32 @@ export function waveStatus(st, w) {
   const members = Object.values(st.tasks).filter((t) => t.wave === w);
   const settled = (t) => t.status === 'passed' || t.status === 'dropped' || (t.status === 'failed' && !t.pendingRetry);
   return members.length > 0 && members.every((t) => settled(t) && t.unexplained === 0) ? 'completed' : 'open';
+}
+
+/** Card readability lint (owner, 2026-12-12): a card is read by a person, so its words carry no ids, files, dates or codes; those live in needs.
+ *  Pure: takes the card's words, returns findings. check() raises each as a warn-mode rule; `cp.mjs lint` runs it before a card is written. */
+const LOOKUP = [
+  [/\b[TB]\d{1,4}\b/, 'a task id'], [/\bL\d{3,5}\b/, 'a ledger line id'], [/\bD\d{2,3}\b/, 'a decision id'], [/\bMM3-\d+/i, 'an MM3 run id'],
+  [/\b[\w.-]+\.(?:md|json|jsonl|py|ya?ml|parquet|html|csv|mjs|txt)\b/i, 'a file name'], [/\b(?:data|scripts|knowledge_pipeline|kit|demo)\/\S+/, 'a path'],
+  [/https?:\/\//i, 'a link'], [/\b[0-9a-f]{12,40}\b/, 'a commit id'], [/\b\d{4}-\d{2}-\d{2}\b/, 'a date'], [/\b\d{1,2}:\d{2}\b/, 'a clock time'],
+];
+export function cardLint(c) {
+  const out = [];
+  const flag = (rule, message, fix) => out.push({ rule, message, fix });
+  const fields = [['title', c.title], ['why', c.why], ...(c.steps ?? []).map((x, i) => [`step ${i + 1}`, x]), ...(c.acceptance ?? []).map((x, i) => [`criterion ${i + 1}`, x])]
+    .filter(([, v]) => typeof v === 'string' && v);
+  if (typeof c.title === 'string' && (/^[A-Z]\d+\b/.test(c.title.trim()) || /\b[TB]\d{1,4}\b/.test(c.title))) flag('card-code-in-title', `the title "${c.title.slice(0, 40)}" starts with a code or holds a task id`, 'say what the card produces, in plain words; plan codes live in the plan file');
+  const hits = [];
+  for (const [name, v] of fields) for (const [re, what] of LOOKUP) if (re.test(v)) { hits.push(`${name}: ${what}`); break; }
+  if (hits.length) flag('card-lookup-in-text', `words that need a lookup (${hits.slice(0, 4).join('; ')})`, 'move ids, files, dates and links to needs (--file) or the intake; keep the card in plain words');
+  if (c.why != null) {
+    if (typeof c.why !== 'string' || !c.why.trim()) flag('card-no-why', 'the why is empty', 'one or two plain sentences: who gains and what it unblocks');
+    else if (c.why.length > 200) flag('card-why-too-long', `the why is ${c.why.length} characters, limit 200`, 'keep one reason; the detail belongs in the plan file listed in needs');
+  }
+  if (Array.isArray(c.steps) && c.steps.length === 1) flag('card-one-step', 'a card with one step is a step, not a card', 'give 2 to 4 steps, each one output you could point to');
+  const noNum = (c.acceptance ?? []).map((a, i) => [a, i + 1]).filter(([a]) => typeof a === 'string' && !/\d/.test(a) && !/\(yes\/no\)/i.test(a)).map(([, i]) => i);
+  if (noNum.length) flag('card-criterion-no-number', `criterion ${noNum.join(', ')} has no number`, 'name the number and what it is out of ("x of N"), or end a plain fact with (yes/no)');
+  return out;
 }
 
 export function check(st, l) {
@@ -132,6 +158,11 @@ export function check(st, l) {
       if (!Array.isArray(l.acceptance) || !l.acceptance.length || l.acceptance.length > LIMITS.criteria || l.acceptance.some((a) => typeof a !== 'string' || !a)) {
         soft('no-acceptance', `a task lists 1 to ${LIMITS.criteria} acceptance criteria`, 'add "acceptance":["what must be true",...]');
       } else if (l.acceptance.some((a) => a.length > LIMITS.criterion)) soft('acceptance-too-long', `a criterion is over ${LIMITS.criterion} characters`, 'split it into two criteria');
+      for (const f of cardLint(l)) soft(f.rule, f.message, f.fix);
+      if (l.files != null && (!Array.isArray(l.files) || l.files.some((x) => typeof x !== 'string' || !x))) soft('bad-files', 'files is a list of paths', 'use --file <path>, once per file');
+      if (!l.intake) soft('no-intake', 'the card has no MM3 intake check', 'run the MM3 check on the card words, then add --intake MM3-<run>:pass');
+      else if (typeof l.intake.run !== 'string' || !['pass', 'fail', 'unsure'].includes(l.intake.result)) soft('bad-intake', 'intake names the MM3 run and its result', 'use --intake MM3-<run>:pass (or fail, unsure)');
+      else if (l.intake.result !== 'pass') soft('intake-not-passed', `the MM3 intake check says ${l.intake.result}`, 'rewrite the card words and check again');
       for (const n of l.needs ?? []) if (!st.tasks[n]) bad('unknown-need', `needs ${n}, which does not exist`, `append the task ${n} first (this also makes a dependency cycle impossible)`);
       if (l.wave) {
         if (!st.waves[l.wave]) bad('unknown-wave', `no wave "${l.wave}"`, 'append a "wave" line first');
@@ -202,6 +233,16 @@ export function check(st, l) {
       if (l.resolution === 'fixed' && t.status !== 'passed') soft('resolution-mismatch', '"fixed" means the task now passed', `status is ${t.status}; use "retry" or "pooled"`);
       if (l.resolution === 'retry' && t.status !== 'failed') soft('resolution-mismatch', '"retry" applies to a failed task', `status is ${t.status}`);
       return;
+    case 'reword': {
+      mustTask();
+      if (t.status === 'passed' || t.status === 'dropped') bad('bad-transition', `cannot reword a ${t.status} task`, 'finished work stays as it was written');
+      if ((l.steps != null || l.acceptance != null) && (t.status !== 'open' || t.attempts > 0)) bad('reword-locked', 'steps and acceptance are fixed once work has started', 'a bar is never moved after a start; reword only title, why, files and intake');
+      short('text', 400);
+      for (const f of cardLint({ title: l.title, why: l.why, steps: l.steps, acceptance: l.acceptance })) soft(f.rule, f.message, f.fix);
+      if (l.title != null) short('title', LIMITS.title);
+      if (l.intake != null && (typeof l.intake.run !== 'string' || !['pass', 'fail', 'unsure'].includes(l.intake.result))) soft('bad-intake', 'intake names the MM3 run and its result', 'use --intake MM3-<run>:pass');
+      return;
+    }
     case 'drop':
       mustTask();
       if (t.status === 'passed' || t.status === 'dropped') bad('bad-transition', `cannot drop a ${t.status} task`, 'passed work stays passed');
@@ -289,7 +330,7 @@ function commit(st, l) {
       st.tasks[l.task] = { id: l.task, n: st.n, title: l.title, why: l.why ?? '', acceptance: l.acceptance ?? [], skills: l.skills ?? [], severity: l.severity ?? null,
         blast: l.blast ?? null, priority: /^B\d+$/.test(l.task) ? priorityOf(l.severity, l.blast) : null, status: 'open', needs: l.needs ?? [], wave: l.wave ?? null,
         budget: l.budget ?? null, spent: 0, attempts: 0, fails: 0, unexplained: 0, pendingRetry: false, overBudget: false, who: null, proof: null,
-        steps: l.steps ?? [], step: 0, validator: l.validator ?? null, writes: l.writes ?? [], notes: [], lastTs: l.ts,
+        steps: l.steps ?? [], step: 0, files: l.files ?? [], intake: l.intake ?? null, validator: l.validator ?? null, writes: l.writes ?? [], notes: [], lastTs: l.ts,
         stage: l.stage ?? null, domain: l.domain ?? null, capability: l.capability ?? null, goal: l.goal ?? null };
       if (l.from && st.opps[l.from]) st.opps[l.from].status = 'promoted';
       break;
@@ -321,6 +362,10 @@ function commit(st, l) {
       t.unexplained = 0;
       t.pendingRetry = l.resolution === 'retry';
       st.postmortemIds.push(l.id);
+      break;
+    case 'reword':
+      for (const k of ['title', 'why', 'steps', 'acceptance', 'files', 'intake']) if (l[k] != null) t[k] = l[k];
+      if (l.steps != null) t.step = Math.min(t.step, l.steps.length);
       break;
     case 'drop':
       t.status = 'dropped';
@@ -463,16 +508,19 @@ export function brief(st, id) {
   const where = [t.stage, t.domain, t.capability, t.goal].filter(Boolean).join(' › ');
   if (where) out.push(`space    ${where}`);
   if (wv) out.push(`goal     ${wv.goal}`);
+  if (t.why) out.push(`why      ${t.why}`);
   if (skills.length) out.push(`skills   ${skills.join(', ')}`);
   if (t.validator) out.push(`validate ${t.validator}`);
   out.push(`state    ${shown(st, t)} · attempt ${t.attempts}${t.budget != null ? ` · spend ${t.spent}/${t.budget}` : ''}${t.priority ? ` · ${t.priority} (${t.severity}, ${t.blast})` : ''}`);
   t.steps.forEach((s, i) => out.push(`${i === 0 ? 'steps  ' : '       '}  ${i + 1}. ${s}${i < t.step ? '  done' : ''}`));
-  t.acceptance.forEach((a, i) => out.push(`${i === 0 ? 'accept ' : '       '}  ${i + 1}. ${fit(a, LIMITS.width - 12)}`));
+  t.acceptance.forEach((a, i) => out.push(`${i === 0 ? 'accept ' : '       '}  ${i + 1}. ${a}`));
   if (!t.needs.length) out.push('needs    none');
   t.needs.forEach((n, i) => {
     const d = st.tasks[n];
     out.push(`${i === 0 ? 'needs  ' : '       '}  ${n} ${shown(st, d)}${d.proof ? `  ${d.proof.type}:${String(d.proof.ref).slice(0, 12)}` : ''}  ${fit(d.title, 30)}`);
   });
+  (t.files ?? []).forEach((f, i) => out.push(`${i === 0 ? 'files  ' : '       '}  ${f}`));
+  out.push(t.intake ? `intake   MM3 ${t.intake.run} ${t.intake.result}` : 'intake   not checked');
   return out.join('\n');
 }
 
