@@ -13,7 +13,7 @@ Builder session [S3] (digit not confirmed). All numbers come from one command (r
 | 7 trait heads (51) | REASON | none named | - | unknown | - | - | - |
 
 ## Reasons (plain words)
-- Dial head: the judge says only whether a change went up or down on finance text. It says nothing about which dial fires or whether a condition is present (judges.tsv row 1; field_crosswalk_v0.csv truth_caveat). Covered: direction of change, 14 v0 rows, 0 in v1. Never measured: the dial value, presence, non-finance text.
+- Dial head: the judge says only whether a change went up or down on finance text. It says nothing about which dial fires or whether a condition is present (judges.tsv row 1; field_crosswalk_v0.csv truth_caveat). Covered: direction of change, 14 v0 rows, 0 in v1. Never measured: the dial value, presence, non-finance text. Written reason: the dial reader outputs dial values, and the only judge on disk labels direction of change, so the dial has NO judge; no bar is written for it and it is never scored until a judge for dial values exists.
 - Biodiversity direction: no outside set (judges.tsv row 3). Never measured.
 - Condition presence: MAVEN-FACT says whether an event is factual; that is a different question from "is this condition present". valid.jsonl on disk has 710 documents (bars.json key n_of_judge_set_on_disk, printed by build_bars.py); NOT used, no baseline written. No licence file on disk. Never measured.
 - Traits: judges.tsv row 7 names no judge. Never measured (all 51).
