@@ -1,0 +1,17 @@
+# Fail review: every failed card gets one
+
+A fail is a result, not an end. Within the same turn the main session writes ONE note on the card that answers five short questions, then files the next card. Keep each answer to one plain sentence.
+
+1. What failed? The acceptance line and the number against its bar.
+2. Why? Name the cause class, one of: **design** (the test or the bar was wrong), **method** (the thing under test does not work), **data** (the data cannot answer it), **report** (a slip in a write-up, numbers fine), **claim** (we wrote something the evidence does not show).
+3. Was it predictable? Say what check, run before the blind check, would have caught it.
+4. Fix: the next card (title, plain), or "none: result stands". A fix never reruns the same test hoping for a different number.
+5. Guard: one concrete change so the cause cannot repeat (a line in a skill, a check script, a rule). If none is possible, say why.
+
+Rules
+- Never move a bar after results. A changed bar is a new card.
+- Before any blind check on a card that covers a set (readers, pages, texts, rows), list every member of the set first and mark each yes or no yourself. The checker should find nothing new.
+- Never write a claim of approval, confirmation or measurement that no line in the ledger shows.
+- A blind check that fails only on write-up slips: correct the write-up, record the cause class as report, and do not call the result a method fail.
+- Fails twice: stop and bring the owner one question and a recommendation.
+- Add the lesson to LESSONS_LEARNED.md when the guard is a rule others must follow.

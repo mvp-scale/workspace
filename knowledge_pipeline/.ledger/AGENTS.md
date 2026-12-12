@@ -41,6 +41,9 @@ Judging someone else's task: `node cp.mjs verdict T7 --result pass|fail --who <y
 - Name the shared space on every task when the project has a journey: `--stage`, `--domain`, `--capability`, `--goal`, using ids from the contract. An id the contract does not hold is refused.
 - What comes first is set only at a ceremony, by a focus line with its reason: `node cp.mjs focus --order <capability or domain> --evidence <type:ref> "why it matters more now"`.
 
+## When a card fails
+Write a fail review in the same turn (`methods/fail-review.md`): what failed, cause class, what would have caught it, the next card, and one guard. Before a blind check on any card that covers a set, list every member yourself first.
+
 ## Writing acceptance criteria
 
 Every task carries its acceptance criteria and is judged against them in their own words, so write them to be judged. The card-level method is `methods/acceptance-criteria.md` (one "FAIL if" test per line, with a number and what it is out of); the classifier method is the `acceptance-criteria` skill. The core:
