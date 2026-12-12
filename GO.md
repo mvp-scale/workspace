@@ -4,6 +4,12 @@ STATUS 2026-12-11 (read this first; ledger to L4210)
 ## Next
 Nothing is startable without the owner. Read the page, report the asks once.
 
+## Loop tick (alignment check, owner 2026-12-11)
+1. Run `python3 knowledge_pipeline/kit/live/align_check.py --write` (free, no model). It checks the page against the ledger file, the handoff position, finished-but-not-closed tasks, the seven stages' measured gates, and the queue. It writes `knowledge_pipeline/runs-live/align.txt`.
+2. All OK, or DRIFT only on owner-held items (close-out of B1, T230, T256, T272): quiet tick, re-arm, change nothing.
+3. Any new DRIFT: ask MM3 for guidance with `class knowledge_pipeline/kit/live/align_mm3.yaml` (hosted, plan text only; about 2 cents). Cite the MM3 id. The script is the source of truth; MM3 got the finished-but-not-closed line wrong once (MM3-0927 Q4), so never close or change anything on MM3 alone.
+4. Fix only what is in-method and undoable; list owner asks once.
+
 STATUS 2026-12-09 night (read this first; ledger L4100 to L4184; the loop is STOPPED on purpose, /go restarts it)
 - Owner priority (his words, 2026-12-09): get the knowledge pipeline working again; many gap cards were lofty or leftovers; the owner calls most of these easy yeses; do not ask when the answer is obvious and undoable.
 - Done this session: filed gap cards from the Fable plan gap list (T248 parent, T251 to T267) and the 41 lost viewer items (T250 parent, T268 to T273). Ran one captain wave (crew files kept in knowledge_pipeline/integration-2026-12-05/gap-wave-2026-12-09/, crew-1 to crew-4; Haiku checks found a few wrong line numbers, so crew recommendations are PROVISIONAL). Owner agreed to triage: dropped T251, T254, T255, T259, T260, T261, T263, T264, T266, T273; PARKED (blocked) T252, T253, T257, T258, T262, T265, T267, T268, T269, T270, T271 as not needed to get the pipeline working (reopen later). T249 (seven gates never read) step 1 done: none has a measuring script; step 2 needs a Sonnet builder and the owner's cost yes.

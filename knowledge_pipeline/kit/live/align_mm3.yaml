@@ -1,0 +1,47 @@
+mak:
+  goal: The pipeline work shown in align.txt is aligned to its stated target
+  depth: quick
+  where: [knowledge_pipeline/runs-live/align.txt]
+  ask:
+    concerns:
+      target:
+        family: correctness
+        pass: yes
+        1: Does `align.txt` show the page and the ledger file at the same line?
+        2: Does `align.txt` show every one of the seven stages with at least one measured gate?
+        3: Does `align.txt` show the queue idle only because it waits on the owner?
+      drift:
+        family: correctness
+        pass: no
+        4: Does `align.txt` report a task that is finished but not closed?
+        5: Does `align.txt` report a handoff that is far behind the ledger?
+        6: Does `align.txt` report any check that could not run?
+      guidance:
+        family: done
+        pass: yes
+        7: Does every DRIFT line in `align.txt` name the task or file to act on?
+        8: Can each DRIFT line in `align.txt` be fixed without live pipeline code?
+        9: Does each DRIFT line in `align.txt` have an owner who can fix it?
+    decisions:
+      severity:
+        pass: [none, low]
+        10:
+          scale: How serious is the worst drift in align.txt?
+          levels: [none, low, medium, high, critical]
+      route:
+        pass: [aligned]
+        11:
+          choice: What should the loop do next?
+          options: [aligned, fix-now, ask-owner]
+      scope:
+        pass: [enough]
+        12:
+          choice: Can this be answered from the file shown?
+          options: [enough, partial, missing]
+mdl:
+  why: validate
+  area: build
+  stage: review
+  change: config
+  risk: low
+  problem: Keep the loop aligned to the north star, judged on the free alignment report
