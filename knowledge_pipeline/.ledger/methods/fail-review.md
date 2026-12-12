@@ -15,3 +15,4 @@ Rules
 - A blind check that fails only on write-up slips: correct the write-up, record the cause class as report, and do not call the result a method fail.
 - Fails twice: stop and bring the owner one question and a recommendation.
 - Add the lesson to LESSONS_LEARNED.md when the guard is a rule others must follow.
+- Before filing a card, test its bar against numbers already on file. If the answer is already certain (T302 needed "0 answers differ" while the best store missed 14 of 142), do not file it: record the result and the next question instead.
