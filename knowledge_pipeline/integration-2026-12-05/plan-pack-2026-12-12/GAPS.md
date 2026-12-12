@@ -44,3 +44,11 @@ Wrong, do not rely on the row as written:
 - G15: "developments fail ECB+ three times" omits that the tuned threshold scores 0.8537 against 0.7776 for headline-only (L3043); read the row with that.
 Unsure (not found in the cited line): "0 promotions ever" (one run only); G14 "replay differs by Python env" (cause not in the receipt); "158 of 162 ids"; "26 resources, 0 earn a row"; G3 "69/69 not attached" (not in L2795).
 No receipt or no line id: G4, G11, G20, G26, and the "F run.json" cells with no path.
+
+## Added after the owner's end-to-end target (TARGET.md), 2026-12-12; receipts: TARGET.md, owner words L4294
+| # | Stage | What is missing | Close with | Size | Covered |
+|---|---|---|---|---|---|
+| G28 | Knowledge | compaction never measured: articles in to developments out, stored size, what is lost | tool (scoring) | low | no |
+| G29 | Decision | no pull-out test: questions answered from the compact store versus from raw articles | tool plus public QA-style set (INFERRED) | med | no |
+| G30 | Knowledge | sagas across time need the cross-window id store (G16) | tool (store) | med | no |
+| G31 | Read | raw-text retention: 7 days in the news queue; the point where raw text may be dropped is not defined; owner policy | owner and tool | low | no |
