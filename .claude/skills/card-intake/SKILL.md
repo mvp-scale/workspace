@@ -33,6 +33,21 @@ Task ids (T12, B3), line ids (L4302), decision ids (D77), MM3 ids, file names, p
 5. File it: `node cp.mjs add <id> --title ... --why ... --step ... --acceptance ... --needs <card> --file <path> --intake MM3-<run>:pass --stage ... --domain ... --capability ... --goal ... --who <you>`.
 6. Fixing an open card: `node cp.mjs reword <id> "<reason>" ...` (same flags). Steps and acceptance can be reworded only before the first start. Finished cards are never reworded.
 
+
+## Group before you file (owner, 2026-12-12)
+A card is never filed alone. Before filing, list the cards that share one context and file them as a lane:
+- **Lane = one stage and capability** (the board groups cards by Stage, then Capability; set `--stage --domain --capability --goal` on every card). Cards in a lane share the same data, files and vocabulary, so one agent loads that context once and works the lane in order.
+- **Order the lane by what each card produces.** The next card needs the previous card's output; say so in words in the card ("waits for: ..." comes from `--needs`).
+- **Steps follow the content, not a habit.** Count the outputs the card produces: that is the step count (2 to 4). If every card you write has three steps, you are splitting by verb. A card that is really a lane of outputs becomes several cards.
+- **Cards in different lanes do not share steps.** Never fold a second capability into a card to save a card.
+
+## Acceptance reads alone (owner, 2026-12-12)
+A person must be able to mark each line pass or fail without opening another card or file, and without a glossary.
+- No term that needs defining: write "2 times the margin of error", not "2 SE"; "stories the reader has never seen", not "sealed slice"; "a reader that always guesses the most common topic", not "baseline".
+- One printed number or yes/no fact per line, with what it is out of ("80 of every 100").
+- The bar's numbers are copied from the plan, not changed. A bar for a card that has started is never reworded; rebook the card instead (`drop`, then `add` with the same numbers, saying so in the note).
+- Do not point at another card: if line 2 only makes sense after line 1, they are one test or two steps.
+
 ## Close-out
 After the work, the verdict comes from a different agent against each criterion in its own words, with the run's saved output as evidence. Criteria written this way can be replayed by MM3 over that output.
 
