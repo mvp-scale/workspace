@@ -1,0 +1,30 @@
+# T299 step 1: same-byte rival on window 107 (builder [S?], 2026-12-12)
+Internal test, NOT outside truth: questions are made by a string rule from the article's own headline, the rival is a first-sentences copy, nothing is checked against any outside source. Step 1 only: the STORE IS NOT SCORED. `check_register.py T299` printed `OK: T299 row complete`. CPU only; no ledger write, commit, hosted call, mm3, GPU, service. SEAL files not read. No article text printed.
+
+## Story set
+Window 107 only (/workspace/demo/mockups/structure-live/runs-e2e-107/trace/a/*.json): 54 articles, 54 story keys (journal.story_key.title), 20 distinct sources. Articles in a story key with 2+ distinct publishers (source, lower-cased and trimmed): 0 of 54. So the "claims shared across publishers" half of the card cannot be tested on this window. T287 batch (300 stories, 201 from 2+ publishers) has no claims or store; building one needs the T288 claim extraction, not only build_store.py, so not done (gap).
+
+## Rule (fixed before counting)
+- Slot terms: first and last content token of the headline (letters only, 4+ chars, not in a fixed stop list in rival.py). Needs 2 distinct terms: 1 of 54 headlines has fewer, skipped. n = 53 questions.
+- Question: the headline with those two terms hidden. Answered by a text if both terms appear as whole words, case-insensitive.
+- Rival text: first whole sentences of the article BODY (text minus its leading headline; the text of all 54 starts with the headline, which would make the question trivial) up to the story's byte entry in store-D8.json (rule D, 8 claims per article, existing file, no rebuild).
+- Hard negatives: 53, one per question, the question against another story's rival (random.Random(299)).
+- Deviation, disclosed: first run with whole sentences only gave rival 48,900 B against a 67,413 B budget (same score). I then added a fill step (cut the next sentence at the byte limit). Primary = fill variant (T299_FILL=1). No store score existed when this was done.
+
+## Numbers (rival-summary-fill.json in /workspace/data/probe-runs-v2/t299/)
+- Rival score (body only, primary): 29 of 53 = 0.5472, SE = sqrt(p(1-p)/n) = 0.0684. First term found 39/53, last term 32/53.
+- Whole-sentence rival gave the same 29 of 53 (rival-summary.json).
+- Variant with the headline kept in the rival text: 53 of 53 (1.0), trivial, not used.
+- Hard negatives answered by the rival: 0 of 53.
+- Bytes (53 questions): store D8 67,413 B; rival 51,040 B (fill). 26 stories have a whole body shorter than their store entry (rival = whole body, so the rival is smaller there); 27 are cut at the budget. So the rival is NOT exactly same-byte; it is capped at the body size. Whole-sentence variant 48,900 B.
+- Discordant share d: not measured (needs the store's per-question answers).
+
+## Commands
+`CUDA_VISIBLE_DEVICES= /workspace/models/embed-zs/.venv/bin/python -I -B rival.py` and the same with `T299_FILL=1`, each run twice, outputs identical (cmp). Plus a one-off count script for 2+ publishers (54 / 54 / 0) and a count of stories under budget (26/27).
+
+## READ vs INFERRED
+READ (from commands): all counts and bytes above; article_line.source and story_key fields; D8 per-article bytes (store-D8.json entry length).
+INFERRED: that the headline-slot rule stands in for "main fact" (not shown); that source strings equal publishers; that hitting two words in the rival means the fact is kept (a word match, not an answer check). Context7: not used, only standard library re/json/random.
+
+## Not done
+Store scoring, discordant share, T287 store, ledger, commit, mm3, any outside-truth check.
