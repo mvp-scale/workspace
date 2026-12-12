@@ -1249,15 +1249,17 @@ function engineFront(steps) {
   const bar = (D.engine.card && D.engine.card.bar) || 0.8, M = (D.engine.measures || []).filter((x) => x.field && x.agree != null);
   const vs = []; M.forEach((x) => { if (!vs.includes(x.version)) vs.push(x.version); });
   const key = (x) => `${x.field}|${x.version}`, cell = {}; M.forEach((x) => { if (!cell[key(x)] || String(x.ts) > String(cell[key(x)].ts)) cell[key(x)] = x; });
+  /* Owner 2026-12-12: only the most recent versions are columns, so the table never grows a scroll bar; older readings stay on each gate. */
+  const SHOW = 4, shown = vs.slice(-SHOW);
   const fields = []; M.forEach((x) => { if (!fields.includes(x.field)) fields.push(x.field); });
   const latest = (f) => { const have = vs.filter((v) => cell[`${f}|${v}`]); return have.length ? cell[`${f}|${have[have.length - 1]}`] : null; };
   const clear = fields.filter((f) => { const l = latest(f); return l && l.lo != null && l.lo >= bar; }), below = fields.filter((f) => !clear.includes(f));
   const ms = TR && TR.models ? TR.models : [], adopted = ms.filter((m) => modelMarks(m)[4]).length;
   const pct = (v) => `${Math.round(v * 1000) / 10}%`;
-  const head = h('tr', null, h('th', { text: 'What it reads' }), vs.map((v) => h('th', { text: v })), h('th', { text: `Latest low end vs ${pct(bar)} bar` }), h('th', { text: 'Change from the version before' }));
+  const head = h('tr', null, h('th', { text: 'What it reads' }), shown.map((v) => h('th', { text: v })), h('th', { text: `Latest low end vs ${pct(bar)} bar` }), h('th', { text: 'Change from the version before' }));
   const rows = fields.map((f) => { const l = latest(f), have = vs.filter((v) => cell[`${f}|${v}`]), prev = have.length > 1 ? cell[`${f}|${have[have.length - 2]}`] : null, ok = l && l.lo != null && l.lo >= bar;
     return h('tr', null, h('td', null, h('b', { text: f.replace(/_/g, ' ') })),
-      vs.map((v) => { const c = cell[`${f}|${v}`]; return h('td', null, c ? h('button', { class: 'link', title: `${c.value} Ledger ${c.line}.`, style: `color:${c.lo != null && c.lo >= bar ? 'var(--good)' : 'var(--stop)'}`, text: pct(c.agree), onclick: () => open('gate', c.gate) }) : h('span', { class: 'mt', text: '·' })); }),
+      shown.map((v) => { const c = cell[`${f}|${v}`]; return h('td', null, c ? h('button', { class: 'link', title: `${c.value} Ledger ${c.line}.`, style: `color:${c.lo != null && c.lo >= bar ? 'var(--good)' : 'var(--stop)'}`, text: pct(c.agree), onclick: () => open('gate', c.gate) }) : h('span', { class: 'mt', text: '·' })); }),
       h('td', null, h('span', { class: `pill t-${ok ? 'good' : 'stop'}`, text: l.lo == null ? `no range, ${pct(l.agree)}` : `${pct(l.lo)} ${ok ? 'clears' : 'below'}` })),
       h('td', { class: 'mt', text: prev ? `${l.agree - prev.agree >= 0 ? '+' : ''}${Math.round((l.agree - prev.agree) * 1000) / 10} points (${prev.version} to ${l.version})` : 'first reading, nothing to compare' })); });
   const kinds = { model: [], tool: [], pack: [] }; steps.forEach((a) => { (kinds[a.kind] || (kinds[a.kind] = [])).push(a); });
@@ -1265,8 +1267,8 @@ function engineFront(steps) {
   const stbl = (t, as, what) => h('div', { class: 'card', style: 'padding:10px 12px;min-width:0' }, h('b', { text: `${t} (${as.length})` }), h('div', { class: 'mt', text: what }), as.length ? h('table', { class: 'tt' }, h('tr', null, ['Step', 'Stage', 'Median', 'Answers last window'].map((x) => h('th', { text: x }))), as.map(srow)) : h('div', { class: 'mt', text: 'None in the live chain.' }));
   return h('div', { class: 'sec' },
     h('h2', { text: `${adopted ? adopted : 'No'} model${adopted === 1 ? ' is' : 's are'} adopted. ${clear.length} of ${fields.length} measured fields clear the ${pct(bar)} bar on their low end.` }),
-    h('p', { class: 'sub', text: `${below.length ? `Below the bar: ${below.map((f) => f.replace(/_/g, ' ')).join(', ')}. ` : ''}Scores are agreement with the teacher model (Sonnet), not accuracy: there is no human truth set. Click any score to open its gate and the ledger line behind it.` }),
-    h('div', { class: 'wrapx', style: 'overflow-x:auto' }, h('table', { class: 'tt' }, head, rows)),
+    h('p', { class: 'sub', text: `${below.length ? `Below the bar: ${below.map((f) => f.replace(/_/g, ' ')).join(', ')}. ` : ''}Scores are agreement with the teacher model (Sonnet), not accuracy: there is no human truth set. Click any score to open its gate and the ledger line behind it.${vs.length > SHOW ? ` Showing the latest ${SHOW} of ${vs.length} versions; older readings stay on each gate.` : ''}` }),
+    h('div', { class: 'wrapx' }, h('table', { class: 'tt', style: 'width:100%' }, head, rows)),
     h('h2', { text: 'What runs in the chain, models apart from tools', style: 'margin:16px 0 6px;font-size:14px' }),
     h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;align-items:start' },
       stbl('Trained models', kinds.model || [], 'Learned from labels; these are what gets adopted.'), stbl('Fixed tools', kinds.tool || [], 'Rules and code, nothing to train.'), stbl('Packs', kinds.pack || [], 'Word lists and reference data.')));
