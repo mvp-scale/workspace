@@ -195,13 +195,15 @@
   },
   {
    "set": "A1 300-story pilot pool",
-   "size": "300 stories (not yet frozen)",
-   "scored_by": "none",
+   "size": "300 stories frozen 2026-12-12 (stories.jsonl sha256 04e323cb625c5004b19a3638b1661c2a52905ff8e24572cda84, queue_rows.sqlite sha256 70e4e6ea650a62d3908fb244, mode 444) in data/probe-runs-v2/t287-pilot/",
+   "scored_by": "T287: read in 11.12 min; 201 stories in 99 keys have 2 or more publishers (L4413, verdict L4418)",
    "ledger_lines": [
-    "L4308"
+    "L4408",
+    "L4413",
+    "L4418"
    ],
    "status": "unspent",
-   "note": "must be hashed into data/ before the run (T287 acceptance); text expires after 7 days"
+   "note": "frozen, read-only; text expires from the queue after 7 days but the frozen copy stays in data/. Not a scoring set: the pilot timed reading, no labels scored."
   }
  ],
  "packages": [
@@ -454,6 +456,23 @@
    "bar": "beat the best baseline in each design by at least 0.03 pooled with the paired interval above 0; ECB+ test never scored by this card",
    "spends": [],
    "one_shot": false
+  },
+  {
+   "id": "T282",
+   "ledger_line": "L4391",
+   "title": "Fix each reader's judge, baseline and bar before scoring",
+   "judge": "per reader, the judge named in integration-2026-12-05/t181-judges/judges.tsv; a reader with no judge on disk is written as no judge, never measured",
+   "metric": "readers (of 7) with judge, measure, item count, guess baseline and bar written, or a written no-judge reason",
+   "n": 7,
+   "baseline": {
+    "value": 0,
+    "source": "judges.tsv has the columns head, judge, on_disk_path_or_-, licence_or_unknown, covers, gap only: no baseline or bar for any of the 7 heads, so 0 of 7 are complete today",
+    "command": "head -1 knowledge_pipeline/integration-2026-12-05/t181-judges/judges.tsv"
+   },
+   "bar": "each of the 7 readers has judge, measure, item count, guess baseline and bar (baseline plus 2 times its margin of error) written before its run, or a written no-judge reason",
+   "spends": [],
+   "one_shot": false,
+   "pending": []
   }
  ]
 }

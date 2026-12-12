@@ -1,0 +1,187 @@
+[
+ {
+  "status": "REASON",
+  "judge": "SENTiVENT (change direction only)",
+  "measure": "direction of change (increase or decrease roles) of an event; does NOT label the dial or whether the condition is present",
+  "n": null,
+  "baseline": null,
+  "bar": null,
+  "reason": "The only judge labels the direction of a change on finance text. It says nothing about which of the 11 dials fires or whether a condition is present (judges.tsv row 1, field_crosswalk v0 truth_caveat). Direction is the job of the direction tool, not this head.",
+  "covers": "direction of change only (14 crosswalk v0 rows; v1 has 0)",
+  "never_measured": "dial value; condition presence; any non-finance text",
+  "reader": "condition dial head (t105-dial-head, 11 dials, 92 rows)",
+  "licence_as_table_states": "annotations CC BY 4.0 (LICENSE); news text excluded as third-party; project: scoring only (LICENCE.txt)",
+  "table_judge": "SENTiVENT (change direction only)",
+  "table_covers": "14 rows in crosswalk v0 (civil_liberties, energy_fuel, prices, social_division); v1 has 0",
+  "table_gap": "v0 caveat: says nothing about the dial or presence; finance text"
+ },
+ {
+  "status": "FULL (one kind of six)",
+  "judge": "SENTiVENT (unified_sentence, train+validation+test)",
+  "measure": "job_security kind only: does the sentence carry an Employment event (any subtype)? MY WORKING DEFINITION, INFERRED from judges.tsv row 2 ('Employment events') and s04p_proxy.py:76 which maps job_security to Employment/Start; owner may fix a narrower one before any run",
+  "n": 6883,
+  "per_split_n": {
+   "train": 5475,
+   "validation": 681,
+   "test": 727
+  },
+  "label_counts": {
+   "no_employment_event": 6681,
+   "employment_event": 202
+  },
+  "employment_subtype_counts": {
+   "Start": 115,
+   "None": 43,
+   "Compensation": 25,
+   "End": 56
+  },
+  "baseline": {
+   "majority_label": "no_employment_event",
+   "majority_count": 6681,
+   "p": 0.9707,
+   "se": 0.002,
+   "bar": 0.9747
+  },
+  "covers": "job_security only",
+  "never_measured": "air_pollution, biodiversity_loss, civil_unrest, cyber_insecurity, disruption: no judge named on disk",
+  "reader": "pulse kind heads (pulse_kind_heads_v2: 6 kinds)",
+  "licence_as_table_states": "annotations CC BY 4.0 (LICENSE); news text excluded as third-party; project: scoring only (LICENCE.txt)",
+  "table_judge": "SENTiVENT",
+  "table_covers": "job_security only (Employment events)",
+  "table_gap": "air_pollution, biodiversity_loss, civil_unrest, cyber_insecurity, disruption: no judge named for them on disk"
+ },
+ {
+  "status": "REASON",
+  "judge": "none",
+  "measure": "none",
+  "n": null,
+  "baseline": null,
+  "bar": null,
+  "reason": "No outside set is named for biodiversity_loss direction (judges.tsv row 3: path '-', 'no outside set').",
+  "covers": "nothing",
+  "never_measured": "everything",
+  "reader": "biodiversity_loss direction head",
+  "licence_as_table_states": "unknown",
+  "table_judge": "-",
+  "table_covers": "-",
+  "table_gap": "no outside set"
+ },
+ {
+  "status": "REASON",
+  "judge": "MAVEN-FACT (factuality; scoring only), on disk",
+  "measure": "whether an event is factual (CT+ etc. on Wikipedia text); NOT any listed condition",
+  "n": null,
+  "n_of_judge_set_on_disk": {
+   "valid.jsonl documents": 710
+  },
+  "baseline": null,
+  "bar": null,
+  "reason": "The judge labels event factuality, not whether a condition is present. It is not the listed conditions (judges.tsv row 4 gap) and no licence file is on disk. A baseline on its labels would score a different question.",
+  "covers": "nothing of the condition presence head",
+  "never_measured": "condition presence",
+  "reader": "condition presence head (head_condition_presence)",
+  "licence_as_table_states": "unknown",
+  "table_judge": "MAVEN-FACT (factuality); scoring only",
+  "table_covers": "whether an event is factual, Wikipedia text",
+  "table_gap": "not the listed conditions; no licence file on disk"
+ },
+ {
+  "status": "FULL (half of the measure)",
+  "judge": "CheckThat! subjectivity (English), gold_T30.json",
+  "measure": "subjective vs objective sentence, used as a proxy for the story types 'opinion' (SUBJ) and 'happened' (OBJ)",
+  "n": 2076,
+  "label_counts": {
+   "SUBJ": 745,
+   "OBJ": 1331
+  },
+  "tsv_split_label_counts": {
+   "train_en": {
+    "SUBJ": 298,
+    "OBJ": 532
+   },
+   "dev_en": {
+    "SUBJ": 240,
+    "OBJ": 222
+   },
+   "dev_test_en": {
+    "OBJ": 362,
+    "SUBJ": 122
+   },
+   "test_en_labeled": {
+    "OBJ": 215,
+    "SUBJ": 85
+   }
+  },
+  "baseline": {
+   "majority_label": "OBJ",
+   "majority_count": 1331,
+   "p": 0.6411,
+   "se": 0.0105,
+   "bar": 0.6622
+  },
+  "covers": "happened and opinion, as a proxy only",
+  "never_measured": "announced and forecast (none in the judge); subjectivity is not story type. Licence is non-commercial (CC BY-NC-SA 4.0). MAVEN-FACT (factuality) not used here: unknown licence, different question",
+  "reader": "story type head (head_story_type, v6b story type)",
+  "licence_as_table_states": "CheckThat CC BY-NC-SA 4.0 (non-commercial); MAVEN-FACT unknown",
+  "table_judge": "CheckThat subjectivity; MAVEN-FACT; scoring only",
+  "table_covers": "happened and opinion as proxy",
+  "table_gap": "announced and forecast: none; subjectivity is not story type"
+ },
+ {
+  "status": "FULL",
+  "judge": "MN-DS (IPTC level-1 topic), DEV slice of the T274 freeze",
+  "measure": "IPTC level-1 topic of the article (category_level_1)",
+  "split_used": "DEV (dev.ids, T274 freeze). This is NOT SEAL-A and NOT SEAL-B; seal-a.ids and seal-b.ids were never opened.",
+  "n": 1084,
+  "dev_ids_in_file": 1084,
+  "label_counts": {
+   "society": 175,
+   "human interest": 140,
+   "politics": 133,
+   "sport": 110,
+   "science and technology": 97,
+   "conflict, war and peace": 93,
+   "religion and belief": 78,
+   "health": 58,
+   "environment": 49,
+   "education": 47,
+   "labour": 45,
+   "crime, law and justice": 24,
+   "disaster, accident and emergency incident": 22,
+   "economy, business and finance": 6,
+   "lifestyle and leisure": 3,
+   "arts, culture, entertainment and media": 3,
+   "weather": 1
+  },
+  "baseline": {
+   "majority_label": "society",
+   "majority_count": 175,
+   "p": 0.1614,
+   "se": 0.0112,
+   "bar": 0.1838
+  },
+  "covers": "topic on 2019 news",
+  "never_measured": "text terms unconfirmed; 2019 articles only; thin DEV topics (economy, lifestyle, arts, weather)",
+  "reader": "topic head (v6b student, sparse_heads_v3)",
+  "licence_as_table_states": "labels CC BY 4.0 per kit/live/loop_permissions.json:53 (no licence file on disk); article-text terms unconfirmed; scoring only",
+  "table_judge": "MN-DS; scoring only",
+  "table_covers": "IPTC topic, 10917 articles from 2019",
+  "table_gap": "old news; text terms unconfirmed"
+ },
+ {
+  "status": "REASON",
+  "judge": "none",
+  "measure": "none",
+  "n": null,
+  "baseline": null,
+  "bar": null,
+  "reason": "judges.tsv row 7: no judge named for the 51 trait heads (path '-', 'candidates file names no judge').",
+  "covers": "nothing",
+  "never_measured": "all 51 traits",
+  "reader": "trait heads (traits_heads_v0, 51 linear heads)",
+  "licence_as_table_states": "unknown",
+  "table_judge": "-",
+  "table_covers": "-",
+  "table_gap": "candidates file names no judge"
+ }
+]
