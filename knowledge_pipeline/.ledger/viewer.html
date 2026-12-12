@@ -703,17 +703,14 @@ function work() {
     h('p', { class: 'mt', text: 'Idle is measured against the data build time, not the clock now. A task finished by evidence but not closed stays in progress until closed; the ledger cannot edit lines.' }));
   /* Kanban front (owner L4037): Waiting, Ready, In progress, Needs you, in flow order. A card opens its task sheet. */
   const rdy = [...G.ready].sort((a, b) => (a.next || 0) - (b.next || 0)), nxt = rdy[0] || G.live[0];
-  /* Owner 2026-12-12: a tile says what the card produces, why, how many steps, what it waits for in words, and whether MM3 checked its wording.
+  /* Owner 2026-12-12: a tile is compact: the title, its id and steps done. All detail (why, steps, acceptance, needs, files, MM3 check) is in the side panel.
      Cards are grouped by stage then capability (shared context), never listed flat. */
   const stageIx = (t) => { const i = D.journey.findIndex((s) => s.id === t.stage); return i < 0 ? 99 : i; };
   const spaceOf = (t) => `${STG[t.stage]?.name ?? 'No stage'} \u203a ${CAP[t.capability]?.name ?? t.capability ?? 'no capability'}`;
-  const kcard = (t) => { const n = t.steps.length, d = t.steps.filter((x) => x.done).length, wait = t.needs.filter((x) => x.label !== 'Passed');
+  const kcard = (t) => { const n = t.steps.length, d = t.steps.filter((x) => x.done).length;
     return h('button', { class: `tc t-${tone(t)}`, style: 'width:100%;text-align:left;margin-bottom:6px', onclick: () => open('task', t.id) },
       h('div', { class: 'ti', text: t.title }),
-      t.why ? h('div', { class: 'mt', style: 'display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:2px 0', text: t.why }) : null,
-      h('div', { class: 'mt', text: `${n ? `${d} of ${n} steps` : 'no steps written'} \u00b7 MM3 wording check: ${t.intake ? t.intake.result : 'not run'}${t.who ? ` \u00b7 ${t.who}` : ''} \u00b7 ${ageTxt(t)}` }),
-      wait.length ? h('div', { class: 'mt', text: `Waits for: ${wait.map((x) => x.title).join('; ')}` }) : null,
-      h('div', { class: 'mt', style: 'opacity:.6', text: t.id })); };
+      h('div', { class: 'mt', text: `${t.id} \u00b7 ${n ? `${d} of ${n} steps` : 'no steps written'}` })); };
   const kcol = (lbl, ts, tone2, why) => { const sorted = [...ts].sort((a, b) => stageIx(a) - stageIx(b) || spaceOf(a).localeCompare(spaceOf(b)) || nid(a) - nid(b)), groups = new Map();
     for (const t of sorted) { const k = spaceOf(t); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); }
     return h('div', { class: `col t-${tone2}`, style: 'min-width:0' }, h('h3', null, h('i'), lbl, h('span', { class: 'num', text: ts.length })), h('div', { class: 'mt', style: 'margin:-4px 0 6px', text: why }),
