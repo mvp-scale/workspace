@@ -1,0 +1,11 @@
+# T274 scoring rule (written before any scoring run)
+READ = read from the file:line named. INFERRED = my reading.
+
+1. Answered: an item counts as answered if the registered reader answers it (does not abstain). READ L3675 (answered = 238 of 372 held-out; registered reader = re-ranker plus calibrated line 633) and L4259 acceptance (answered share). Which reader build is "registered" is not restated here: INFERRED from L3675.
+2. Right: right means either of the reader's top two guesses equals the human IPTC level-1 label (`category_level_1` in train.jsonl). READ L4247 (D74: "either of two guesses counts"), L4259.
+3. Bar (owner D74): right on answered >= 0.80 AND answered share >= 0.70. READ L4247 (0.80, "about 70 percent or more answered"), L4259 (FAIL if right on answered < 0.80 or answered share < 0.70). The 0.70 is "about" in L4247; L4259 makes it a hard FAIL line. INFERRED: use 0.70 hard, as L4259 does.
+4. Baseline: result must also be above the DEV guess baseline (READ L4259): DEV majority guess 0.1614 (society), DEV two-guess chance 0.2906 (society + human interest). Computed in freeze_t274.py, see report.md.
+5. "Human interest" label: READ L755: gold human interest has no topic of ours by design (IPTC catch-all), so it is excluded from scoring and reported separately; the mapping is not changed. INFERRED: apply the same here (items labelled human interest are left out of the right-on-answered and answered-share denominators and are reported on their own line). Caveat: L755 was written for the older v6b-student mapping; the owner has not restated it for D74. The DEV two-guess baseline above still includes human interest items as counted (it is the second most common label); recompute without them if the exclusion is applied.
+6. SEAL-A is scored once, by T275 (READ L4259 steps: "One prediction, one run on SEAL-A", "mark SEAL-A spent"). After that run SEAL-A is SPENT: no re-run, no re-tuning against it. Cut-off is picked on DEV only (READ L4259).
+7. SEAL-B is scored once, by T277 (READ L4261: "One SEAL-B run for the survivors"; ablations on DEV only).
+8. Pass line stated in the ledger before any run (READ L4276 prediction, L4258 acceptance). No bar is moved after results (READ /workspace/CLAUDE.md).
