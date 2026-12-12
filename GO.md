@@ -5,6 +5,11 @@ STATUS 2026-12-11 (read this first; ledger to L4222)
 ## Next
 Nothing is startable without the owner. Read the page, report the asks once.
 
+Checks queued by the Opus review of the seven waiting items (owner 2026-12-11 asked for it; report /tmp/claude-0/s/350354876350/scratchpad/opus-challenge-7.md, may be gone, the ledger notes L4226 and L4227 hold the corrections). Do these before recording any decision on T152, T176, T179:
+1. Count MN-DS ids never used in a scored run, per level-1 topic: is there a clean slice with at least 30 answered per half (L2559)? Local CPU, no article text leaves the machine.
+2. MM3 on ledger and plan excerpts only: T152 scoring rule (L2540, L2548, L2724, L1209, L755); T176 READINGS in ledger_split.py:1-22 need the owner's own yes; IPTC level 2 only as provisional vocabulary (accuracy 0.25 to 0.34); pausing C2 loses no scored result (L3023, queue.yaml).
+3. T176 is the sim page resource-ledger wording (R7) plus two READINGS: checked, not the receipt wording. Back to the owner with the text quoted.
+
 ## Loop tick (alignment check, owner 2026-12-11)
 1. Run `python3 knowledge_pipeline/kit/live/align_check.py --write` (free, no model). It checks the page against the ledger file, the handoff position, finished-but-not-closed tasks, the seven stages' measured gates, and the queue. It writes `knowledge_pipeline/runs-live/align.txt`.
 2. All OK, or DRIFT only on owner-held items (close-out of B1, T230, T256, T272): quiet tick, re-arm, change nothing.
