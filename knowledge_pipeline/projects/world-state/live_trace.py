@@ -257,12 +257,12 @@ class Chain:
             tset = set(terms)
             for t in doc:
                 if t.pos_ == "NOUN" and t.is_alpha and len(t.lemma_) > 2 and t.lemma_.lower() in tset and info(t.lemma_.lower()):
-                    sp_out.append({"start": t.idx, "end": t.idx + len(t.text), "word": t.lemma_.lower(), **info(t.lemma_.lower())})
+                    sp_out.append({"start": t.idx, "end": t.idx + len(t.text), "word": t.lemma_.lower(), "text": t.text, **info(t.lemma_.lower())})
             for chk_ in doc.noun_chunks:
                 w = [t for t in chk_ if t.pos_ in ("NOUN", "PROPN", "ADJ") and t.is_alpha]
                 if 2 <= len(w) <= 3:
                     k = " ".join(t.lemma_.lower() for t in w)
-                    if k in tset and info(k): sp_out.append({"start": w[0].idx, "end": w[-1].idx + len(w[-1].text), "word": k, **info(k)})
+                    if k in tset and info(k): sp_out.append({"start": w[0].idx, "end": w[-1].idx + len(w[-1].text), "word": k, "text": doc.text[w[0].idx:w[-1].idx + len(w[-1].text)], **info(k)})
             sp_out.sort(key=lambda d: (d["start"], d["end"], d["word"]))
             o = {"l1_code_used": top, "n_terms": len(terms), "n_placed": placed, "in_topic": intop if top else None, "hops": dict(sorted(hops.items())), "unplaced_share": round(1 - placed / len(terms), 3) if terms else None}
             return {"state": "ran" if terms else "empty", "out": o, "n": len(terms), "why": None if terms else "no noun term", "full": {**o, "unplaced": un[:80], "placed_spans": sp_out[:600]}}
