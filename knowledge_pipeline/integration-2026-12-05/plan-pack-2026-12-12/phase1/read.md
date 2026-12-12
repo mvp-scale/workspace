@@ -1,0 +1,16 @@
+# Stage READ: current state (crew, 2026-12-12). Receipts: L = ledger id, F = file:line.
+
+| Q | Finding | Receipt |
+|---|---|---|
+| 1 Runs today, tools | All TOOLS, no BitMob model at Read. News adapter reads the news queue read-only (`NewsAdapter`, name "news"); rows carry depth/reason/words; trace writes `input.read={depth,reason,words}`, `journal.permission="public-news"`, `journal.adapter="news"`, `story_key`. Second adapter `CurrentEventsAdapter` (Wikipedia Current Events bullets, 400-char floor else teaser) | F projects/world-state/source_adapters.py:1-40; live_trace.py:32-41, 290; L3021 (round C, 64 items, 64/64 traced); L4207 |
+| 1 cont. Queue side | newsreader :8140 fetches, respects robots.txt, tags depth full/teaser + reason (robots, paywall, short, rate-limit); keeps text 7 days | L2782; /workspace/CLAUDE.md (NR_KEEP_DAYS); `curl :8140/health` ok=true today |
+| 1 cont. Clean/offsets | Playbook names Clean (G0): collapse white space, stable offsets; chunk-size invariance tested 3 chunkings same sha | F playbook/15-bitmob-stack.md:46; L3594 (Q31 pass, thin) |
+| 1 viewer | World News tab shows Read as "No chain step (C5)": the viewer's step map has no Read row although Read runs | F demo/mockups/viewer-redesign/world-news.html:42 |
+| 2 Last real run | runs-e2e-108: chain.jsonl 69 lines; depth full 40, teaser 29 (counted today from the trace). Q43 adapter+permission named 69/69, one 28-minute window, one adapter, "thin". Older: w102 904 read, 423 teaser only (foundation-map, not re-opened; INFERRED stale 1 week) ; queue last 24h at 2026-11-2x: 1,256 full, 897 robots-teaser, 208 paywall, 107 short, 29 rate-limited | F runs-e2e-108/trace/chain.jsonl; L4207 (Q43); L2782 (queue stats) |
+| 2 older | Q43 failed on w104: permission 43/43, adapter 0/43 (no field); fixed by one line, T245 | L3594, L4181, L4184 |
+| 3 Outside truth | NEVER MEASURED for Read. Only counts and structural checks (Q43, Q31 chunk-invariance, round C 64/64 traced). No score of text extraction vs a truth set; no language check | L3021, L4207, L3594; foundation-map row G0 "never measured" |
+| 4 World News run, tools alone | World News tab/run is built on the same chain.jsonl: it does Read with tools alone (adapter, depth tag, clean text, story_key). It shows no Read step (viewer gap C5), so Read is invisible there | F world-news.html:42; L4050 (T243 mock traces one real item step by step with ms from chain.jsonl) |
+| 5 Gap A | Teaser-only share is large (29 of 69 in w108, ~42%; ~half in the queue sample): everything downstream reads a 200-char teaser. TOOL gap (fetch policy/second source/feed body fields), not a model. Cannot be fixed against robots.txt | L2782, F chain.jsonl count |
+| 5 Gap B | No language check, no tenant policy beyond fixed `public-news`, no adapters beyond news + Wikipedia bullets (email/chat/docs). TOOL (language-id rule, small, public lists) | foundation-map G0 Missing col; L3021 |
+| 5 Gap C | Read has no outside-truth number at all, and the viewer shows no Read step. TOOL: add a Read row and a scored extraction check on a public set (e.g. boilerplate-removal sets) INFERRED | F world-news.html:42; L3021 |
+| 5 BitMob model? | None needed at Read; no model would close any of A-C. | INFERRED from above |

@@ -1,0 +1,28 @@
+# Streams crew (2026-12-12). Receipt = L-id / file / command run today; else INFERRED.
+
+| # | Stream | Owner | Status 2026-12-12 | Stage(s) | Receipt |
+|---|---|---|---|---|---|
+| 1 | Topic reader, cards T274 to T283 (replace T152-T155, T176, T181) | main session + Sonnet builders; owner holds T280/T281 | T274 done (L4282, verdict L4284); T275 DEV step scored MISS (L4289), SEAL-A untouched; SEAL-A fairness MM3-0934 SPLIT (L4290); T276-T283 not started (INFERRED: no ledger lines after L4292 in tail) | Understand, Extract, Connect, Knowledge, World state, "Prove" | MERGED.md:6-15; L4277, L4288 |
+| 2 | Ledger tool + alignment loop (cp.mjs, align_check.py, loop tick in GO.md) | main session; T230 ledger-tool change owner-held | cp.mjs serve :18766 running (pid 2787, ps); 4292 lines; loop tick rules GO.md:15-19; T230 phases "not started" (GO.md:4) | all (record) | ps; GO.md:4,15 |
+| 3 | Live feed: newsreader :8140 + poll_live.py | automatic | processes up since boot (pid 2811 nr.serve, pid 3438 poll_live.py, ps); poller.json mtime 12-12 02:38 | Read | ps; runs-live/poller.json |
+| 4 | Pipeline health / improvement loop / sweep (runs-live/*.json) | automatic | health.json: verdict BROKEN, "console not answering"; curl :8100 returned 000 today; improvement-loop.json, sweep.json written 02:38 | all (monitor) | runs-live/health.json; `curl localhost:8100` -> 000; health.py "BROKEN: console not answering" |
+| 5 | Chain windows (full 7-stage runs) | main session | runs-e2e-108 passes Q43 69/69 (commit 1c2be50) but folder holds only trace/ and a stray .out; 107 trace only; 106 state "refused", check-flow rc=1 (window.json); 102 complete:false (foundation-map.md:11). No window since 2026-12-08 started (106 date) | all | git 1c2be50; window.json 106; foundation-map |
+| 6 | Viewer pages (viewer-redesign v3,v4,v5,v6 + top-level engine/training/quality/live/world-news/work html) | main session; viewer :18766 serves data | all files dated 2026-12-08 or earlier; four version folders coexist; served data built 2026-12-12 07:38 (curl /data) | Decision (render), all (status) | ls viewer-redesign; curl :18766/data |
+| 7 | World News page (viewer-redesign/world-news.html, knowledge-news/index.html) | reference per owner | exists; two copies (viewer-redesign and knowledge-news) | World state, Decision | ls; grep -l world-news |
+| 8 | BitMob heads + training (training.json, label store, teachers Haiku 70,395 / Sonnet 55,500 / Gemma 47,513 / Qwen 1,596 / other 5,885) | main session; GPU/Kaggle owner-gated | training.json has uncommitted edit (-185 lines per git diff --stat); engine-bitmob-breakdown: 13 of 29 build gates pass, 12 never read; no scheduler for retrain (breakdown B.18) | Understand, Extract (heads) | training.json teacher_label_counts; breakdown:B.6,B.18 |
+| 9 | Resident CPU services: cpu_engine.py, pulse_reader.py :8023, hw.py | automatic | running (ps pid 2405, 2764, 2683); auto-pulse_reader-2764.json untracked | Understand, World state | ps; git status |
+| 10 | Contract v2 (branch contract-v2-release, contract-v2/ draft in jeff/ copy, "release" owner-only) | owner | branch checked out, all commits "Not pushed" (git log); release is owner-only (CLAUDE.md) | all (contract), Prove | git log -15; CLAUDE.md |
+| 11 | Engine/BitMob build loop plan (engine-bitmob-breakdown, crosswalk, engine-page-plan 12-08) | main session | plans written 12-08, 28 aspects: 5 addressed, 10 partly, 13 not (THREE-PHASES.md:14); no cards filed against the 13 | build side | THREE-PHASES.md:14 |
+| 12 | Three-phase plan (this work) + Fable strategy | owner-named Fable | Phase 1 running (L4292 prediction) | planning | L4291, L4292 |
+| 13 | Older consumer: World Engine / Clef (probes/world-engine, ledger/ledger.jsonl, branch world-engine-100-countries) | none; reference only | dir present; branch present | none | CLAUDE.md "No legacy frame"; git branch |
+| 14 | Other repos kev/, jeff/, jevbench/ | separate | not touched here | build | CLAUDE.md Layout |
+
+## Overlaps and conflicts
+1. Health says BROKEN while the chain is idle: console :8100 does not answer (curl 000), so health.json, the alignment loop (stream 2) and the viewer status disagree with the "ACTIVE" verdict cited by the 12-08 breakdown (B.15). Stale or broken monitor, not a measured fault.
+2. Bar conflict on Understand/topic: L4289 DEV right-on-answered 0.884 vs 0.790 held-out (L3675); MM3-0934 (L4290) says clean slice is item-clean not publisher-clean. T275 SEAL-A run (card 2) and T181-2 topic row both consume SEAL-A once; the owner bar 0.80 (D74, L4246) may be passed by a leaky slice. Competing bars in streams 1 and 8.
+3. No full-window run since 12-08: 106 refused, 108 trace-only, 102 incomplete, yet cards T276-T283 and the viewer (6) assume window data; World state (stream 7) reads windows up to 102 (foundation-map Level 11 row).
+4. Four viewer folders v3-v6 plus top-level copies, all 12-08: unclear which is served; world-news in two places. INFERRED which is live.
+5. Card T281 (T176 wording) and T280 (promotion rule) wait on the owner (GO.md:8) and block World state / Knowledge cards: stream 1 serialised on owner items.
+6. Uncommitted edits on training.json and runs-live/* (git status): automatic writers (stream 4, 9) dirty the tree the main session commits from; conflict risk with "explicit git adds" rule.
+7. Retrain trigger "every 10,000 articles" has no scheduler (B.18) while the queue holds 20,355 stories (foundation-map:9): stream 8 starved of a driver; stream 3 feeds nothing downstream.
+8. Contract v2 branch unpushed with all of the above; contract release owner-only, so streams 1, 2, 11 land in a branch that cannot ship without the owner.

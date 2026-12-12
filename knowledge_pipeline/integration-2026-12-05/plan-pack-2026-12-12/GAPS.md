@@ -1,0 +1,46 @@
+# GAPS (Phase 1, 2026-12-12). Cards T274 to T283 = MERGED.md items 1 to 10 in order (T274 freeze, T275 sealed topic run, T276 trace to words, T277 input ablation, T278 ECB+ join rebuild, T279 hidden topics, T280 promotion rule, T281 tally labels, T282 head register, T283 head score).
+Tool = fixed rule or code. Model = small BitMob head. Size = guess: low under a day, med a few days, high a wave. "Covered" yes only when a card's text names the gap.
+Pass line: at least 5 gaps not covered. Result: 20 clearly not covered, 3 partly, 4 covered, of 27. PASSED.
+
+| # | Stage | What is missing | Close with | Must learn / do | Size | Covered | Receipt |
+|---|---|---|---|---|---|---|---|
+| G1 | Read | 29 of 69 items read as teaser only | tool | fetch policy, second source or feed body fields; nothing to learn | med | no | F chain.jsonl; L2782 |
+| G2 | Read | no language check, no Read outside-truth row, viewer shows no Read step | tool | language-id rule; score text extraction on a public boilerplate set (INFERRED) | low | no | F world-news.html:42; L3021 |
+| G3 | Understand | function, factuality, time, novelty built but not attached (69/69) | tool (wiring) | nothing new; scoring then needs outside truth | med | no (T282 only registers) | F chain.jsonl; L2795 |
+| G4 | Understand | change, size, traits abstain not admitted 69/69 | rule first, model only after a pilot GO | change from slow-clock key, size from counts; traits has no home | med | no | F chain.jsonl; drop-register |
+| G5 | Understand | condition, area, domain roll-up never scored | tool (scoring) | pick one public set per head from IPTC and MN-DS level labels on disk | med | partly (T282/T283 register and score "7 heads") | L2795; MERGED.md:14-15 |
+| G6 | Understand | topic 0.884 DEV vs 0.790 held-out, no publisher-clean sealed score; answers do not trace to words | tool | publisher-clean slice; store cited span | low | yes (T274, T275, T276) | L4289; MM3-0934; L3725 |
+| G7 | Extract | claims deferred 69/69, p90 676 vs 600 budget | tool, then a small head | binary "claim-bearing sentence" so only those are parsed | med | no | L2900; F chain.jsonl |
+| G8 | Extract | unseen-name entity typing 0.5957 vs bar 0.6126; art, product, event, other 0.39 to 0.46 | model | type from context, name-masked retrain on Few-NERD | med | no | L3664 |
+| G9 | Extract | 382 of 4893 quoted statements misaligned (92.19%) | tool | fix placed_spans offsets | low | no | L3596 |
+| G10 | Extract | facts, dates, spans, identity never scored | tool (scoring) | public set or official CaRB matcher; identity truth set | low to med | no | L3696; foundation-map |
+| G11 | Connect | identity, contradictions do not run in the live chain; slow clock about 3.1 s per story | tool (speed, cache) | nothing to learn | high | no | F run.json; foundation-map section 3 item 13 |
+| G12 | Connect | contradictions never scored, no truth set | tool plus public NLI-style set (INFERRED) | none | med | no | L2955 |
+| G13 | Connect | same-event join F1 0.513, bar set after the score, wrong-agent joins | rule (agent-slot gate), then pair-judge model | same event vs same topic, few hundred public ECB+ pairs | med | partly (T278 rebuilds and rescores, does not improve) | L2956; L2962; L4262 |
+| G14 | Connect | replay of consolidation differs by Python env without error | tool (pin and guard) | none | low | yes (T278) | foundation-map section 3 item 5; L4262 |
+| G15 | Knowledge | developments fail ECB+ three times vs headline-only | rule fix, then pair-judge model | same-event yes/no on public ECB+ train pairs | med | no (T278 is the join, not developments) | L3020; L3039; L3043 |
+| G16 | Knowledge | no cross-window id store; no complete slow window to re-score | tool (store, one finished slow pass under 1 h) | none | med | no | L3016; F runs-e2e-102/window.json |
+| G17 | Knowledge | 0 promotions ever; hidden-topic recovery untested | rule and owner rule | topic recovery from MN-DS level-2 codes | med | yes (T279, T280) | L2881; MERGED.md:11-12 |
+| G18 | Knowledge | ladder ties decide 45 of 96; concepts have no truth set | rule (mixed flag), public truth | Wikipedia or Wikidata classes (INFERRED) | low | no | L3036 |
+| G19 | World state | no resource scores above chance (25 of 122, bar 80%); links are guesses | rule for event-to-resource mapping first; then a small multi-label head | article to resource touched, from 408 sourced event bullets | high | no | L2885; L3153; L2796 |
+| G20 | World state | not in the live chain; no freshness or coverage per window | tool (wiring) | none | low to med | no | F live_trace.py (0 hits); INFERRED |
+| G21 | World state | tally readings tested only on a made-up stream; wording | tool | provisional labels | low | yes (T281) | L4248; L4265 |
+| G22 | Decision | latency p50 322 and p90 822 vs 300/600 | tool (engineering) | none | med | no | F run.json; L2898 |
+| G23 | Decision | story_type pointers are not a causal trace | tool | span the head scored highest | low | partly (T276 is topic only) | L3979; L4260 |
+| G24 | Decision | levels 7, 8, 10 (meaning, projection, reader state) have no code | rules over claims (INFERRED) | define level 7 first | high | no | foundation-map section 3 item 14 |
+| G25 | All | health BROKEN (console :8100 not answering); no full window since 12-08 | tool (ops) | none | low | no | F runs-live/health.json; streams.md |
+| G26 | All | no scheduler for the 10,000-article retrain; 20,355 stories queued | tool (scheduler within the 1 h cap) | none | med | no | engine-bitmob-breakdown B.18; foundation-map |
+| G27 | All | accuracy of the Haiku and MM3 storm itself: blind check of 30 receipts not run | tool | Haiku spot check | low | no | THREE-PHASES.md:18 |
+
+Count: covered yes G6, G14, G17, G21 (4); partly G5, G13, G23 (3, counted as not covered); no 20. Not covered or partly: 23 of 27 (20 plus 3). Pass line of 5 is met by the 20 clear "no" rows alone.
+Where a BitMob model is the answer (no big lists): G8 (name-masked typing), G13 and G15 (pair-judge on public ECB+ pairs, only after the rule fails), G19 (article to resource head, only after a rule beats chance), G7 (binary claim-sentence head, optional), G4 (only after a field pilot). Everything else is a tool, a score, wiring, or a store.
+
+## CORRECTIONS from the blind Haiku check of 30 receipts (phase1/HAIKU-sample.md): 19 supported, 5 wrong, 6 unsure
+Wrong, do not rely on the row as written:
+- G1: 29 of 69 is the 24 hour rate-limited count, not "teaser only". The teaser-only count is not established.
+- G6 and STATE Understand: DEV 0.884 belongs to cut 551 (answered 0.700); at the default cut 633 it is 0.889 at 0.591 answered.
+- STATE Decision: "w108 ANSWER_PROVISIONAL 47, abstain 22" is a window-107 figure; no such counts exist for w108.
+- STATE Extract: "Few-NERD seen names 0.7126" is the full test set, not the seen-names slice.
+- G15: "developments fail ECB+ three times" omits that the tuned threshold scores 0.8537 against 0.7776 for headline-only (L3043); read the row with that.
+Unsure (not found in the cited line): "0 promotions ever" (one run only); G14 "replay differs by Python env" (cause not in the receipt); "158 of 162 ids"; "26 resources, 0 earn a row"; G3 "69/69 not attached" (not in L2795).
+No receipt or no line id: G4, G11, G20, G26, and the "F run.json" cells with no path.
