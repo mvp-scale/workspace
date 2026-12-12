@@ -1,4 +1,5 @@
-STATUS 2026-12-11 (read this first; ledger to L4210)
+STATUS 2026-12-11 (read this first; ledger to L4222)
+- Owner 2026-12-11 agreed to all recommendations (L4217): T256, T272, B1 closed under the name agent (L4219-L4221); T230 closed with the merge plan approved (L4222; its phases are not started and need their own tasks); the four bug rules stay warnings; T252 to T271 stay parked; T153 to T155 and A7 to A13 not yet. Alignment loop tick below. Nothing is startable.
 - Done: T248, T249, T250, T245 closed. Window runs-e2e-108 passes Q43 (69 of 69). Gate readings: Q03, Q21, Q24 miss; Q29 unmeasured; Q04, Q12, Q16 not measured (need raters or gold). Local commits only, not pushed.
 - Waiting on the owner: close T256, T272 and B1 (held as "agent"); T230 (ledger tool change); four-rule enforcement; T153 to T155; amendments A7 to A13.
 ## Next
