@@ -1,0 +1,429 @@
+{
+ "_about": "T284 register. Spent and sealed sets, and one row per package T285 to T293. Written 2026-12-12 from MEASURES.md, frontrun/F8.md, MERGED-PATH.md (with CORRECTIONS) and the T285 to T293 task lines L4297, L4298, L4308 to L4314 in ledger.jsonl. No ledger write, no scoring. Status words: spent, sealed, unspent, held. 'NOT YET MEASURED' means no number exists yet; measured_by names the card that produces it.",
+ "spent_sets": [
+  {
+   "set": "ECB+ test (event grouping)",
+   "size": "206 docs, 10 topics, 20 sub-topics (train 574 docs for tuning only)",
+   "scored_by": "simulation/check-developments-ecb.py: frozen thr 0.04 F1 0.6357 (11 clusters); headline-only 0.7776 (27 clusters); train-tuned thr 0.16 F1 0.8537; --rule-nn try 2 0.7049",
+   "ledger_lines": [
+    "L3020",
+    "L3039",
+    "L3041",
+    "L3043"
+   ],
+   "status": "spent",
+   "note": "worn: 4 scorings for developments; any new run is labelled a repeat"
+  },
+  {
+   "set": "ECB+ train (tuning)",
+   "size": "574 docs",
+   "scored_by": "threshold sweep on train only (argmax 0.16), informational F1 0.743 at try 2",
+   "ledger_lines": [
+    "L3020",
+    "L3043"
+   ],
+   "status": "spent",
+   "note": "tuning set, not a scoring set; leave-topic-out dev runs inside train are allowed"
+  },
+  {
+   "set": "ECB+ test (fact join, cross-doc pairs)",
+   "size": "1780 event mentions, 206 articles; fixture ecbplus-join.json 1009 mentions, test topics 37/43/44/45",
+   "scored_by": "fact_join.py exact/lemma/e5 F1 .351/.440/.410, LR .478, GBM .506 (shipped)",
+   "ledger_lines": [
+    "L2953",
+    "L2956"
+   ],
+   "status": "spent",
+   "note": "2 scorings (5 to 6 counting grouping runs)"
+  },
+  {
+   "set": "ECB+ pull-out slot questions (rule-made)",
+   "size": "723 questions over 457 gold events: who 407, where 141, when 175",
+   "scored_by": "none yet (count by F5, frontrun/F5.md)",
+   "ledger_lines": [
+    "L4301"
+   ],
+   "status": "unspent",
+   "note": "INFERRED: built from ECB+ test gold mentions; the questions are a new instrument, the underlying docs are worn"
+  },
+  {
+   "set": "T28 MN-DS anchor (topic)",
+   "size": "1682 items (Clef) / 1688 (Gemma) vs data/anchors/mn_ds/gold_T28.json",
+   "scored_by": "Clef and Gemma raters, lenient 0.639 / 0.658; xtest/score_anchor.py",
+   "ledger_lines": [
+    "L737",
+    "L744",
+    "L747"
+   ],
+   "status": "spent",
+   "note": "prediction 0.70 failed; reference only; no other 'T28 sets' found"
+  },
+  {
+   "set": "MN-DS fresh (M1)",
+   "size": "1545 distinct (1569 built)",
+   "scored_by": "whole chain, human labels, two guesses 0.785; T71 encoder 0.7825 vs v6b 0.7968",
+   "ledger_lines": [
+    "L1176",
+    "L1456",
+    "L1215",
+    "L1557"
+   ],
+   "status": "spent",
+   "note": "scored once, reused by T71 and T80"
+  },
+  {
+   "set": "MN-DS fresh2",
+   "size": "1352 distinct (1373 built)",
+   "scored_by": "same chain 0.774; T71 encoder 0.7981 vs v6b 0.7870",
+   "ledger_lines": [
+    "L1209",
+    "L1456"
+   ],
+   "status": "spent",
+   "note": "scored once, reused by T71 and T80"
+  },
+  {
+   "set": "CheckThat 2025 T1 subjectivity (EN)",
+   "size": "2076 sentences (ledger size; no 300 subset found)",
+   "scored_by": "v6b-student balanced acc 0.684, Clef 0.672 (internal scoring only, CC BY-NC-SA 4.0)",
+   "ledger_lines": [
+    "L810",
+    "L811"
+   ],
+   "status": "spent",
+   "note": "'CheckThat 300' in the T284 card is not found in the ledger"
+  },
+  {
+   "set": "CheckThat step-2 sealed forecast items",
+   "size": "1499 items",
+   "scored_by": "forecast_cue_test.py: v6b-student 36 of 1499 forecast, 30 with cue (0.833); prediction 0.90 failed",
+   "ledger_lines": [
+    "L812"
+   ],
+   "status": "spent",
+   "note": "scored once"
+  },
+  {
+   "set": "topic_loop_split_v1",
+   "size": "train 144 / dev 18 / confirm 38 publishers; confirm 872 items",
+   "scored_by": "topic_loop.py r1 re-ranker top-1 0.696 vs landing 0.523 (ADOPT)",
+   "ledger_lines": [
+    "L2753",
+    "L2754"
+   ],
+   "status": "spent",
+   "note": "confirm scored once; further rounds need a new confirm"
+  },
+  {
+   "set": "T214 publisher-held-out",
+   "size": "372 (select 134, confirm 104); 238 answered, precision 0.790 at 0.64",
+   "scored_by": "score_t214.py, stand-in reader; blind Haiku reproduced",
+   "ledger_lines": [
+    "L3675"
+   ],
+   "status": "spent",
+   "note": "reference figure for live topics; decider-level figure unmeasured"
+  },
+  {
+   "set": "MN-DS DEV (T274)",
+   "size": "1,084 ids",
+   "sha256": "fc27ac060b44bf107d127496945b968df0207a41c74849db26272fbb3c9eae40",
+   "scored_by": "T275 DEV step, 944 scored items; right on answered 0.889 at 0.591 (cut 633)",
+   "ledger_lines": [
+    "L4277",
+    "L4288",
+    "L4289"
+   ],
+   "status": "unspent",
+   "note": "open for ablation, capped; item-clean, not publisher-clean (inferred). Not labelled spent because ablations are allowed; any one-shot card must not use it"
+  },
+  {
+   "set": "MN-DS SEAL-A (T274)",
+   "size": "1,257 ids",
+   "sha256": "677b68470d2f5cca7fe81d036e6bfa2c2e6defce56a22deb2f183e93d23b2bee",
+   "scored_by": "none",
+   "ledger_lines": [
+    "L4277",
+    "L4290"
+   ],
+   "status": "held",
+   "note": "unscored, unauthorised until owner decides (MM3-0934 hold 0.71)"
+  },
+  {
+   "set": "MN-DS SEAL-B (T274)",
+   "size": "1,328 ids",
+   "sha256": "49914989a4f796a701e81fd8626563650c3b7d85c14f051fffe118c8b35b25c1",
+   "scored_by": "none",
+   "ledger_lines": [
+    "L4277",
+    "L4261"
+   ],
+   "status": "sealed",
+   "allowed_package": "T277",
+   "note": "T277 only, once; T277 deferred in MERGED-PATH"
+  },
+  {
+   "set": "Wikipedia Current Events day-windows",
+   "size": "23 date files, 737 bullets, 18 consecutive days 2026-11-02..19 plus 5 isolated; data/anchors/current_events",
+   "scored_by": "none (F6 counted candidates only)",
+   "ledger_lines": [
+    "L3049",
+    "L4313"
+   ],
+   "status": "unspent",
+   "note": "same-story-on-2+-days candidates: rule A 31, A2 39, B 37; longest run 6 days"
+  },
+  {
+   "set": "Window 107 (54 articles)",
+   "size": "54 articles, text 145,184 bytes (CORRECTIONS; F1 counted 149,120 B title+body)",
+   "scored_by": "none; claims_v1 deferred on 54 of 54 (0 claims)",
+   "ledger_lines": [
+    "L4301"
+   ],
+   "status": "unspent",
+   "note": "working set for T288/T289; sealed files hold literal '<out>/ticks.jsonl'"
+  },
+  {
+   "set": "Window 102 (904 articles)",
+   "size": "904 articles, 2,180,543 B; slow pass hit cap at 761",
+   "scored_by": "none for claims (0 claims)",
+   "ledger_lines": [
+    "L4301"
+   ],
+   "status": "unspent",
+   "note": "timing baseline source only"
+  },
+  {
+   "set": "A1 300-story pilot pool",
+   "size": "300 stories (not yet frozen)",
+   "scored_by": "none",
+   "ledger_lines": [
+    "L4308"
+   ],
+   "status": "unspent",
+   "note": "must be hashed into data/ before the run (T287 acceptance); text expires after 7 days"
+  }
+ ],
+ "packages": [
+  {
+   "id": "T285",
+   "ledger_line": "L4297",
+   "title": "ECB+ harness: reproduce 0.6357 and 0.7776",
+   "judge": "code: simulation/check-developments-ecb.py (no model)",
+   "metric": "developments F1 at 11 groups and headline-only F1 at 27 groups, plus bytes ratio and slot retention",
+   "n": 206,
+   "baseline": {
+    "value": 0.6357,
+    "also": {
+     "headline_only": 0.7776
+    },
+    "source": "L3020",
+    "command": "check-developments-ecb.py (simulation/), per L3020"
+   },
+   "bar": "both within 0.005 of 0.6357 (11 groups) and 0.7776 (27 groups); prints groups, F1, bytes ratio, slot retention",
+   "spends": [
+    "ECB+ test (event grouping)"
+   ],
+   "one_shot": false,
+   "repeat_label": "labelled repeat of a worn set",
+   "pending": []
+  },
+  {
+   "id": "T286",
+   "ledger_line": "L4298",
+   "title": "Run Read and Extract tools on the 206 ECB+ test docs",
+   "judge": "code: file-exists check per doc, tool mentions counted against gold",
+   "metric": "docs with a tool-made mentions file",
+   "n": 206,
+   "baseline": {
+    "value": 1780,
+    "source": "L2953 / F8 row 2 (gold event mentions, 206 articles); tool-made mentions per doc are not counted yet, T286 step 2 counts them",
+    "command": "none yet; count is T286 step 2"
+   },
+   "bar": "206 of 206 docs have a tool-made mentions file; no store input uses gold mentions; tool-output file hash recorded in the ledger",
+   "spends": [],
+   "one_shot": false,
+   "pending": []
+  },
+  {
+   "id": "T287",
+   "ledger_line": "L4308",
+   "title": "A1 pilot: freeze 300 queue stories, run chain, time it",
+   "judge": "code: wall clock plus slow.jsonl ms.total",
+   "metric": "seconds per story (p90) and total window time; multi-publisher key count",
+   "n": 300,
+   "baseline": {
+    "value": 5.591,
+    "unit": "s per story at p90, pooled w102+w107",
+    "source": "MEASURES.md A1 (F2); median 2.802 s",
+    "command": "slow.jsonl ms.total over w107 and w102 (frontrun/F2.md)"
+   },
+   "bar": "pool hashed in data/ first; window complete (slow records = traced) in under 2400 s (40 min); at least 20 multi-publisher keys (7-day queue holds 102, F3); 600 step only if pilot p90 under 3.9 s",
+   "spends": [
+    "A1 300-story pilot pool"
+   ],
+   "one_shot": false,
+   "pending": []
+  },
+  {
+   "id": "T288",
+   "ledger_line": "L4309",
+   "title": "Run claims_v1 on window 107; count claims and bytes",
+   "judge": "code: claims_v1 run and byte counts",
+   "metric": "claims, quote bytes, bytes per claim per article; text bytes 145,184",
+   "n": 54,
+   "baseline": {
+    "value": 0,
+    "unit": "claims in any window today",
+    "source": "MEASURES.md A4 (F1); claims_v1 deferred 54 of 54",
+    "command": "none (no claims*.jsonl on disk)"
+   },
+   "bar": "claims for 54 of 54 articles; claims, quote bytes, bytes per claim and text bytes printed before the T289 store bar is set",
+   "spends": [
+    "Window 107 (54 articles)"
+   ],
+   "one_shot": false,
+   "pending": [
+    {
+     "name": "claims count and bytes per claim",
+     "measured_by": "T288",
+     "blocking": false,
+     "value": null
+    }
+   ]
+  },
+  {
+   "id": "T289",
+   "ledger_line": "L4310",
+   "title": "Store builder: replay pin, evidence spans, compact store",
+   "judge": "code: hash compare after path mask; literal quote check; byte count",
+   "metric": "hash equality; quotes passing literal check; store bytes / raw bytes",
+   "n": 54,
+   "baseline": {
+    "value": 145184,
+    "unit": "raw text bytes on w107 (store bar is a fraction of this)",
+    "source": "MERGED-PATH CORRECTIONS; L4310 accept",
+    "command": "byte count of window 107 article text"
+   },
+   "bar": "replay hashes equal after masking output path, twice; every DEV answered topic span and claim quote passes literal check; store bytes at most the T288 bar (provisional 0.50 of raw, set after T288)",
+   "spends": [
+    "Window 107 (54 articles)",
+    "MN-DS DEV (T274)"
+   ],
+   "one_shot": false,
+   "pending": [
+    {
+     "name": "A4 store size bar (claims-based)",
+     "measured_by": "T288",
+     "blocking": true,
+     "value": null,
+     "text": "NOT YET MEASURED"
+    },
+    {
+     "name": "A2 replay hash baseline (equal after masking)",
+     "measured_by": "T289",
+     "blocking": false,
+     "value": null,
+     "text": "NOT YET MEASURED; T289 step 1 checks one file first"
+    }
+   ]
+  },
+  {
+   "id": "T290",
+   "ledger_line": "L4311",
+   "title": "B1 grouping: tuned threshold rule on ECB+",
+   "judge": "code: check-developments-ecb.py with one global threshold tuned on ECB+ train",
+   "metric": "developments F1 (leave-topic-out dev, then one test run)",
+   "n": 206,
+   "baseline": {
+    "value": 0.8537,
+    "also": {
+     "headline_only": 0.7776,
+     "frozen": 0.6357
+    },
+    "source": "L3020, L3043",
+    "command": "check-developments-ecb.py (simulation/), thr 0.16 from train sweep"
+   },
+   "bar": "dev F1 above 0.7776; one labelled test run at or above 0.8537; model only if the rule fails dev",
+   "spends": [
+    "ECB+ test (event grouping)"
+   ],
+   "one_shot": true,
+   "pending": [],
+   "exceptions": [
+    {
+     "set": "ECB+ test (event grouping)",
+     "decision": "D77",
+     "line": "L4304",
+     "note": "owner allowed one labelled run on the worn test; a model only if the rule fails the leave-topic-out dev run"
+    }
+   ]
+  },
+  {
+   "id": "T291",
+   "ledger_line": "L4312",
+   "title": "B5 pull-out test: rule questions, store vs raw",
+   "judge": "code: rule-made slot questions, fixed extractor (no human, no hosted model)",
+   "metric": "retention (answers right) of store vs equal-byte lead-sentence rival, paired SE",
+   "n": 723,
+   "baseline": {
+    "value": 723,
+    "unit": "rule-made slot questions (who 407, where 141, when 175) over 457 gold events",
+    "source": "MEASURES.md B5 (F5)",
+    "command": "frontrun/F5.md"
+   },
+   "bar": "store retention above the lead-sentence rival by 2 SE, margin above 0.05 (all) or 0.12 (multi-doc), with hard negatives and unanswerable questions, on full text",
+   "spends": [
+    "ECB+ pull-out slot questions (rule-made)"
+   ],
+   "one_shot": true,
+   "pending": [
+    {
+     "name": "B5 discordant share d (assumed 0.20 is not measured)",
+     "measured_by": "T291",
+     "blocking": true,
+     "value": null,
+     "text": "NOT YET MEASURED; T291 step 1 measures it on a sample, then this value is filled before the scored run"
+    }
+   ]
+  },
+  {
+   "id": "T292",
+   "ledger_line": "L4313",
+   "title": "C1 and C2: sagas on Current Events day-windows",
+   "judge": "code: actor linking vs shuffled control",
+   "metric": "share of candidate sagas linked by actor, same and cross sub-concept scored apart",
+   "n": 39,
+   "baseline": {
+    "value": 0.8333,
+    "unit": "5 of 6 id-survival baseline; SE at n 39 = 0.060 (computed)",
+    "source": "MEASURES.md C1 (computed); candidates 31 to 39 per F6",
+    "command": "frontrun/F6.md (rule A2 gives 39)"
+   },
+   "bar": "actor-linked sagas beat a shuffled control by 2 SE; power check printed first; C1 margin at least 0.12; rule A2 pre-registered",
+   "spends": [
+    "Wikipedia Current Events day-windows"
+   ],
+   "one_shot": true,
+   "pending": []
+  },
+  {
+   "id": "T293",
+   "ledger_line": "L4314",
+   "title": "C3 retention gate: drop raw text after verified quotes",
+   "judge": "code: literal quote check; pull-out answers with and without text",
+   "metric": "quotes failing literal check; pull-out answer differences",
+   "n": 54,
+   "baseline": {
+    "value": 1.0,
+    "unit": "share of raw text bytes retained today",
+    "source": "L4310 / newsreader/nr/serve.py:14 (NR_KEEP_DAYS 7)",
+    "command": "none; nothing is dropped yet"
+   },
+   "bar": "0 differing pull-out answers with and without queue text; 0 quotes failing the literal check; nothing dropped by this card (D79)",
+   "spends": [],
+   "one_shot": false,
+   "pending": []
+  }
+ ]
+}
