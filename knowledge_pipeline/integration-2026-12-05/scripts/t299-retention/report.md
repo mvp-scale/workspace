@@ -40,3 +40,8 @@ Store text per story = s, p, o of the kept claims + the quote text of the kept s
 - Shared-claims line (claims shared across publishers): CANNOT BE TESTED. 0 of 54 window-107 articles are in a story with 2+ publishers.
 Commands (from this folder): `CUDA_VISIBLE_DEVICES= /workspace/models/embed-zs/.venv/bin/python -I -B score_store.py` run twice, cmp identical; writes /workspace/data/probe-runs-v2/t299/store-score.json.
 READ: all numbers above, from the command. INFERRED: that the headline-term test measures "keeps the main fact" (a word match only); that the store's lower recall comes from selecting by connectedness (not tested). Not done: ledger write, commit, mm3, outside truth, T287 store.
+
+## Corrections after the blind check (main session, 2026-12-12)
+- The bar is rival 0.5472 + 2 x SE 0.0684 = 0.6839; that needs 37 of 53 hits (36 of 53 = 0.679 is short). The text above that says "37 of 53 = 0.683" is wrong: 37 of 53 is 0.698. The count 37 stands; the store's 31 of 53 misses it either way.
+- Rival body split: the checker counts 25 stories with a body shorter than the budget and 28 cut at the budget (one empty body counted as shorter); the builder said 26 and 27. Byte totals agree. No score depends on it.
+- Wording: slot tokens may contain apostrophes and hyphens; the code stores the slot pair and tests both terms, it does not print a masked headline. No count changes.
