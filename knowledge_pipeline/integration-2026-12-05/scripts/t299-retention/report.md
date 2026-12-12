@@ -28,3 +28,15 @@ INFERRED: that the headline-slot rule stands in for "main fact" (not shown); tha
 
 ## Not done
 Store scoring, discordant share, T287 store, ledger, commit, mm3, any outside-truth check.
+
+## Step 2: store (scored after L4459: bar 37 of 53 = 0.683)
+Internal test, NOT outside truth. Rule, rival and n unchanged (score_store.py runs rival.py's own definitions, fill variant; the rival hits reproduce at 29 of 53).
+Store text per story = s, p, o of the kept claims + the quote text of the kept sentences (store-D8.json, rule D8, existing file). Same answer test: both slot terms as whole words, case-insensitive.
+- Store: 31 of 53 = 0.5849, SE sqrt(p(1-p)/n) = 0.0677. Bar 37 of 53: NOT MET (6 short).
+- Rival: 29 of 53 = 0.5472 (SE 0.0684). Store minus rival = +2 questions, well inside one SE: no difference shown.
+- Discordant (store and rival differ): 26 of 53, d = 0.4906. Store only 14, rival only 12, both 17, neither 10.
+- Hard negatives (53): store answered 0, rival answered 0. Pass (must be 0).
+- Store text bytes (words searched) 43,234 B; the D8 JSON bytes 67,413 B vs rival 51,040 B, so the store text is the smaller of the two searched texts.
+- Shared-claims line (claims shared across publishers): CANNOT BE TESTED. 0 of 54 window-107 articles are in a story with 2+ publishers.
+Commands (from this folder): `CUDA_VISIBLE_DEVICES= /workspace/models/embed-zs/.venv/bin/python -I -B score_store.py` run twice, cmp identical; writes /workspace/data/probe-runs-v2/t299/store-score.json.
+READ: all numbers above, from the command. INFERRED: that the headline-term test measures "keeps the main fact" (a word match only); that the store's lower recall comes from selecting by connectedness (not tested). Not done: ledger write, commit, mm3, outside truth, T287 store.
