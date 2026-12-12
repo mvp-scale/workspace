@@ -1,0 +1,7 @@
+# Builder rules (owner 2026-12-12: follow best practices, use Context7 often, search often, do not guess)
+- Read only what the card needs. CPU only (CUDA_VISIBLE_DEVICES= ; python /workspace/models/embed-zs/.venv/bin/python -I -B). No ledger write, no commit, no service start, no hosted model, no mm3. No article text printed: counts, ids, bytes and paths only.
+- Any claim about how a library, tool or API behaves (scikit-learn, onnxruntime, sentence-transformers, spaCy, the standard library when unsure) is looked up with Context7 (mcp__claude_ai_Context7__resolve-library-id then query-docs, at most 3 calls per question; use the version in the venv) or by running a one-line test. Write the library id and the answer in your report. If Context7 has no match or is unavailable, say so and test it instead. Never state a parameter or behaviour from memory.
+- Search before you assume: grep the repo and the ledger (grep -n '"id":"Lxxxx"' ledger.jsonl) for how the thing was done before. Cite file:line or a ledger line id for every fact; write INFERRED for anything else; write NOT FOUND when you cannot find it.
+- If a job will take more than 5 minutes, register a heartbeat (kit/live/hb_cli.py start|finish) and cap it at 40 minutes. Kill only your own processes by verified PID.
+- Check every number you report by re-running its command once. Report what you did NOT do.
+- Run `python3 -I -B /workspace/knowledge_pipeline/integration-2026-12-05/scripts/t284-register/check_register.py <your card id>` first; if it refuses, stop and say why.

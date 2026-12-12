@@ -1,0 +1,11 @@
+# T288 report: claims_v1 offline on window 107 (builder [S2]; text returned by the builder, file written by the main session)
+Command (run twice, summaries identical except elapsed_s about 4 s): cd /workspace/data/probe-runs-v2/t288-claims-w107 && CUDA_VISIBLE_DEVICES= /workspace/models/embed-zs/.venv/bin/python -I -B /workspace/knowledge_pipeline/integration-2026-12-05/scripts/t288-claims/run_claims.py
+Outputs (git-ignored): /workspace/data/probe-runs-v2/t288-claims-w107/ claims.jsonl, summary.json, summary-run1.json. The window folder was only read.
+Results (READ from summary.json; the 4,540 total re-checked by the main session against runs-e2e-107/trace/slow.jsonl: 54 rows, 4,540 claims):
+- 54 of 54 articles have claims; total 4,540 (min 2, median 53, max 362 per article); 3,582 have both subject and object; 5 articles hold 1,380 of the 4,540.
+- Claim text (subject, predicate, object): median 36 B, p90 88 B. Quote (the sentence holding the verb): median 162 B, p90 264 B. All 4,540 quotes are literal substrings (by construction).
+- Text total 145,184 B = titles 3,936 + body 141,140 + 108 separators (build_text in live_trace.py:66-70). 149,120 = 145,184 + 3,936 (titles counted twice): INFERRED from arithmetic.
+- Smallest sensible compact record (id8, claims, each distinct sentence stored once): 428,237 B = 2.95 times the text; subject+object claims only 380,000 B (2.62 times); one quote per claim 1,047,691 B (7.22 times). As compact JSON with attrs, negation, modality, attribution the claim median is 147 B, p90 215 B.
+Correction to earlier files (F1, MEASURES.md, L4301): claims_v1 is deferred on the fast clock (a/*.json) but runs in the slow pass: trace/slow.jsonl holds a claims block per article (counts), 4,540 in all. 'Window 107 has no claims' was wrong; the claim TEXT is not stored in the window (counts only), which this run produced.
+Library facts: Context7 /explosion/spacy: Doc.sents needs sentence boundaries from the parser, senter or sentencizer; Span.start_char and end_char are character offsets. en_core_web_lg 3.8.0 with spacy 3.8.16. Percentiles hand-written (nearest rank).
+Not done: claim quality (CaRB or outside truth); offsets-only or fewer-claims compact forms; the sentence offsets come from a second nlp(text) call (INFERRED to be identical).
