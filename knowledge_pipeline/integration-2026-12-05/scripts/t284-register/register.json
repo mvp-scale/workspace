@@ -305,7 +305,7 @@
     "source": "MERGED-PATH CORRECTIONS; L4310 accept",
     "command": "byte count of window 107 article text"
    },
-   "bar": "replay hashes equal after masking output path, twice; every DEV answered topic span and claim quote passes literal check; store bytes at most the T288 bar (provisional 0.50 of raw, set after T288)",
+   "bar": "replay hashes equal after masking output path, twice; every DEV answered topic span and claim quote passes literal check; store bytes at most 1.0 times the text (145,184 B), target 0.50 times reported; four compact forms tested and size and what is lost reported for each",
    "spends": [
     "Window 107 (54 articles)",
     "MN-DS DEV (T274)"
@@ -316,8 +316,16 @@
      "name": "A4 store size bar (claims-based)",
      "measured_by": "T288",
      "blocking": true,
-     "value": null,
-     "text": "NOT YET MEASURED"
+     "value": {
+      "text_bytes": 145184,
+      "unfiltered_record_bytes": 428237,
+      "ratio": 2.95,
+      "subject_object_only_ratio": 2.62,
+      "quote_per_claim_ratio": 7.22,
+      "hard_fail_ratio": 1.0,
+      "target_ratio": 0.5
+     },
+     "text": "MEASURED by T288 (L4330, scripts/t288-claims/report.md); bar set at L4349 before the run"
     },
     {
      "name": "A2 replay hash baseline (equal after masking)",
@@ -424,6 +432,28 @@
    "spends": [],
    "one_shot": false,
    "pending": []
+  },
+  {
+   "id": "T294",
+   "ledger_line": "see ledger",
+   "title": "Same-event pair judge: small model, leave-topic-out on train",
+   "judge": "code: leave-topic-out on ECB+ train, 25 folds (scripts/t290-grouping/leave_topic_out.py design)",
+   "metric": "pooled micro pairwise F1 in two window designs (own-window, shared matrix)",
+   "n": 574,
+   "baseline": {
+    "value": 0.8578,
+    "also": {
+     "own_window_rule": 0.4449,
+     "own_window_headline": 0.4897,
+     "shared_rule": 0.8341,
+     "shared_headline": 0.7743
+    },
+    "source": "L4360, scripts/t290-grouping/last-run.json",
+    "command": "python3 -I -B scripts/t290-grouping/leave_topic_out.py (18 min CPU)"
+   },
+   "bar": "beat the best baseline in each design by at least 0.03 pooled with the paired interval above 0; ECB+ test never scored by this card",
+   "spends": [],
+   "one_shot": false
   }
  ]
 }
