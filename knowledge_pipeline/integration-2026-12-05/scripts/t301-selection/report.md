@@ -19,3 +19,12 @@ Disclosed fix: my first run matched capitalised words only without a leading quo
 ## READ vs INFERRED
 READ: all counts and bytes above (commands). INFERRED: that hiding a number or name measures "keeps a body fact" (word match only); that the 16 / 12 negative hits are real repeats of common words (not inspected); that the 22 article gap reflects short feed bodies. Context7: not used (standard library re/json/random only).
 Not done: any new selection rule, ledger, commit, mm3, outside truth.
+
+## Step 2: store-E (scored once, after L4477)
+Internal test, NOT outside truth. Rule E (RULE.md), the 142 questions and the copy are unchanged (score_e.py reuses questions.py and t299 rival.py by exec). Store-E text = the kept sentences (quotes) of store-E.json.
+PLAIN WARNING: rule E's ranking counts the same token kinds (numbers, capitalised words) that the body-fact questions are made of. It was written without opening the questions, but the overlap can favour it on (a). Result (a) is therefore not clean evidence that E keeps facts in general.
+(a) 142 body-fact questions: store-E 128 = 0.9014, SE 0.025. Bar 122: MET (6 above). Copy 112 (0.789), old store 53 (0.373). Hard negatives answered by store-E: 18 of 142 (copy 16, old store 12 earlier; likely real repeats of common words, not inspected). Discordant store-E vs copy: 36 (E only 26, copy only 10; both 102, neither 4).
+(b) 53 headline-slot questions (T299): store-E 25 = 0.4717, SE 0.0686; copy 29; old store 31. Store-E is below both there (headline terms sit in the dropped headline and in sentence 1 of the body only sometimes).
+(c) Bytes: store-E 54,898 B against the 69,310 B cap (the copy, 52,937 B, and the old store, 69,310 B).
+Commands (this folder): `CUDA_VISIBLE_DEVICES= /workspace/models/embed-zs/.venv/bin/python -I -B score_e.py`, run twice, cmp identical; writes /workspace/data/probe-runs-v2/t301/store-E-score.json. Earlier: select.py (built store-E), questions.py.
+READ: all numbers above. INFERRED: that the (a) gain comes from the shared token kinds (not tested, no control rule run); that the 18 negative hits are repeats. Not done: any rule change, ledger, commit, mm3, outside truth, 2+ publisher test (0 of 54).
