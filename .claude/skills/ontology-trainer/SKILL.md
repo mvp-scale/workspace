@@ -7,7 +7,7 @@ description: Train and accept fast CPU classifiers for every element of an ontol
 
 Goal: a classifier per ontology area that passes stated acceptance criteria on a frozen, jury-labelled test set, within time and spend caps, without regressing areas already accepted.
 
-Work in the Fable-method way (CLAUDE.md): every claim cites a ledger item, a pinned file with its command, or an MM3 run id; predict before each run, score after.
+Follow "How work is done" in CLAUDE.md: every claim cites a ledger item, a pinned file with its command, or an MM3 run id; predict before each run, score after.
 
 ## 0. Caps first (never skip)
 
@@ -44,7 +44,7 @@ Write and review every criterion with the `acceptance-criteria` skill (`.claude/
 - Bulk teacher: the fastest consistent model, asked the whole question set in one call per item (Jev: `newsreader/bitmob/build_trainset.py`, ~450 items/min).
 - Jury for the frozen test set: one vote per vendor family (e.g. Claude Sonnet subagent, Jev, Clef). Same-family models count as one vote; a cheaper sibling (Haiku) may replace its family's vote only after a pilot shows it agrees with the stronger one.
 - Rule: 3/3 agree = accepted; 2/3 = accepted, split recorded; otherwise an investigator (Claude Opus subagent) classifies the case as question unclear / data lacks it / classifier could not know, and the user decides the rest.
-- One human step stays: the user spot-checks about 50-100 jury answers to measure the jury's own accuracy.
+- No human raters (CLAUDE.md): measure the jury's accuracy against an outside truth set, not by hand.
 - Pilot every juror on ~50 items before scaling (agreement per pair, time per item).
 
 ## 4. Frozen test set

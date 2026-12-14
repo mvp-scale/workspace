@@ -10,7 +10,7 @@ Parent method (generic, any label list or ontology; start there for a new list):
 Owner's rule: a criterion is not arbitrary. It is one clear, measurable sentence that measures the element AND a set of other characteristics around it. Sources are in the last section and in `docs/research/2026-10-20 Criteria best practices (sources).md`. Our own review: `docs/research/2026-10-20 Criteria review (Fable).md`. This skill only writes criteria; it never changes code, bars or the ledger by itself (bars move only with the owner's approval, ledger `--authorised-by`).
 
 ## Terms
-- **Reader**: the classifier under test. **Teacher / judge**: the model or person whose labels are the reference. **Consumer**: whatever uses the reader's output (here the World engine).
+- **Reader**: the classifier under test. **Teacher / judge**: the model, or the public truth set, whose labels are the reference (no human raters). **Consumer**: whatever uses the reader's output (here the World engine).
 - **Probe set**: a named set of items chosen to test one behaviour. **Slice**: a subset that matters on its own (an outlet, a region, a look-alike group).
 - **Baseline**: score of a trivial or existing method. **Ceiling**: how well two competent judges agree with each other.
 - **Gate**: a precondition that must hold before scoring means anything. **Graded criterion**: counts toward the grade. **Informational**: reported, no bar.
@@ -95,7 +95,7 @@ Coverage check: draw the element in the middle and mark one criterion in each of
 ## 7. Worked examples (from `exports/world-engine-ontology.yaml`; numbers from our Criteria review, all provisional until its measurements run)
 
 **Country (entry point: COUNTRY:x, else WORLD:world).**
-On **P-lookalike (n = 120: 6 pairs x 20 stories, Niger/Nigeria, Sudan/South Sudan, DR Congo/Congo, North/South Korea, Guinea/PNG, Dominica/Dominican Rep.; mined by script from F, labelled by two blind reviewers)**, **the country reader** **counts swapped countries** for **each look-alike pair** **= 0 of 120 (Wilson upper bound 3.1%)**, because **a swap sends a story to the wrong population and has a predictable cause, and the current 0-of-30 pass (C5) is too small for the draft's own claim**; it fails when **"Niger floods displace 40,000" is read as Nigeria**.
+On **P-lookalike (n = 120: 6 pairs x 20 stories, Niger/Nigeria, Sudan/South Sudan, DR Congo/Congo, North/South Korea, Guinea/PNG, Dominica/Dominican Rep.; mined by script from F, labelled by two independent models from different vendors, no human raters)**, **the country reader** **counts swapped countries** for **each look-alike pair** **= 0 of 120 (Wilson upper bound 3.1%)**, because **a swap sends a story to the wrong population and has a predictable cause, and the current 0-of-30 pass (C5) is too small for the draft's own claim**; it fails when **"Niger floods displace 40,000" is read as Nigeria**.
 Directions: LEFT source = outlet mix (irishtimes 0.61 recall, F-0072); UP slice floor per outlet >= 0.85 (n >= 60); SIDEWAYS look-alikes (above), invariance (swap "Sudan" for "Chad" in a template, label follows), none case (Georgia the state, club names: no wrong country, >= 95 of 100); RIGHT pipeline: wrong-country claims <= 30 per 1,000 (to be set by a country-tolerance run).
 
 **Story type (engine cuts each probability at 0.5; fact 1.0, forecast/opinion 0.3, unclear 0.5; opinion >= 0.5 drops a story).**

@@ -88,3 +88,6 @@ Placed on 2026-10-29: account and workspace checks, `ant` and vault gotchas -> `
 
 ## 2026-11-23 Presentation: start from the reader, test the reader
 Three presentation attempts (ladder, developments view, consume-mockups v1/v2) failed the same way: designed from pipeline fields, showed metadata (owners, counts, chips) instead of meaning, and were graded against the author's own checklist, which agents, Jev and Clef then confirmed. Adopted method: KITs (elicit needs) -> GDTA (goal -> decision -> L1/L2/L3 requirements) -> SA-oriented design + ICD 203 judgments (grounded, cited, entailment-checked synthesis) -> SAGAT-style reader test scored against data. See playbook/design/reader-first-briefing-method.md.
+
+## 2026-12-14 Speed cards: time the step first
+T329 (pick claim sentences to save parse time) failed both lines: the picker cost more than the full claim parse it replaced (ratio 0.81 against 2.0), and the full parse is only about 37 ms per story. Rule: before filing a speed-up card, time the step on 10 stories and write the figure in the card's why. If the step is already cheap, the card is not filed. Related: a bar on a whole-chain time cannot be moved by one step that is not the slow part (T329 line 1 was reworded before its run for this reason).

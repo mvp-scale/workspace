@@ -11,7 +11,7 @@ A recommendation with consensus that is goal-aligned, good practice, small in bl
 
 ## 1. Sort the item
 - VIEW: only the owner's eyes can answer (look at a page, wording as read). Prepare the thing to look at; do not decide.
-- GATE: never decided by the team: spending money or hosted calls; local GPU; deleting or overwriting data; git commit, push or publishing; human raters; sending article text to any hosted service; any change to live pipeline code or the live engine; editing the owner's own files (00.1); contract release; lowering or moving a bar after results are seen.
+- GATE: never decided by the team: spending money or hosted calls; local GPU; deleting or overwriting data; git commit, push or publishing; human raters; sending article text to any hosted service; any change to live pipeline code or the live engine (except a fix under the standing rule in CLAUDE.md); editing the owner's own files (00.1); contract release; lowering or moving a bar after results are seen.
 - DECIDE: everything else.
 
 ## 2. 1-3-1, per DECIDE item
