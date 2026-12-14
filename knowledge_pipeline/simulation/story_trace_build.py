@@ -81,6 +81,10 @@ def build():
       "checks": [("Tally rows tested only on a made-up stream; labelled provisional", "no", "gap G21, ledger T281"), ("No resource reading scores above chance (25 of 122 against 80 percent)", "no", "gap G19"), ("A tally change cannot yet be clicked back to its sentences (the trace keeps no sentence ids)", "no", "this trace")]},
      {"out": "Decision for this story: topic %s, story type %s. Whole read took %.0f ms against a 600 ms budget (%s)." % (dv("topic"), dv("story_type"), al["total_ms"], "over budget" if al.get("over_budget") else "within budget"),
       "checks": [("Window speed p50 262.9 ms and p90 882 ms against 300 and 600", "no", "knowledge news page, window 105"), ("Levels 7, 8 and 10 (meaning, projection, reader state) have no code", "unk", "gap G24")]}]
+    pl = [x for x in sf["structure_pack"]["placed_spans"] if "text" in x]
+    if pl:   # new traces keep each placed word's surface text (live_trace.py since commit 450b31a)
+        okp = sum(t[x["start"]:x["end"]] == x["text"] for x in pl)
+        R[2]["checks"] = [c for c in R[2]["checks"] if not c[0].startswith("Placed word-spans")] + [("Placed words keep their surface text and each equals its slice in this trace: %d of %d" % (okp, len(pl)), "ok" if okp == len(pl) else "no", "this trace; ledger T311")]
     R[5]["tally"] = tally; R[5]["evidence"] = ev
     if tally: R[5]["checks"] = [c for c in R[5]["checks"] if "clicked back" not in c[0]] + [("A tally change leads to the sentences holding the words placed under the story's topic: %d sentences shown" % len(ev), "ok" if ev else "no", "built on a copy of the trace, ledger T308")]
     for i, r in enumerate(R):

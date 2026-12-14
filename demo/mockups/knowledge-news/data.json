@@ -1,27 +1,27 @@
 {
  "contract": "v2.0",
- "built": "2026-12-14 02:32:04Z",
+ "built": "2026-12-14 03:19:44Z",
  "north": "Read a stream of short content in real time on CPU through seven stages, Read, Understand, Extract, Connect, Knowledge, World state and Decision, and keep what it states as claims with their evidence, without the data leaving the machine.",
  "counts": {
   "passed": 27,
-  "live": 1,
+  "live": 2,
   "needsYou": 0,
   "awaitingReview": 183,
-  "ready": 2,
-  "total": 298
+  "ready": 3,
+  "total": 300
  },
  "window": {
-  "name": "runs-e2e-108",
-  "traced": 69,
-  "p50_ms": 321.55,
-  "p90_ms": 822.15,
-  "over_budget": 14,
+  "name": "runs-e2e-109",
+  "traced": 65,
+  "p50_ms": 369.88,
+  "p90_ms": 819.64,
+  "over_budget": 18,
   "budget": {
    "p50": 300,
    "p90": 600
   },
-  "code_hash": "e601e54105a4cb81",
-  "minutes": 28.3
+  "code_hash": "a9bdcdf43e66367b",
+  "minutes": 45.3
  },
  "stages": [
   {
@@ -86,6 +86,11 @@
      "id": "T302",
      "title": "Stop keeping full article text once the store is proven",
      "status": "dropped"
+    },
+    {
+     "id": "T311",
+     "title": "Run one fresh window and check the trace keeps quotes",
+     "status": "in_progress"
     }
    ]
   },
@@ -101,9 +106,9 @@
      "kind": "model",
      "version": "analyze2.Reader.read_detail + expert1_v6b_student.pkl",
      "states": {
-      "ran": 69
+      "ran": 65
      },
-     "p50": 32.1
+     "p50": 41.0
     },
     {
      "name": "area_function",
@@ -111,7 +116,7 @@
      "kind": "model",
      "version": "expert1_v6b_student.pkl topic+story heads",
      "states": {
-      "ran": 69
+      "ran": 65
      },
      "p50": 0.0
     },
@@ -121,7 +126,7 @@
      "kind": "model",
      "version": "specs/topic_to_iptc_v1.json",
      "states": {
-      "ran": 69
+      "ran": 65
      },
      "p50": 0.0
     },
@@ -131,10 +136,10 @@
      "kind": "model",
      "version": "landing-v1; bge-small-en-v1.5; medtop 2026-09-30T12:00:00+00",
      "states": {
-      "abstain": 33,
-      "ran": 36
+      "abstain": 22,
+      "ran": 43
      },
-     "p50": 125.1
+     "p50": 156.6
     },
     {
      "name": "condition",
@@ -142,10 +147,10 @@
      "kind": "model",
      "version": "expert1_runtime.ExpertS.read",
      "states": {
-      "ran": 63,
-      "abstain": 6
+      "abstain": 9,
+      "ran": 56
      },
-     "p50": 16.8
+     "p50": 17.0
     },
     {
      "name": "place_student",
@@ -153,10 +158,10 @@
      "kind": "model",
      "version": "runs/pulse/t200/place_student.pkl + e5-small-v2",
      "states": {
-      "ran": 49,
-      "abstain": 20
+      "abstain": 27,
+      "ran": 38
      },
-     "p50": 22.7
+     "p50": 23.2
     },
     {
      "name": "function_sentence",
@@ -164,7 +169,7 @@
      "kind": "model",
      "version": null,
      "states": {
-      "not_attached": 69
+      "not_attached": 65
      },
      "p50": null
     },
@@ -174,7 +179,7 @@
      "kind": "model",
      "version": null,
      "states": {
-      "not_attached": 69
+      "not_attached": 65
      },
      "p50": null
     },
@@ -184,7 +189,7 @@
      "kind": "model",
      "version": null,
      "states": {
-      "not_attached": 69
+      "not_attached": 65
      },
      "p50": null
     }
@@ -250,6 +255,11 @@
      "id": "T295",
      "title": "Score the topic reader once on never-used stories",
      "status": "in_progress"
+    },
+    {
+     "id": "T312",
+     "title": "Keep which sentences voted for the topic in the saved trace",
+     "status": "ready"
     }
    ]
   },
@@ -265,7 +275,7 @@
      "kind": "tool",
      "version": "scan_gate.scan",
      "states": {
-      "ran": 69
+      "ran": 65
      },
      "p50": 0.9
     },
@@ -275,9 +285,9 @@
      "kind": "tool",
      "version": "facts-v1",
      "states": {
-      "ran": 69
+      "ran": 65
      },
-     "p50": 23.0
+     "p50": 30.6
     },
     {
      "name": "independent_counter",
@@ -285,8 +295,7 @@
      "kind": "tool",
      "version": "facts-v1 (ff[1])",
      "states": {
-      "ran": 68,
-      "empty": 1
+      "ran": 65
      },
      "p50": 0.0
     },
@@ -296,10 +305,10 @@
      "kind": "tool",
      "version": "change-lexicon-v0 + factuality-rules-v1",
      "states": {
-      "ran": 26,
-      "empty": 43
+      "ran": 30,
+      "empty": 35
      },
-     "p50": 0.6
+     "p50": 0.8
     },
     {
      "name": "span_rules",
@@ -307,10 +316,10 @@
      "kind": "tool",
      "version": "span-rules-v0 + FL.quarantine",
      "states": {
-      "ran": 57,
-      "empty": 12
+      "empty": 13,
+      "ran": 52
      },
-     "p50": 1.5
+     "p50": 2.0
     },
     {
      "name": "place_linker",
@@ -318,10 +327,10 @@
      "kind": "tool",
      "version": "structure_pack.link_place (geonames+alias-v0, case fold, Wor",
      "states": {
-      "ran": 50,
-      "empty": 19
+      "empty": 2,
+      "ran": 63
      },
-     "p50": 16.2
+     "p50": 20.6
     },
     {
      "name": "ner_fewnerd",
@@ -330,9 +339,9 @@
      "version": "fewnerd_typing.py + runs/pulse/names_fewnerd_v2 (test F1 coa",
      "states": {
       "ran": 64,
-      "empty": 5
+      "empty": 1
      },
-     "p50": 12.6
+     "p50": 16.6
     },
     {
      "name": "claims_v1",
@@ -340,7 +349,7 @@
      "kind": "tool",
      "version": "claims_units.py + claims_v1.py (en_core_web_lg 3.8.0, CaRB F",
      "states": {
-      "deferred": 69
+      "deferred": 65
      },
      "p50": null
     }
@@ -416,7 +425,7 @@
      "kind": "tool",
      "version": "raw_core.build_rec + g4_align.align (G4/G5 v1, unmeasured)",
      "states": {
-      "deferred": 69
+      "deferred": 65
      },
      "p50": null
     },
@@ -426,7 +435,7 @@
      "kind": "tool",
      "version": "g4_align.contradict_edges (window 7 days, polarity and rise/",
      "states": {
-      "deferred": 69
+      "deferred": 65
      },
      "p50": null
     },
@@ -436,7 +445,7 @@
      "kind": "tool",
      "version": "journal.py Durable (journal-v0 keys, MIRROR_RULE on)",
      "states": {
-      "ran": 69
+      "ran": 65
      },
      "p50": 0.8
     },
@@ -446,8 +455,8 @@
      "kind": "tool",
      "version": "t230 capability_tiers + t222 candidates",
      "states": {
-      "empty": 61,
-      "ran": 8
+      "empty": 49,
+      "ran": 16
      },
      "p50": 0.0
     }
@@ -556,9 +565,9 @@
      "kind": "pack",
      "version": "structure_pack.Pack (WordNet placement on the IPTC tree; the",
      "states": {
-      "ran": 69
+      "ran": 65
      },
-     "p50": 47.7
+     "p50": 69.1
     },
     {
      "name": "novelty",
@@ -566,7 +575,7 @@
      "kind": "model",
      "version": null,
      "states": {
-      "not_attached": 69
+      "not_attached": 65
      },
      "p50": null
     }
@@ -676,7 +685,7 @@
      "kind": "tool",
      "version": "decider.py (Lean-checked)",
      "states": {
-      "ran": 69
+      "ran": 65
      },
      "p50": 0.1
     }
@@ -1158,6 +1167,23 @@
    "unplaced": 0.6812,
    "topic_disagree": 0.4783,
    "decider_abstain": 0.4493,
+   "small": true
+  },
+  {
+   "window": "runs-e2e-109",
+   "version": "live-trace-v4",
+   "code": "a9bdcdf4",
+   "date": "2026-12-14",
+   "traced": 65,
+   "p50": 369.88,
+   "p90": 819.64,
+   "over": 0.277,
+   "errors": 0,
+   "story_type": 0.908,
+   "topic": 0.723,
+   "unplaced": 0.7692,
+   "topic_disagree": 0.3538,
+   "decider_abstain": 0.3231,
    "small": true
   }
  ],
