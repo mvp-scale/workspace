@@ -1,0 +1,4 @@
+# T303 blind check (agent H1, haiku, read only; its report, trimmed)
+Acceptance, scored from the page data only: A1 yes (seven rows in order, one story). A2 NO: tags sit on the individual checks, each with a source, but the stage output itself carries no tag. A3 NO: the page itself says a tally change cannot yet be clicked back to its sentences. A4 yes (every stage with a not-working check has a fix item).
+Numbers: topic 0.790 matches G6 and L4289, but the 0.80 bar is not in L4289 or G6; amounts 0.975, dates 0.909, names 0.407 match L959; 128 of 142 and bar 122 are NOT in L4482 (only 'T301 pass'), they are in L4478 and L4487; same-event F1 0.513 matches G13; 25 of 122 against 80 percent matches G19; p50 262.89, p90 882.05, budget 300 and 600 match data.json. No innerHTML in the page or the generator.
+Action after the check: citations fixed in the generator (bar 0.80 now cites L4246; store numbers now cite L4478). The two failed lines stay failed on this version.
