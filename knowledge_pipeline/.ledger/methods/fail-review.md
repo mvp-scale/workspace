@@ -17,3 +17,5 @@ Rules
 - Add the lesson to LESSONS_LEARNED.md when the guard is a rule others must follow.
 - Before filing a card, test its bar against numbers already on file. If the answer is already certain (T302 needed "0 answers differ" while the best store missed 14 of 142), do not file it: record the result and the next question instead.
 - Before a sketch or card promises a page feature, check the data holds the field it needs (T303: the saved trace has no sentence ids, so click-back could not be built). Before a blind check, tick every acceptance line literally against the page, not by intent.
+- Live-code fixes (owner's standing yes, L4570): before the first edit, list every script the check needs and where it runs; copy them into the shadow folder (not symlinks to live), run the replay there, record its result in the ledger, and only then apply to live code. An ordering line is scored from two timestamps (the check result and the commit), never from intent. (T312 failed line 3 this way.)
+
