@@ -25,9 +25,10 @@ def statuses():
     return st
 def main():
     ST = statuses(); rs = [r for r in rows() if r["cov"].startswith(("no", "partly")) and ST.get(r["id"], ("",))[0] not in ("closed", "parked")]
-    owner = [r for r in rs if "owner" in r["close"].lower()]
+    blocked = [r for r in rs if ST.get(r["id"], ("",))[0] == "blocked"]; rs = [r for r in rs if r not in blocked]
+    owner = [r for r in rs if "owner" in r["close"].lower()] + blocked
     rs = [r for r in rs if r not in owner]
-    key = lambda r: (r["cov"].startswith("partly"), SIZE.get(r["size"], 2), int(r["id"][1:]))
+    key = lambda r: (r["id"] in ST, r["cov"].startswith("partly"), SIZE.get(r["size"], 2), int(r["id"][1:]))   # gaps with no status row (nobody has worked them) come first
     if "--all" in sys.argv:
         for r in sorted(rs, key=lambda r: (STAGES.index(r["stage"]) if r["stage"] in STAGES else 9, key(r))): print(r["id"], r["stage"], r["size"], r["cov"], "|", r["miss"][:90])
     else:

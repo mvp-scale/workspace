@@ -27,7 +27,7 @@ for line in GAPS.read_text(encoding="utf-8").splitlines():
     if len(c) >= 8: gid, stage, miss, close, _, size, cov = c[:7]
     elif len(c) == 6: gid, stage, miss, close, size, cov = c
     else: continue
-    gaps.append({"id": gid, "stage": stage, "miss": miss[:140], "size": size, "covered": cov.split(" ")[0].lower(), "status": ST.get(gid, ("", ""))[0], "receipt": ST.get(gid, ("", ""))[1], "owner": "owner" in close.lower(), "cards": [card(t) for t in cards.get(gid, []) if t in tasks]})
+    gaps.append({"id": gid, "stage": stage, "miss": miss[:140], "size": size, "covered": cov.split(" ")[0].lower(), "status": ST.get(gid, ("", ""))[0], "receipt": ST.get(gid, ("", ""))[1], "owner": "owner" in close.lower() or ST.get(gid, ("",))[0] == "blocked", "cards": [card(t) for t in cards.get(gid, []) if t in tasks]})
 bystage = [{"stage": s, "open": [g for g in gaps if g["stage"] == s and g["covered"] != "yes" and g["status"] not in ("closed", "parked")], "closed": sum(1 for g in gaps if g["stage"] == s and (g["covered"] == "yes" or g["status"] in ("closed", "parked")))} for s in STAGES]
 data = {"built": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()), "ledger_line": last_line, "gaps_total": len(gaps), "gaps_open": sum(1 for g in gaps if g["covered"] != "yes" and g["status"] not in ("closed", "parked")), "stages": bystage, "recent": recent[-5:][::-1], "counts": {"pass": sum(1 for v in verdict.values() if v[0] == "pass"), "fail": sum(1 for v in verdict.values() if v[0] == "fail")}}
 OUT.write_text(json.dumps(data, indent=1)); print("wrote", OUT, "| open gaps", data["gaps_open"], "of", data["gaps_total"], "| ledger line", last_line, "| recent", [(r["task"], r["result"]) for r in data["recent"]])
