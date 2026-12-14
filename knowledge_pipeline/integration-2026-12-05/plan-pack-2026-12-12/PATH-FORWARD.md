@@ -21,7 +21,7 @@ Under the rows is the fix list: every open gap for that stage, its card, and the
 
 ## The loop (each tick)
 1. Run `scripts/gap-loop/next_gap.py`. It returns one open gap per stage, smallest first, and the owner batch.
-2. Take the stage worked least recently. File its card with the card-intake skill, write the prediction in the ledger, run, score.
+2. Take the stage worked least recently. File its card with the card-intake skill, add the card to `scripts/gap-loop/gap_cards.json` under its gap id, write the prediction in the ledger, run, score. After every verdict run `python3 scripts/gap-loop/build_loop_panel.py` so the world news page (the gap loop panel) shows the new result.
 3. A different agent checks the numbers (blind Haiku). Pass: the gap row and the page tag change, with the ledger line as receipt. Fail: write the fail review (`methods/fail-review.md`); its "next card" becomes the next pick.
 4. Needs the owner (live code, contract, download, GPU, sealed spend)? Add it to the owner batch and take the next gap. Never wait on it.
 5. Never two ticks in a row on one stage while another stage has an open gap. That is how we stop focusing too narrowly.
