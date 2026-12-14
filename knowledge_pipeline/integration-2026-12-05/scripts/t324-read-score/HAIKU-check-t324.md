@@ -1,0 +1,4 @@
+# T324 blind check (agent H1, haiku, read only; its report, trimmed)
+Own scorer (not mine), run with python -I; live extractor arguments read from newsreader/nr/fetch.py line 52 and run in the newsreader venv: 181 pages, 0 empty live extractions. Live extractor F1 0.957, precision 0.939, recall 0.976. Published outputs on the same metric: html-text F1 0.665 (precision 0.500, recall 0.994); trafilatura.json F1 0.958 (precision 0.938, recall 0.978). Lowest-F1 pages: b3c19dd5, fde930b0, d48aeb9c.
+Every figure equals the T324 score note (L4716) and the three lowest pages equal the note's. Not checked by it: the exact accuracy figure 0.276 and the model of 'page F1 below 0.5: 2'.
+Acceptance: line 1 (F1 at least 0.928) yes, 0.957; line 2 (at most 5 empty) yes, 0; line 3 (10 lowest pages listed) yes (in the card's run output and the score note); line 4 (no live code changed) yes.
