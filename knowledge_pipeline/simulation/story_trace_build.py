@@ -14,11 +14,15 @@ GROUP = {"windows": 0, "time": 0, "area_function": 1, "domain_rollup": 1, "topic
          "scan_dates": 2, "facts": 2, "independent_counter": 2, "tags_bundles": 2, "span_rules": 2, "ner_fewnerd": 2, "claims_v1": 2, "capability_list": 2,
          "identity_g4": 3, "contradictions": 3, "journal_durable": 3, "decider": 6}
 
+VP = "/workspace/data/probe-runs-v2/t312/votes-new.json"   # T312: replay of saved stories through the new code that keeps the voting sentences (a trace made after the change carries them itself)
+try: VOTES = {k: v["landing_full"] for k, v in json.load(open(VP)).items() if v and v.get("landing_full", {}).get("vote_sentences")}
+except Exception: VOTES = {}
 def pick():
     best = None
     for f in sorted(glob.glob(TR + "/*.json"), key=lambda p: int(os.path.basename(p)[:-5])):
         a = json.load(open(f)); sf = a["stages_full"]
         score = len(sf["facts"]["items"]) + len(sf["place_linker"]["items"]) + len(sf["structure_pack"]["placed_spans"]) / 4 + (50 if (a["article_line"].get("journal") or {}).get("ids", {}).get("places") else 0)
+        score += 100 if a["article_line"].get("id") in VOTES else 0
         if a["article_line"].get("state") == "traced" and len(a["text"]) < 6000 and (best is None or score > best[0]): best = (score, f, a)
     return best
 
@@ -58,6 +62,13 @@ def build():
         i = sid_of(x["start"])
         if i is not None: evid.setdefault(i, []).append(t[x["start"]:x["end"]])
     ev = [{"sid": i, "text": t[sents[i][0]:sents[i][1]].strip()[:260], "words": sorted(set(w))[:5]} for i, w in sorted(evid.items())[:4]]
+    vote_note = ""
+    vsent = sf["topic_landing"].get("vote_sentences") or (VOTES.get(al.get("id")) or {}).get("vote_sentences"); vote_src = "this trace" if sf["topic_landing"].get("vote_sentences") else "a replay of this story with the new code (ledger T312)"
+    vcode = sf["topic_landing"].get("landing_l1_code") or code
+    if vsent:
+        mine = [x for x in vsent if x[2] == vcode]
+        ev = [{"sid": sid_of(a_) if sid_of(a_) is not None else -1, "text": t[a_:b_].strip()[:260], "words": []} for a_, b_, _ in mine[:4]]
+        vote_note = "%d of %d sentences voted for the landing's own top-level topic (%s); %d shown" % (len(mine), len(vsent), spec["names"].get(str(vcode).split(":")[1], vcode), len(ev))
     tally = [{"topic": spec["names"].get(str(code).split(":")[1], code), "condition": ", ".join(c for c in conds if by_cond[c]["resource"] == rid), "resource": res_name.get(rid, rid), "step": round(0.2 * fw_ * w_ / max(1, len(res_ids)), 3)} for rid in res_ids]
     os.makedirs("/workspace/data/probe-runs-v2/t308", exist_ok=True)
     json.dump({"article": al.get("id"), "window": WIN, "sentences": sents, "placed_spans_with_sid": [{"start": x["start"], "end": x["end"], "sid": sid_of(x["start"])} for x in sf["structure_pack"]["placed_spans"]], "tally": tally}, open("/workspace/data/probe-runs-v2/t308/trace-copy.json", "w"))
@@ -86,7 +97,7 @@ def build():
         okp = sum(t[x["start"]:x["end"]] == x["text"] for x in pl)
         R[2]["checks"] = [c for c in R[2]["checks"] if not c[0].startswith("Placed word-spans")] + [("Placed words keep their surface text and each equals its slice in this trace: %d of %d" % (okp, len(pl)), "ok" if okp == len(pl) else "no", "this trace; ledger T311")]
     R[5]["tally"] = tally; R[5]["evidence"] = ev
-    if tally: R[5]["checks"] = [c for c in R[5]["checks"] if "clicked back" not in c[0]] + [("A tally change leads to the sentences holding the words placed under the story's topic: %d sentences shown" % len(ev), "ok" if ev else "no", "built on a copy of the trace, ledger T308")]
+    if tally: R[5]["checks"] = [c for c in R[5]["checks"] if "clicked back" not in c[0]] + [("A tally change leads to its sentences: %s" % (vote_note if vsent else "%d sentences holding the words placed under the story's topic (the trace keeps no voting sentences)" % len(ev)), "ok" if ev else "no", (vote_src + ("" if "T312" in vote_src else ", ledger T312")) if vsent else "built on a copy of the trace, ledger T308")]
     for i, r in enumerate(R):
         tg = [c[1] for c in r["checks"]]; r["tag"] = "no" if "no" in tg else ("unk" if "unk" in tg else "ok")
         r["left"] = left(i); r["stage"] = SEVEN[i]; r["ms"] = round(ms[i], 1)
@@ -114,7 +125,7 @@ D.rows.forEach(r=>{const w=el('div','row');const a=el('div','card');a.append(el(
  if(r.names&&r.names.length){const p=el('div','chk');p.append(el('span','src','names found: '),el('span','q',r.names.join(' | ')));t.append(p)}
  if(r.tally&&r.tally.length){const h=el('div','chk',null);h.append(el('b',null,'Tally change from this story, by the rule the simulation page uses (step = 0.2 x story-type weight x decision weight / resources reached):'));t.append(h);
   r.tally.forEach(x=>{const p=el('div','chk');const b=el('button',null,'why');const e=el('div','src');e.style.display='none';
-   (r.evidence||[]).forEach(v=>{const q=el('div',null);q.append(el('span','q','sentence '+v.sid+': '+v.text),el('span','src',' (words: '+v.words.join(', ')+')'));e.append(q)});
+   (r.evidence||[]).forEach(v=>{const q=el('div',null);q.append(el('span','q','sentence '+v.sid+': '+v.text),el('span','src',v.words&&v.words.length?' (words: '+v.words.join(', ')+')':' (this sentence voted for the topic)'));e.append(q)});
    b.onclick=()=>{e.style.display=e.style.display==='none'?'block':'none'};
    p.append(el('span',null,x.resource+': +'+x.step+' (condition '+x.condition+'; the top-level topic is '+x.topic+') '),b,e);t.append(p)})}
  r.checks.forEach(c=>{const p=el('div','chk');p.append(el('span','chip '+c[1],lab[c[1]]),el('span',null,c[0]+' '),el('span','src','['+c[2]+']'));t.append(p)});
