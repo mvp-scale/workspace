@@ -16,3 +16,4 @@ Rules
 - Fails twice: stop and bring the owner one question and a recommendation.
 - Add the lesson to LESSONS_LEARNED.md when the guard is a rule others must follow.
 - Before filing a card, test its bar against numbers already on file. If the answer is already certain (T302 needed "0 answers differ" while the best store missed 14 of 142), do not file it: record the result and the next question instead.
+- Before a sketch or card promises a page feature, check the data holds the field it needs (T303: the saved trace has no sentence ids, so click-back could not be built). Before a blind check, tick every acceptance line literally against the page, not by intent.
