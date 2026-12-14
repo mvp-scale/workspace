@@ -53,15 +53,15 @@ No receipt or no line id: G4, G11, G20, G26, and the "F run.json" cells with no 
 | G30 | Knowledge | sagas across time need the cross-window id store (G16) | tool (store) | med | no |
 | G31 | Read | raw-text retention: 7 days in the news queue; the point where raw text may be dropped is not defined; owner policy | owner and tool | low | no |
 
-## Status updates (2026-12-13, card T315). Status words: closed (leaves the open list), parked (leaves the open list, deliberately), measured, diagnosed, partly (stay open with a note). Each row cites ledger lines.
+## Status updates (2026-12-13, card T315; rows corrected after its first blind check). Status words: closed (leaves the open list), parked (leaves the open list, deliberately), measured, diagnosed, partly (stay open with a note). Each row cites ledger lines, and scripts/gap-loop/check_status_cites.py checks that each cited line holds the row's key numbers.
 | Gap | Status | What the ledger answered | Ledger lines |
 |---|---|---|---|
-| G2 | measured | Language half: about 1 in 2,000 queued stories is not English by two signals; the word-list check flags 1.9 percent of English as non-English, so a real check is low priority. The Read score row on a public set is still open. | L4608, L4613 |
-| G3 | parked | Function and factuality heads were built and scored, then parked for cost: 669 ms per article, default off, with licence flags. | L2795 |
-| G9 | closed | The 382 of 4,893 misaligned quotes were lemma against surface word; live code keeps the surface text since commit 450b31a; fresh window 109 has 2,971 of 2,971 placed spans with it. | L4519, L4581, L4586 |
-| G18 | partly | Tie placement fixed with a mixed flag and plurality domain; no truth set for concepts remains. | L3036 |
-| G20 | measured | Every independent story reaches a resource (link table design); 55.3 percent enter at full weight; newest saved window was 2.4 days old before window 109. Not in the live chain remains. | L4564, L4568 |
-| G22 | diagnosed | Slow stories are long ones; structure_pack 38.7 percent and topic_landing 29.0 percent of their time; fix proposal written. | L4558, L4563 |
-| G23 | partly | A tally change leads to the sentences that voted for its top-level topic (add-only live change, commit aa6498f); the answer-to-words trace for story type is still not done. | L4554, L4591 |
-| G25 | closed | Console started on the owner's yes and healthy; fresh 45 minute window 109 ran, 65 stories, chain verified. | L4571, L4581, L4586 |
-
+| G2 | measured | Language half: 38 of 2,000 queue stories (1.90 percent) fail a word-list English check, and about 0 to 1 in 2,000 are non-English by a second signal; a real language check is low priority. The Read score row on a public set is not answered. | L4608, L4613 |
+| G3 | parked | The function and factuality heads were built and scored; the hook is default OFF; cost 669 ms per article; licence flags need an owner call. | L2795 |
+| G9 | closed | The 382 of 4,893 misaligned quotes were placed_spans compared as lemma against surface word; live code keeps the surface text since commit 450b31a; fresh window 109 has 2,971 of 2,971 placed spans with it. | L4519, L4581 |
+| G18 | partly | Tie placement fixed with a mixed flag and the plurality domain. The row's point that concepts have no truth set is not answered by any ledger line. | L3036 |
+| G20 | measured | 1,794 independent stories in 12 saved windows all reach a resource (link table design); 55.3 percent enter at full weight; the newest saved window then (108) was 2.4 days old. Not in the live chain remains. | L4564 |
+| G22 | diagnosed | Slow stories are long ones (median 5,599 characters against 337); structure_pack holds 38.7 percent and topic_landing 29.0 percent of their time. | L4555, L4563 |
+| G23 | partly | A tally change leads to its sentences: 10 resources at +0.005 each for the window-107 story, and the sentences that voted for the top-level topic are kept by an add-only live change (commit aa6498f). The answer-to-words trace for story type is not done. | L4544, L4553, L4588 |
+| G25 | closed | Console started on the owner's yes, health reads ACTIVE; a fresh 45 minute window (109) ran with its chain verified, 65 lines checked, PASS. | L4571, L4581 |
+| G27 | measured | The blind check of 30 Phase 1 receipts was run: 19 supported, 6 unsure, 5 wrong (63 percent supported). | L4625 |
