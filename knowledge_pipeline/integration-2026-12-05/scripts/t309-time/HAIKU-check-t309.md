@@ -1,0 +1,4 @@
+# T309 blind check (agent H1, haiku, read only; its report, trimmed)
+Own inline recompute over windows 105, 107, 108 (201 stories, none skipped): 46 stories over 600 ms, 155 not. Step shares on the 46: structure_pack 38.67, topic_landing 28.99, facts 9.42, place_linker 6.32, windows 5.75 percent; top three together 77.08. Median text length 5,599 over 600 ms, 337 for the rest. Stage ms cover 100.0 percent of summed total_ms. Spearman total_ms against text length 0.951.
+Every number it could check in the T309 note matches. Not checked by it (so unverified by a second agent): structure_pack time against length 0.84, topic_landing time against sentences voted 0.90, the 25 against 3 sentence medians, the 118 ms topic_landing median, the machine load, the replay and the 12-window cap.
+The acceptance lines (top three steps named; shares add to 100 percent; no live code changed) are covered by the checked numbers.
