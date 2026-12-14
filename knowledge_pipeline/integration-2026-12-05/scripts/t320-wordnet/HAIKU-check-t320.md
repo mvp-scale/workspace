@@ -1,0 +1,5 @@
+# T320 blind check (agent H1, haiku, read only; its report, trimmed)
+Own inline recount over windows 108 and 109 (134 trace files, all with placed_spans): placed spans 4,916; distinct concept words 885; single-word 836; multi-word 49. Single-word words with an index.noun entry: 834 of 836 = 99.8 percent; the two without: logistic, politic. Multi-word with an entry (spaces to underscores): 38 of 49 = 77.6 percent.
+First-sense lex_filenum for ten words, looked up in data.noun: diplomacy 10 (communication), president 18 (person), prison 06 (artifact), cabinet 06 (artifact), travel 04 (act), controversy 10 (communication), boy 18 (person), style 07 (attribute), care 04 (act), update 10 (communication). All equal to the classes printed in the card's sample.
+Every figure equals the score note (L4670): 885 distinct, 836 single, 49 multi, 4,916 spans, 834 of 836, 38 of 49.
+Not checked by it: the note's explanation that the two misses are 'clipped lemmas' (an inference of mine, since politic and logistic look like spaCy lemmas of politics and logistics).
