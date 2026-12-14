@@ -23,6 +23,7 @@ td.out{white-space:normal!important}
 <a href="/mockups/knowledge-raw/index.html">Knowledge pipeline page</a> <a href="story-trace.html">One story through the seven stages</a><span class="meta" id="meta"></span></div>
 <p class="lead" id="lead"></p>
 <div id="root"><div class="card">Loading.</div></div>
+<div id="loop"></div>
 </div>
 <script>
 const el=(t,a,...k)=>{const n=document.createElement(t);for(const x in(a||{})){if(x==="text")n.textContent=a[x];else if(a[x]!=null&&a[x]!==false)n.setAttribute(x,a[x])}for(const c of k.flat(Infinity))if(c!=null&&c!==false)n.append(c.nodeType?c:document.createTextNode(c));return n};
@@ -57,4 +58,13 @@ function draw(d){
    tbl(["window","version","date","items","p50 ms","p90 ms","over budget","story type answered","topic answered","errors"],H.slice().reverse().map(r=>[r.window+(r.small?" (small)":""),String(r.version).replace("live-trace-",""),r.date,r.traced,r0(r.p50),r0(r.p90),r.over==null?"":Math.round(r.over*100)+"%",r.story_type==null?"":Math.round(r.story_type*100)+"%",r.topic==null?"":Math.round(r.topic*100)+"%",r.errors]),[3,4,5,6,7,8,9])));
 }
 fetch("data.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(draw).catch(e=>{document.getElementById("root").replaceChildren(el("div",{class:"card",text:"No data: data.json did not load ("+e.message+"). Run python3 opkp.py report in knowledge_pipeline/integration-2026-12-05/pipeline-mock and copy data.json here."}))});
+
+fetch("loop.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(L=>{
+ const box=document.getElementById("loop");
+ box.append(el("h2",{text:"The gap loop"}),el("p",{class:"lead",text:"Each stage's open gaps from the gap list, the card that last worked each one, and the five latest card results. Built "+L.built+" from ledger line "+L.ledger_line+": "+L.gaps_open+" of "+L.gaps_total+" gaps open; "+L.counts.pass+" cards passed and "+L.counts.fail+" failed so far."}));
+ L.stages.forEach(s=>{if(!s.open.length&&!s.closed)return;const c=el("div",{class:"card"},el("b",{text:s.stage+": "+s.open.length+" open, "+s.closed+" closed"}));
+  s.open.forEach(g=>c.append(el("div",{text:g.id+" ("+g.size+"): "+g.miss+" | "+(g.owner?"owner batch | ":"")+(g.cards.length?g.cards.map(k=>k.id+" "+k.result+(k.line?" ("+k.line+")":"")).join(", "):"no card yet")})));
+  box.append(c)});
+ box.append(el("div",{class:"card"},el("b",{text:"Latest card results"}),...L.recent.map(r=>el("div",{text:r.task+" "+r.result+" (ledger "+r.line+")"}))));
+}).catch(e=>{document.getElementById("loop").replaceChildren(el("div",{class:"card",text:"Gap loop panel not loaded ("+e.message+"). Run python3 build_loop_panel.py in knowledge_pipeline/integration-2026-12-05/scripts/gap-loop."}))});
 </script></body></html>
