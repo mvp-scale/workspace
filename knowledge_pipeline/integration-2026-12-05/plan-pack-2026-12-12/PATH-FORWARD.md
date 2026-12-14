@@ -28,7 +28,7 @@ Under the rows is the fix list: every open gap for that stage, its card, and the
 
 ## First wave (one per stage, none needs the owner to measure)
 Read G2 language check and Read score row. Understand G3 attach the built-but-unattached readers. Extract G9 why 382 of 4,893 quotes misalign. Connect G12 score contradictions. Knowledge G18 ladder ties. World state G20 freshness and coverage per window. Decision G22 latency against the 300/600 ms bars. All G25 why the console does not answer and no full window since 12-08.
-Measuring costs the owner nothing. Fixing live code does, so each fix is proposed as a small before/after on the frozen 230-story replay and queued in the owner batch.
+Measuring costs the owner nothing. Live-code fixes are the loop's to make under the owner's standing yes (ledger L4570): only when the 230-story replay is identical outside the gap and the gap's score beats its pre-written bar, with every check script copied into a shadow folder and run there BEFORE the edit goes live (rule added after T312), a local commit, and a ledger line. Never pushed.
 
-## The one decision for the owner
-May the loop apply a fix to live code when it (a) leaves the 230-story replay identical except where the gap is, and (b) improves the gap's score past its pre-written bar? Today every such fix waits for you, which is part of why the ledger stalls. Recommendation: yes for a copy of the code, then you apply the winner; or yes outright for fixes that pass both checks.
+## The one decision for the owner (answered 2026-12-13, ledger L4570)
+The loop may apply a live-code fix on its own when both checks hold: yes. The owner also said yes to starting the console, which is up on :8100.
