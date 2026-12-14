@@ -31,5 +31,5 @@ def main():
             if c: print(" %-12s %s  [%s, %s]  %s  (+%d more open)" % (s, c[0]["id"], c[0]["size"], c[0]["cov"], c[0]["miss"][:80], len(c) - 1))
             else: print(" %-12s none open" % s)
     print("OWNER BATCH (loop skips these):", ", ".join(r["id"] for r in owner) or "none")
-    print("open total %d of %d gaps" % (len(rs) + len(owner), len(rows())))
+    print("open total %d of %d gaps: %d for the loop, %d in the owner batch" % (len(rs) + len(owner), len(rows()), len(rs), len(owner)))
 main()
