@@ -85,7 +85,7 @@ def build():
       "quotes": quotes, "names": names,
       "checks": [("Quote equals its source slice for facts and places on this story: %d of %d" % (nok, nq), "ok" if nok == nq else "no", "computed here"), ("Amounts 0.975 and dates 0.909 valid, names only 0.407", "no", "ledger L959"), ("Claims are not extracted in the live chain (deferred)", "unk", "gap G7, this trace"), ("Placed word-spans: lemma stored, not the quote; 382 of 4,893 looked misaligned, 7 remain after a lemma-aware check", "no", "ledger L4519, T306")]},
      {"out": "Which earlier stories this joins: not run on this story (%s). Publishers seen: %s." % (st["identity_g4"]["out"].get("deferred_to") or "deferred", (sf["journal_durable"].get("publishers") if isinstance(sf.get("journal_durable"), dict) else None)),
-      "checks": [("Same-event grouping F1 0.513, no method wins both window shapes", "no", "gap G13, ledger T290 and T294"), ("Contradictions never scored, no truth set", "unk", "gap G12")]},
+      "checks": [("Same-event join F1 0.513 on the ECB+ test set; the bar of 0.49 was set after the score", "no", "ledger L2963; gap G13"), ("No grouping method wins both of our window shapes (two cards failed)", "no", "ledger tasks T290 and T294"), ("Contradictions never scored, no truth set", "unk", "gap G12")]},
      {"out": kn_out, "quotes": kn_quotes,
       "checks": [("Sentence store answers 128 of 142 body-fact questions against a bar of 122", "ok", "ledger L4478, T301"), ("It keeps raw sentences, not claims; worse on headline questions (25 against 29)", "no", "ledger L4478"), ("Compaction across all stories never measured", "unk", "gap G28")]},
      {"out": "Change to the world tally from this story: %s. Resource reading: not traced to the sentence that caused it." % d["change"].get("outcome"),
@@ -98,10 +98,16 @@ def build():
         R[2]["checks"] = [c for c in R[2]["checks"] if not c[0].startswith("Placed word-spans")] + [("Placed words keep their surface text and each equals its slice in this trace: %d of %d" % (okp, len(pl)), "ok" if okp == len(pl) else "no", "this trace; ledger T311")]
     R[5]["tally"] = tally; R[5]["evidence"] = ev
     if tally: R[5]["checks"] = [c for c in R[5]["checks"] if "clicked back" not in c[0]] + [("A tally change leads to its sentences: %s" % (vote_note if vsent else "%d sentences holding the words placed under the story's topic (the trace keeps no voting sentences)" % len(ev)), "ok" if ev else "no", (vote_src + ("" if "T312" in vote_src else ", ledger T312")) if vsent else "built on a copy of the trace, ledger T308")]
+    KIND = [("Topic on held-out", "outside data (MN-DS labels; licence not confirmed on disk)"), ("Same-event join", "outside data (ECB+ public set)"), ("No grouping method", "our own measurement"), ("Quote equals", "the text itself"), ("Placed words keep", "the text itself"), ("Text reached", "the text itself"),
+            ("A tally change leads", "the text itself"), ("Change, size", "the text itself"), ("Claims are not", "never measured"), ("No outside score", "never measured"), ("Condition, area", "never measured"), ("Contradictions never", "never measured"),
+            ("Compaction across", "never measured"), ("Levels 7", "never measured"), ("Amounts 0.975", "our own measurement"), ("Sentence store answers", "our own measurement"), ("It keeps raw", "our own measurement"),
+            ("Tally rows tested", "our own measurement"), ("No resource reading", "our own measurement"), ("Window speed", "our own measurement")]
+    for r in R:
+        r["checks"] = [(c[0], c[1], c[2], next((k for pre, k in KIND if c[0].startswith(pre)), "UNLABELLED")) for c in r["checks"]]
     for i, r in enumerate(R):
         tg = [c[1] for c in r["checks"]]; r["tag"] = "no" if "no" in tg else ("unk" if "unk" in tg else "ok")
         r["left"] = left(i); r["stage"] = SEVEN[i]; r["ms"] = round(ms[i], 1)
-    fix = [{"stage": SEVEN[i], "text": c[0], "src": c[2]} for i, r in enumerate(R) for c in r["checks"] if c[1] != "ok"]
+    fix = [{"stage": SEVEN[i], "text": c[0], "src": c[2] + "; " + c[3]} for i, r in enumerate(R) for c in r["checks"] if c[1] != "ok"]
     return {"story": {"title": al["title"], "source": al["source"], "window": WIN, "file": os.path.basename(f), "story_gaps": al.get("gaps")}, "news_built": news["built"], "rows": R, "fix": fix}
 
 PAGE = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>One story through seven stages</title>
@@ -123,12 +129,12 @@ D.rows.forEach(r=>{const w=el('div','row');const a=el('div','card');a.append(el(
  const t=el('div','card');t.append(el('div','hd','The tool working'),el('div',null,r.out));
  (r.quotes||[]).forEach(q=>{const p=el('div','chk');p.append(el('span','q',q.text),el('span','src',' '+q.kind+', quote '+(q.ok?'matches':'does not match')+' the text'));t.append(p)});
  if(r.names&&r.names.length){const p=el('div','chk');p.append(el('span','src','names found: '),el('span','q',r.names.join(' | ')));t.append(p)}
- if(r.tally&&r.tally.length){const h=el('div','chk',null);h.append(el('b',null,'Tally change from this story, by the rule the simulation page uses (step = 0.2 x story-type weight x decision weight / resources reached):'));t.append(h);
+ if(r.tally&&r.tally.length){const h=el('div','chk',null);h.append(el('b',null,'Tally change from this story, by the rule the simulation page uses (step = 0.2 x story-type weight x decision weight / resources reached). All rows below come from one topic vote, so every row opens to the same sentences:'));t.append(h);
   r.tally.forEach(x=>{const p=el('div','chk');const b=el('button',null,'why');const e=el('div','src');e.style.display='none';
    (r.evidence||[]).forEach(v=>{const q=el('div',null);q.append(el('span','q','sentence '+v.sid+': '+v.text),el('span','src',v.words&&v.words.length?' (words: '+v.words.join(', ')+')':' (this sentence voted for the topic)'));e.append(q)});
    b.onclick=()=>{e.style.display=e.style.display==='none'?'block':'none'};
    p.append(el('span',null,x.resource+': +'+x.step+' (condition '+x.condition+'; the top-level topic is '+x.topic+') '),b,e);t.append(p)})}
- r.checks.forEach(c=>{const p=el('div','chk');p.append(el('span','chip '+c[1],lab[c[1]]),el('span',null,c[0]+' '),el('span','src','['+c[2]+']'));t.append(p)});
+ r.checks.forEach(c=>{const p=el('div','chk');p.append(el('span','chip '+c[1],lab[c[1]]),el('span',null,c[0]+' '),el('span','src','['+c[2]+'; rests on: '+c[3]+']'));t.append(p)});
  w.append(a,l,t);rows.append(w)});
 const fx=document.getElementById('fix');D.fix.forEach(f=>{const li=el('li');li.append(el('b',null,f.stage+': '),el('span',null,f.text+' '),el('span','src','['+f.src+']'));fx.append(li)});
 document.getElementById('foot').textContent='Tags: working = measured and met its bar. not working = measured and missed, or missing. never measured = no outside score yet. Every tag names its source. Story gap codes from the trace: '+(D.story.story_gaps||[]).join(', ')+'.';
