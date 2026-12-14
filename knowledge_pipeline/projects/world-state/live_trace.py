@@ -242,6 +242,8 @@ class Chain:
         run("capability_list", "G4", "tool", "Candidate", cap)
         def pack():
             need("ff"); doc = ctx["ff"][2]; top = ctx.get("l1_code")   # the landing's L1 code (a code join); None when the landing did not run
+            PACK_CAP = 2000; _ci = next((i_ for i_, t_ in enumerate(doc) if t_.idx >= PACK_CAP), None)   # T316: place words from the first 2,000 characters only; longer stories were the slow ones
+            if _ci: doc = doc[:_ci]
             terms = self.pack.terms(doc); hops = collections.Counter(); placed = 0; intop = 0; un = []
             for w in terms:
                 c = self.pack.place(w)
