@@ -45,6 +45,22 @@ def build():
     else:
         kc = sum(e - s_ for s_, e, _ in ks); kn_out = "What the store keeps from this story: %d sentences, %d of %d characters (%d percent); the rest is dropped. Kept sentences:" % (len(ks), kc, len(t), round(100 * kc / max(1, len(t))))
         kn_quotes = [{"kind": "kept sentence at %d to %d" % (s_, e), "text": (x[:110] + "...") if len(x) > 110 else x, "ok": t[s_:e] == x} for s_, e, x in ks[:4]]
+    spec = json.load(open("/workspace/knowledge_pipeline/projects/world-state/specs/iptc_condition_v0.json")); by_cond = {r["condition"]: r for r in spec["rows"]}; res_name = {r["id"]: r["name"] for r in spec["resources"]}
+    sents = [(m.start(), m.end()) for m in re.finditer(r"[^.!?]+(?:[.!?]+|$)\s*", t) if m.group().strip()]
+    sid_of = lambda pos: next((i for i, (a_, b_) in enumerate(sents) if a_ <= pos < b_), None)
+    # same rule as simulation/index.html lgAdd (iptc route): landing L1 code -> conditions -> resources; step = TALK * story-type weight * decision weight / resources reached
+    ld = sf["topic_landing"]; code = ld.get("l1_code"); dec = ld.get("decision"); DW = {"ANSWER_L1": 1, "EVIDENCE_ONLY": 0.5, "ABSTAIN": 0.25}; FW = {"fact": 1, "forecast": 0.5, "opinion": 0.3, "unclear": 0.5}
+    st_ = ((sf["area_function"].get("story_type") or [["unclear"]])[0][0]); w_ = DW.get(dec, 1); fw_ = FW.get(st_, 0.5)
+    conds = [r["condition"] for r in spec["rows"] if any(x["code"] == code for x in r["iptc"])]; res_ids = sorted({by_cond[c]["resource"] for c in conds})
+    sp = [x for x in sf["structure_pack"]["placed_spans"] if x.get("in_topic")]
+    evid = {}
+    for x in sp:
+        i = sid_of(x["start"])
+        if i is not None: evid.setdefault(i, []).append(t[x["start"]:x["end"]])
+    ev = [{"sid": i, "text": t[sents[i][0]:sents[i][1]].strip()[:260], "words": sorted(set(w))[:5]} for i, w in sorted(evid.items())[:4]]
+    tally = [{"topic": spec["names"].get(str(code).split(":")[1], code), "condition": ", ".join(c for c in conds if by_cond[c]["resource"] == rid), "resource": res_name.get(rid, rid), "step": round(0.2 * fw_ * w_ / max(1, len(res_ids)), 3)} for rid in res_ids]
+    os.makedirs("/workspace/data/probe-runs-v2/t308", exist_ok=True)
+    json.dump({"article": al.get("id"), "window": WIN, "sentences": sents, "placed_spans_with_sid": [{"start": x["start"], "end": x["end"], "sid": sid_of(x["start"])} for x in sf["structure_pack"]["placed_spans"]], "tally": tally}, open("/workspace/data/probe-runs-v2/t308/trace-copy.json", "w"))
     def left(i):
         g = news["stages"][i]["gates"]; n = len(g); p = sum(1 for x in g if "'pass': True" in str(x.get("last")))
         return {"gates": n, "pass": p, "q": news["stages"][i]["question"]}
@@ -65,7 +81,11 @@ def build():
       "checks": [("Tally rows tested only on a made-up stream; labelled provisional", "no", "gap G21, ledger T281"), ("No resource reading scores above chance (25 of 122 against 80 percent)", "no", "gap G19"), ("A tally change cannot yet be clicked back to its sentences (the trace keeps no sentence ids)", "no", "this trace")]},
      {"out": "Decision for this story: topic %s, story type %s. Whole read took %.0f ms against a 600 ms budget (%s)." % (dv("topic"), dv("story_type"), al["total_ms"], "over budget" if al.get("over_budget") else "within budget"),
       "checks": [("Window speed p50 262.9 ms and p90 882 ms against 300 and 600", "no", "knowledge news page, window 105"), ("Levels 7, 8 and 10 (meaning, projection, reader state) have no code", "unk", "gap G24")]}]
-    for i, r in enumerate(R): r["left"] = left(i); r["stage"] = SEVEN[i]; r["ms"] = round(ms[i], 1)
+    R[5]["tally"] = tally; R[5]["evidence"] = ev
+    if tally: R[5]["checks"] = [c for c in R[5]["checks"] if "clicked back" not in c[0]] + [("A tally change leads to the sentences holding the words placed under the story's topic: %d sentences shown" % len(ev), "ok" if ev else "no", "built on a copy of the trace, ledger T308")]
+    for i, r in enumerate(R):
+        tg = [c[1] for c in r["checks"]]; r["tag"] = "no" if "no" in tg else ("unk" if "unk" in tg else "ok")
+        r["left"] = left(i); r["stage"] = SEVEN[i]; r["ms"] = round(ms[i], 1)
     fix = [{"stage": SEVEN[i], "text": c[0], "src": c[2]} for i, r in enumerate(R) for c in r["checks"] if c[1] != "ok"]
     return {"story": {"title": al["title"], "source": al["source"], "window": WIN, "file": os.path.basename(f), "story_gaps": al.get("gaps")}, "news_built": news["built"], "rows": R, "fix": fix}
 
@@ -83,11 +103,16 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const lab={ok:'working',no:'not working',unk:'never measured'};
 document.getElementById('sub').textContent='Story: '+D.story.title+' ('+D.story.source+', window '+D.story.window+', article file '+D.story.file+'). Left: what the world news page shows today (built '+D.news_built+'). Right: what this stage did with this one story.';
 const rows=document.getElementById('rows');
-D.rows.forEach(r=>{const w=el('div','row');const a=el('div','card');a.append(el('div','st',r.stage),el('div','src',r.ms+' ms on this story'));
+D.rows.forEach(r=>{const w=el('div','row');const a=el('div','card');a.append(el('div','st',r.stage),el('span','chip '+r.tag,lab[r.tag]),el('div','src',r.ms+' ms on this story'));
  const l=el('div','card');l.append(el('div','hd','World news today'),el('div',null,r.left.q),el('div','src',r.left.pass+' of '+r.left.gates+' gate checks passed on the news page; no view of this stage on one story'));
  const t=el('div','card');t.append(el('div','hd','The tool working'),el('div',null,r.out));
  (r.quotes||[]).forEach(q=>{const p=el('div','chk');p.append(el('span','q',q.text),el('span','src',' '+q.kind+', quote '+(q.ok?'matches':'does not match')+' the text'));t.append(p)});
  if(r.names&&r.names.length){const p=el('div','chk');p.append(el('span','src','names found: '),el('span','q',r.names.join(' | ')));t.append(p)}
+ if(r.tally&&r.tally.length){const h=el('div','chk',null);h.append(el('b',null,'Tally change from this story, by the rule the simulation page uses (step = 0.2 x story-type weight x decision weight / resources reached):'));t.append(h);
+  r.tally.forEach(x=>{const p=el('div','chk');const b=el('button',null,'why');const e=el('div','src');e.style.display='none';
+   (r.evidence||[]).forEach(v=>{const q=el('div',null);q.append(el('span','q','sentence '+v.sid+': '+v.text),el('span','src',' (words: '+v.words.join(', ')+')'));e.append(q)});
+   b.onclick=()=>{e.style.display=e.style.display==='none'?'block':'none'};
+   p.append(el('span',null,x.resource+': +'+x.step+' (condition '+x.condition+'; the top-level topic is '+x.topic+') '),b,e);t.append(p)})}
  r.checks.forEach(c=>{const p=el('div','chk');p.append(el('span','chip '+c[1],lab[c[1]]),el('span',null,c[0]+' '),el('span','src','['+c[2]+']'));t.append(p)});
  w.append(a,l,t);rows.append(w)});
 const fx=document.getElementById('fix');D.fix.forEach(f=>{const li=el('li');li.append(el('b',null,f.stage+': '),el('span',null,f.text+' '),el('span','src','['+f.src+']'));fx.append(li)});
