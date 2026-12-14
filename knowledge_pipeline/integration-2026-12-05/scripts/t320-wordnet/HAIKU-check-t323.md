@@ -1,0 +1,4 @@
+# T323 blind check (agent H1, haiku, read only; its report, trimmed)
+Own inline recount: 836 distinct single-word concept words from 4,916 placed spans in 134 trace files; 834 have a WordNet noun entry. Any sense has a ';c' topic-domain pointer: 219 of 834 = 26.3 percent. First offset's synset has one: 64 of 834 = 7.7 percent. First sense of six words: therapy has one (medicine); education, vote, issue, community and conflict have none on their first sense. All counts equal the score note's (834, 219, 64).
+Caveat from the checker: the note's sample line lists education: education, vote: law, conflict: military; those are not first-sense links (their first sense has none); they are domains of any of their senses.
+Action: confirmed. The sample line printed by domains.py is headed 'domains of its senses', that is any sense, and the score note did not say so; this file does. The 7.7 percent first-sense figure is the one that describes the usual meaning of a word.
