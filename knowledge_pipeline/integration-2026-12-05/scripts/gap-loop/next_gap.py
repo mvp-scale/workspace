@@ -17,8 +17,14 @@ def rows():
         else: continue
         out.append(dict(id=gid, stage=stage, miss=miss, close=close, size=size, cov=cov.lower(), rcpt=rcpt))
     return out
+def statuses():
+    st = {}
+    for line in G.read_text(encoding="utf-8").split("## Status updates")[-1].splitlines() if "## Status updates" in G.read_text(encoding="utf-8") else []:
+        c = [x.strip() for x in line.strip().strip("|").split("|")]
+        if len(c) == 4 and re.fullmatch(r"G\d+", c[0]): st[c[0]] = (c[1].lower(), c[3])
+    return st
 def main():
-    rs = [r for r in rows() if r["cov"].startswith(("no", "partly"))]
+    ST = statuses(); rs = [r for r in rows() if r["cov"].startswith(("no", "partly")) and ST.get(r["id"], ("",))[0] not in ("closed", "parked")]
     owner = [r for r in rs if "owner" in r["close"].lower()]
     rs = [r for r in rs if r not in owner]
     key = lambda r: (r["cov"].startswith("partly"), SIZE.get(r["size"], 2), int(r["id"][1:]))
@@ -31,5 +37,5 @@ def main():
             if c: print(" %-12s %s  [%s, %s]  %s  (+%d more open)" % (s, c[0]["id"], c[0]["size"], c[0]["cov"], c[0]["miss"][:80], len(c) - 1))
             else: print(" %-12s none open" % s)
     print("OWNER BATCH (loop skips these):", ", ".join(r["id"] for r in owner) or "none")
-    print("open total %d of %d gaps: %d for the loop, %d in the owner batch" % (len(rs) + len(owner), len(rows()), len(rs), len(owner)))
+    print("open total %d of %d gaps: %d for the loop, %d in the owner batch; closed or parked by status table: %s" % (len(rs) + len(owner), len(rows()), len(rs), len(owner), sorted(k for k, v in ST.items() if v[0] in ("closed", "parked"))))
 main()

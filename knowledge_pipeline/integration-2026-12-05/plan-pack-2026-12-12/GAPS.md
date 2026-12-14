@@ -52,3 +52,16 @@ No receipt or no line id: G4, G11, G20, G26, and the "F run.json" cells with no 
 | G29 | Decision | no pull-out test: questions answered from the compact store versus from raw articles | tool plus public QA-style set (INFERRED) | med | no |
 | G30 | Knowledge | sagas across time need the cross-window id store (G16) | tool (store) | med | no |
 | G31 | Read | raw-text retention: 7 days in the news queue; the point where raw text may be dropped is not defined; owner policy | owner and tool | low | no |
+
+## Status updates (2026-12-13, card T315). Status words: closed (leaves the open list), parked (leaves the open list, deliberately), measured, diagnosed, partly (stay open with a note). Each row cites ledger lines.
+| Gap | Status | What the ledger answered | Ledger lines |
+|---|---|---|---|
+| G2 | measured | Language half: about 1 in 2,000 queued stories is not English by two signals; the word-list check flags 1.9 percent of English as non-English, so a real check is low priority. The Read score row on a public set is still open. | L4608, L4613 |
+| G3 | parked | Function and factuality heads were built and scored, then parked for cost: 669 ms per article, default off, with licence flags. | L2795 |
+| G9 | closed | The 382 of 4,893 misaligned quotes were lemma against surface word; live code keeps the surface text since commit 450b31a; fresh window 109 has 2,971 of 2,971 placed spans with it. | L4519, L4581, L4586 |
+| G18 | partly | Tie placement fixed with a mixed flag and plurality domain; no truth set for concepts remains. | L3036 |
+| G20 | measured | Every independent story reaches a resource (link table design); 55.3 percent enter at full weight; newest saved window was 2.4 days old before window 109. Not in the live chain remains. | L4564, L4568 |
+| G22 | diagnosed | Slow stories are long ones; structure_pack 38.7 percent and topic_landing 29.0 percent of their time; fix proposal written. | L4558, L4563 |
+| G23 | partly | A tally change leads to the sentences that voted for its top-level topic (add-only live change, commit aa6498f); the answer-to-words trace for story type is still not done. | L4554, L4591 |
+| G25 | closed | Console started on the owner's yes and healthy; fresh 45 minute window 109 ran, 65 stories, chain verified. | L4571, L4581, L4586 |
+
