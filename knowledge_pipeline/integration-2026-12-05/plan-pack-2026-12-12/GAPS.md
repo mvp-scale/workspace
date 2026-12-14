@@ -65,3 +65,5 @@ No receipt or no line id: G4, G11, G20, G26, and the "F run.json" cells with no 
 | G23 | partly | A tally change leads to its sentences: 10 resources at +0.005 each for the window-107 story, and the sentences that voted for the top-level topic are kept by an add-only live change (commit aa6498f). The answer-to-words trace for story type is not done. | L4544, L4553, L4588 |
 | G25 | closed | Console started on the owner's yes, health reads ACTIVE; a fresh 45 minute window (109) ran with its chain verified, 65 lines checked, PASS. | L4571, L4581 |
 | G27 | measured | The blind check of 30 Phase 1 receipts was run: 19 supported, 6 unsure, 5 wrong (63 percent supported). | L4625 |
+| G10 | partly | Not "never scored": who-did-what facts F1 0.565 on CaRB with an in-house scorer (official matcher missing); unseen-name typing 0.5957 against a 0.6126 bar (fails); ECB+ developments 0.7049 against headline-only 0.7776 (fails); spans closed (surface text kept, window 109). Amounts and dates have no outside truth on disk (no TimeBank, TempEval, TimeML): a public set is needed (owner batch). Audit file G10-AUDIT.md. | L3696, L3668, L3043 |
+
