@@ -122,7 +122,8 @@ class Landing:
     def encode(self, doc, text, max_sents=25, vote=True):
         """The embedding half of land(): article cosines over the cards, and each sentence's nearest card (index, cosine). Cacheable, so the calibrator and the trace share one path. vote=False leaves the sentences un-landed (si, sv empty) for encode_sents to fill."""
         np = self.np; v = self.emb.encode([text[:2000]], normalize_embeddings=True)[0]; sc = self.E @ v
-        enc = {"sc": sc, "ss": [s.text.strip() for s in doc.sents if len(s.text.strip()) > 40][:max_sents], "si": [], "sv": []}
+        _sn = [s for s in doc.sents if len(s.text.strip()) > 40][:max_sents]   # T312: offsets kept beside the sentences (add-only)
+        enc = {"sc": sc, "ss": [s.text.strip() for s in _sn], "so": [[s.start_char, s.end_char] for s in _sn], "si": [], "sv": []}
         return self.encode_sents(enc) if vote else enc
     def encode_sents(self, enc):
         """The costly half (most of the stage's time): land each sentence on its nearest card. Fills enc in place."""
@@ -136,7 +137,13 @@ class Landing:
         art = [self.node(self.ids[int(j)], round(float(sc[j]), 3)) for j in top]
         sent = sorted((self.node(q, max(x[0] for x in L), [x[1][:160] for x in L[:3]]) | {"n_sentences": len(L)} for q, L in by.items()), key=lambda r: (-r["n_sentences"], -r["score"]))
         tops = collections.Counter(r["path"][0] for r in sent for _ in range(r["n_sentences"])); by_code = collections.Counter(r["path_codes"][0] for r in sent for _ in range(r["n_sentences"]))
-        return {"article": art, "sentences": sent[:12], "sentence_top_vote": tops.most_common(3), "vote_by_code": sorted(by_code.items(), key=lambda kv: (-kv[1], kv[0]))[:3], "vote_all": dict(by_code), "n_sentences": len(ss), "n_cards": len(self.ids),
+        vs = []   # T312 (add-only): [start, end, level-1 code] of every sentence that landed, so the trace can show which sentences voted
+        if enc["si"] and enc.get("so"):
+            l1c = {}
+            for (a_, b_), j_ in zip(enc["so"], enc["si"]):
+                if j_ not in l1c: l1c[j_] = self.node(self.ids[j_], 0.0)["path_codes"][0]
+                vs.append([a_, b_, l1c[j_]])
+        return {"article": art, "vote_sentences": vs, "sentences": sent[:12], "sentence_top_vote": tops.most_common(3), "vote_by_code": sorted(by_code.items(), key=lambda kv: (-kv[1], kv[0]))[:3], "vote_all": dict(by_code), "n_sentences": len(ss), "n_cards": len(self.ids),
                 "rank_scores": [round(float(rk[j]), 4) for j in top[:2]], "damped": bool(share is not None and int(np.argmax(sc)) != int(top[0])), "voted": bool(enc["si"])}
     def land(self, doc, text, k=5, max_sents=25, share=None, damp_k=0.5, gate=False, keep=None):
         """gate=True (landing-v1, build spec 2.6 / L1): the sentence vote runs only when the 3 best cards disagree on the level-1 code (l1_agree3 < 3); otherwise the sentences are counted but not landed (result voted False, vote empty)."""
