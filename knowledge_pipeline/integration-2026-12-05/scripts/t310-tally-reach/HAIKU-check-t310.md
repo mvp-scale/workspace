@@ -1,0 +1,4 @@
+# T310 blind check (agent H1, haiku, read only; its report, trimmed)
+Own inline recount. Window 107: 54 traced; 54 have an l1_code and a topic_landing stage that ran or abstained; decisions ANSWER_L1 30, ABSTAIN 24; newest story 5.27 days old. Window 108: 69 traced; 69 reach; ANSWER_L1 36, ABSTAIN 33; newest 2.40 days old. All equal to the card's note.
+Link table: unlinked_l1 is an empty list (it could not say from the file alone what the field is meant to hold). Every l1_code seen in both windows (01000000 to 16000000) appears in some row's iptc list (39 rows), so none is missing. That second check, not the empty field, is what supports 'every story reaches a resource by table design'.
+Not rechecked by it: the other ten windows, the independence rule, the 100 percent total over 12 windows, the mean weight 0.66.
