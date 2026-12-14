@@ -122,5 +122,7 @@ document.getElementById('foot').textContent='Tags: working = measured and met it
 if __name__ == "__main__":
     data = build(); os.makedirs(os.path.dirname(OUT), exist_ok=True)
     open(OUT, "w", encoding="utf-8").write(PAGE.replace("__DATA__", json.dumps(data).replace("</", "<\\/")))
+    NEWS_COPY = "/workspace/demo/mockups/knowledge-news/story-trace.html"   # git-ignored: shows article text; the world news page links to it
+    if os.path.isdir(os.path.dirname(NEWS_COPY)): open(NEWS_COPY, "w", encoding="utf-8").write(PAGE.replace("__DATA__", json.dumps(data).replace("</", "<\\/")))
     tags = [c[1] for r in data["rows"] for c in r["checks"]]
     print("wrote", OUT, "| panels", len(data["rows"]), "| tags: working %d, not working %d, never measured %d | fix items %d" % (tags.count("ok"), tags.count("no"), tags.count("unk"), len(data["fix"])))
