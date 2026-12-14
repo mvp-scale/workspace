@@ -57,8 +57,8 @@ No receipt or no line id: G4, G11, G20, G26, and the "F run.json" cells with no 
 | Gap | Status | What the ledger answered | Ledger lines |
 |---|---|---|---|
 | G2 | measured | Language half: 38 of 2,000 queue stories (1.90 percent) fail a word-list English check, and about 0 to 1 in 2,000 are non-English by a second signal; a real language check is low priority. The Read score row on a public set is not answered. | L4608, L4613 |
-| G3 | parked | The function and factuality heads were built and scored; the hook is default OFF; cost 669 ms per article; licence flags need an owner call. | L2795 |
-| G9 | closed | The 382 of 4,893 misaligned quotes were placed_spans compared as lemma against surface word; live code keeps the surface text since commit 450b31a; fresh window 109 has 2,971 of 2,971 placed spans with it. | L4519, L4581 |
+| G3 | parked | The function and factuality heads were built and scored; the hook is default OFF; cost 669 ms per article; licence flags need an owner call. No decision to park is recorded: "parked" is this table's label for default off. | L2795 |
+| G9 | closed | The 382 of 4,893 misaligned quotes were placed_spans compared as lemma against surface word; live code keeps the surface text since commit 450b31a; fresh window 109 has 2,971 of 2,971 placed spans with it. Closed for new windows only: saved windows 107 and 108 still lack the field. | L4519, L4581 |
 | G18 | partly | Tie placement fixed with a mixed flag and the plurality domain. The row's point that concepts have no truth set is not answered by any ledger line. | L3036 |
 | G20 | measured | 1,794 independent stories in 12 saved windows all reach a resource (link table design); 55.3 percent enter at full weight; the newest saved window then (108) was 2.4 days old. Not in the live chain remains. | L4564 |
 | G22 | diagnosed | Slow stories are long ones (median 5,599 characters against 337); structure_pack holds 38.7 percent and topic_landing 29.0 percent of their time. | L4555, L4563 |
