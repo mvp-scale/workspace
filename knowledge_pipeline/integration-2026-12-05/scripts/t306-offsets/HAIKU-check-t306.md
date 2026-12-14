@@ -1,0 +1,6 @@
+# T306 blind check (agent H1, haiku, read only; its report, trimmed)
+(1) q34_offset_check on window 104: n=5994 quoted=4893 pass=4511 fail=382. Equal to the card's 382 of 4,893.
+(2) lemma_test on window 104: strict misses 382, still misaligned after the lemma-aware check 7 (all hop exact). Equal.
+(3) Its reading: the lemma rule shows the slice is an inflection of the stored word; it does not prove the slice sits at the right place, so the 7 does not prove the other 375 are right.
+(4) Its own weaker rule (equal ignoring case, or stored word as prefix with 0 to 3 extra letters) accepted 280 and left 102; all 382 misses are in placed_spans, none in facts or places. The numbers differ because the rules differ (irregular lemmas such as children to child are not prefixes).
+Action taken after the check: lemma_test.py now also tests position, requiring each accepted slice to start and end on a word boundary with letters only inside. Result: 0 of 375 accepted slices (window 104), 0 of 523 (107) and 0 of 476 (108) are off a word boundary. Limit that stays: this shows the slices are whole inflected words, not that each is the exact occurrence the code meant; that part rests on the live code taking offsets from the tokeniser itself (token start and start plus length), which is my reading of live_trace.py, not a test.
