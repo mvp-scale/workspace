@@ -1,0 +1,299 @@
+{
+ "window": "runs-e2e-109",
+ "n": 65,
+ "answered": {
+  "change": 0,
+  "size": 0,
+  "story_type": 59,
+  "topic": 47,
+  "topic_node": 43,
+  "traits": 0
+ },
+ "gaps": {
+  "NOT_ATTACHED": 65,
+  "UNPLACED_HIGH": 50,
+  "CHANGE_NO_CONDITION": 29,
+  "WINDOW_CUT": 29,
+  "BUNDLE_NO_SIZE": 23,
+  "TOPIC_DISAGREE": 23,
+  "LANDING_WEAK": 22,
+  "DECIDER_ABSTAIN": 21,
+  "RERANK_DISAGREE": 19,
+  "UNBOUND_HIGH": 18,
+  "OVER_BUDGET": 18,
+  "LANDING_SPLIT": 12,
+  "PLACE_DISAGREE": 1,
+  "TEASER_ONLY": 1,
+  "INDEPENDENT_LOW": 1
+ },
+ "deferred": {
+  "claims_v1": 65,
+  "identity_g4": 65,
+  "contradictions": 65
+ },
+ "not_attached": {
+  "function_sentence": 65,
+  "novelty": 65,
+  "time": 65,
+  "factuality_story": 65
+ },
+ "gap_stage": {
+  "TEASER_ONLY": "read",
+  "SYNDICATED": "read",
+  "WINDOW_CUT": "understand",
+  "TOPIC_DISAGREE": "understand",
+  "LANDING_SPLIT": "understand",
+  "LANDING_WEAK": "understand",
+  "RERANK_DISAGREE": "understand",
+  "PLACE_DISAGREE": "understand",
+  "UNPLACED_HIGH": "understand",
+  "NOT_ATTACHED": "understand",
+  "CHANGE_NO_CONDITION": "understand",
+  "BUNDLE_NO_SIZE": "understand",
+  "FACTS_ZERO": "extract",
+  "UNBOUND_HIGH": "extract",
+  "QUARANTINED": "extract",
+  "INDEPENDENT_LOW": "extract",
+  "DECIDER_ABSTAIN": "decision",
+  "OVER_BUDGET": "decision",
+  "STAGE_ERROR": "decision"
+ },
+ "register": {
+  "G1": {
+   "stage": "Read",
+   "gap": "29 of 69 items read as teaser only",
+   "type": "tool",
+   "needs": "fetch policy, second source or feed body fields; nothing to learn"
+  },
+  "G2": {
+   "stage": "Read",
+   "gap": "no language check, no Read outside-truth row, viewer shows no Read step",
+   "type": "tool",
+   "needs": "language-id rule; score text extraction on a public boilerplate set (INFERRED)",
+   "status": {
+    "word": "measured",
+    "note": "Language half: 38 of 2,000 queue stories (1.90 percent) fail a word-list English check, and about 0 to 1 in 2,000 are non-English by a second signal; a real language check is low priority. The Read score row now has truth on disk: the Scrapinghub article-extra"
+   }
+  },
+  "G3": {
+   "stage": "Understand",
+   "gap": "function, factuality, time, novelty built but not attached (69/69)",
+   "type": "tool (wiring)",
+   "needs": "nothing new; scoring then needs outside truth",
+   "status": {
+    "word": "parked",
+    "note": "The function and factuality heads were built and scored; the hook is default OFF; cost 669 ms per article; licence flags need an owner call. No decision to park is recorded: \"parked\" is this table's label for default off."
+   }
+  },
+  "G4": {
+   "stage": "Understand",
+   "gap": "change, size, traits abstain not admitted 69/69",
+   "type": "rule first, model only after a pilot GO",
+   "needs": "change from slow-clock key, size from counts; traits has no home"
+  },
+  "G5": {
+   "stage": "Understand",
+   "gap": "condition, area, domain roll-up never scored",
+   "type": "tool (scoring)",
+   "needs": "pick one public set per head from IPTC and MN-DS level labels on disk"
+  },
+  "G6": {
+   "stage": "Understand",
+   "gap": "topic 0.884 DEV vs 0.790 held-out, no publisher-clean sealed score; answers do not trace to words",
+   "type": "tool",
+   "needs": "publisher-clean slice; store cited span"
+  },
+  "G7": {
+   "stage": "Extract",
+   "gap": "claims deferred 69/69, p90 676 vs 600 budget",
+   "type": "tool, then a small head",
+   "needs": "binary \"claim-bearing sentence\" so only those are parsed"
+  },
+  "G8": {
+   "stage": "Extract",
+   "gap": "unseen-name entity typing 0.5957 vs bar 0.6126; art, product, event, other 0.39 to 0.46",
+   "type": "model",
+   "needs": "type from context, name-masked retrain on Few-NERD"
+  },
+  "G9": {
+   "stage": "Extract",
+   "gap": "382 of 4893 quoted statements misaligned (92.19%)",
+   "type": "tool",
+   "needs": "fix placed_spans offsets",
+   "status": {
+    "word": "closed",
+    "note": "The 382 of 4,893 misaligned quotes were placed_spans compared as lemma against surface word; live code keeps the surface text since commit 450b31a; fresh window 109 has 2,971 of 2,971 placed spans with it. Closed for new windows only: saved windows 107 and 108"
+   }
+  },
+  "G10": {
+   "stage": "Extract",
+   "gap": "facts, dates, spans, identity never scored",
+   "type": "tool (scoring)",
+   "needs": "public set or official CaRB matcher; identity truth set",
+   "status": {
+    "word": "partly",
+    "note": "Not \"never scored\": who-did-what facts F1 0.565 on CaRB with an in-house scorer (official matcher missing); unseen-name typing 0.5957 against a 0.6126 bar (fails); ECB+ developments 0.7049 against headline-only 0.7776 (fails); spans closed for new windows (sur"
+   }
+  },
+  "G11": {
+   "stage": "Connect",
+   "gap": "identity, contradictions do not run in the live chain; slow clock about 3.1 s per story",
+   "type": "tool (speed, cache)",
+   "needs": "nothing to learn"
+  },
+  "G12": {
+   "stage": "Connect",
+   "gap": "contradictions never scored, no truth set",
+   "type": "tool plus public NLI-style set (INFERRED)",
+   "needs": "none",
+   "status": {
+    "word": "measured",
+    "note": "SNLI dev (CC BY-SA 4.0, 9,842 labelled pairs, image captions not news) scored: a three-part rule modelled on our contradiction logic finds 5.4 percent of contradictions at precision 0.571 (its negation part alone is 0.653; its numbers part is at chance); a sma"
+   }
+  },
+  "G13": {
+   "stage": "Connect",
+   "gap": "same-event join F1 0.513, bar set after the score, wrong-agent joins",
+   "type": "rule (agent-slot gate), then pair-judge model",
+   "needs": "same event vs same topic, few hundred public ECB+ pairs"
+  },
+  "G14": {
+   "stage": "Connect",
+   "gap": "replay of consolidation differs by Python env without error",
+   "type": "tool (pin and guard)",
+   "needs": "none"
+  },
+  "G15": {
+   "stage": "Knowledge",
+   "gap": "developments fail ECB+ three times vs headline-only",
+   "type": "rule fix, then pair-judge model",
+   "needs": "same-event yes/no on public ECB+ train pairs"
+  },
+  "G16": {
+   "stage": "Knowledge",
+   "gap": "no cross-window id store; no complete slow window to re-score",
+   "type": "tool (store, one finished slow pass under 1 h)",
+   "needs": "none"
+  },
+  "G17": {
+   "stage": "Knowledge",
+   "gap": "0 promotions ever; hidden-topic recovery untested",
+   "type": "rule and owner rule",
+   "needs": "topic recovery from MN-DS level-2 codes"
+  },
+  "G18": {
+   "stage": "Knowledge",
+   "gap": "ladder ties decide 45 of 96; concepts have no truth set",
+   "type": "rule (mixed flag), public truth",
+   "needs": "Wikipedia or Wikidata classes (INFERRED)",
+   "status": {
+    "word": "partly",
+    "note": "Tie placement fixed with a mixed flag and the plurality domain. For concept truth: WordNet is on disk (18 files incl. index.noun), so a noun-class truth is possible without a download once an adapter maps ladder concepts to synsets; the Wikidata cache has no c"
+   }
+  },
+  "G19": {
+   "stage": "World state",
+   "gap": "no resource scores above chance (25 of 122, bar 80%); links are guesses",
+   "type": "rule for event-to-resource mapping first; then a small multi-label head",
+   "needs": "article to resource touched, from 408 sourced event bullets"
+  },
+  "G20": {
+   "stage": "World state",
+   "gap": "not in the live chain; no freshness or coverage per window",
+   "type": "tool (wiring)",
+   "needs": "none",
+   "status": {
+    "word": "measured",
+    "note": "1,794 independent stories in 12 saved windows all reach a resource (link table design); 55.3 percent enter at full weight; the newest saved window then (108) was 2.4 days old. Not in the live chain remains."
+   }
+  },
+  "G21": {
+   "stage": "World state",
+   "gap": "tally readings tested only on a made-up stream; wording",
+   "type": "tool",
+   "needs": "provisional labels"
+  },
+  "G22": {
+   "stage": "Decision",
+   "gap": "latency p50 322 and p90 822 vs 300/600",
+   "type": "tool (engineering)",
+   "needs": "none",
+   "status": {
+    "word": "diagnosed",
+    "note": "Slow stories are long ones (median 5,599 characters against 337); structure_pack holds 38.7 percent and topic_landing 29.0 percent of their time. Placement step now reads the first 2,000 characters only: over 600 ms 10.2 to 6.8 percent on the same 266 stories,"
+   }
+  },
+  "G23": {
+   "stage": "Decision",
+   "gap": "story_type pointers are not a causal trace",
+   "type": "tool",
+   "needs": "span the head scored highest",
+   "status": {
+    "word": "partly",
+    "note": "A tally change leads to its sentences: 10 resources at +0.005 each for the window-107 story, and the sentences that voted for the top-level topic are kept by an add-only live change (commit aa6498f). The answer-to-words trace for story type is not done."
+   }
+  },
+  "G24": {
+   "stage": "Decision",
+   "gap": "levels 7, 8, 10 (meaning, projection, reader state) have no code",
+   "type": "rules over claims (INFERRED)",
+   "needs": "define level 7 first"
+  },
+  "G25": {
+   "stage": "All",
+   "gap": "health BROKEN (console :8100 not answering); no full window since 12-08",
+   "type": "tool (ops)",
+   "needs": "none",
+   "status": {
+    "word": "closed",
+    "note": "Console started on the owner's yes, health reads ACTIVE; a fresh 45 minute window (109) ran with its chain verified, 65 lines checked, PASS."
+   }
+  },
+  "G26": {
+   "stage": "All",
+   "gap": "no scheduler for the 10,000-article retrain; 20,355 stories queued",
+   "type": "tool (scheduler within the 1 h cap)",
+   "needs": "none"
+  },
+  "G27": {
+   "stage": "All",
+   "gap": "accuracy of the Haiku and MM3 storm itself: blind check of 30 receipts not run",
+   "type": "tool",
+   "needs": "Haiku spot check",
+   "status": {
+    "word": "measured",
+    "note": "The blind check of 30 Phase 1 receipts was run: 19 supported, 6 unsure, 5 wrong (63 percent supported)."
+   }
+  },
+  "G28": {
+   "stage": "Knowledge",
+   "gap": "compaction never measured: articles in to developments out, stored size, what is lost",
+   "type": "tool (scoring)",
+   "needs": "tool (scoring)"
+  },
+  "G29": {
+   "stage": "Decision",
+   "gap": "no pull-out test: questions answered from the compact store versus from raw articles",
+   "type": "tool plus public QA-style set (INFERRED)",
+   "needs": "tool plus public QA-style set (INFERRED)"
+  },
+  "G30": {
+   "stage": "Knowledge",
+   "gap": "sagas across time need the cross-window id store (G16)",
+   "type": "tool (store)",
+   "needs": "tool (store)"
+  },
+  "G31": {
+   "stage": "Read",
+   "gap": "raw-text retention: 7 days in the news queue; the point where raw text may be dropped is not defined; owner policy",
+   "type": "owner and tool",
+   "needs": "owner and tool"
+  },
+  "G32": {
+   "stage": "Understand",
+   "gap": "on 50 of 65 stories of window 109 the pack placed under half of the noun terms on the topic tree (gap code UNPLACED_HIGH, rule in projects/world-state/live_gaps.py); the term placement is never scored",
+   "type": "tool (scoring)",
+   "needs": "tool (scoring)"
+  }
+ }
+}

@@ -52,6 +52,7 @@ No receipt or no line id: G4, G11, G20, G26, and the "F run.json" cells with no 
 | G29 | Decision | no pull-out test: questions answered from the compact store versus from raw articles | tool plus public QA-style set (INFERRED) | med | no |
 | G30 | Knowledge | sagas across time need the cross-window id store (G16) | tool (store) | med | no |
 | G31 | Read | raw-text retention: 7 days in the news queue; the point where raw text may be dropped is not defined; owner policy | owner and tool | low | no |
+| G32 | Understand | on 50 of 65 stories of window 109 the pack placed under half of the noun terms on the topic tree (gap code UNPLACED_HIGH, rule in projects/world-state/live_gaps.py); the term placement is never scored | tool (scoring) | med | no |
 
 ## Status updates (2026-12-13, card T315; rows corrected after its first blind check). Status words: closed (leaves the open list), parked (leaves the open list, deliberately), blocked (stays open, goes to the owner batch: it needs data the owner must download), measured, diagnosed, partly (stay open with a note). Each row cites ledger lines, and scripts/gap-loop/check_status_cites.py checks that each cited line holds the row's key numbers.
 | Gap | Status | What the ledger answered | Ledger lines |

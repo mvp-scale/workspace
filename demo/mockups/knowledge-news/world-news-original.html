@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>World news: two worked examples through seven stages (mock-up)</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+body{margin:0;font-size:14px;line-height:1.45}
+.wrap{max-width:1100px;margin:0 auto;padding:22px 28px 40px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:28px;letter-spacing:-.03em;margin:0}.lead{color:var(--text-2);max-width:78ch;margin:0}
+.tabs{display:flex;gap:8px}.tabs button{border:1px solid var(--border-strong);background:var(--surface);border-radius:999px;padding:5px 14px;cursor:pointer;font:inherit}.tabs button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.step{border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:12px 16px}
+.step h2{margin:0 0 2px;font-size:16px}.step .no{font:12px var(--mono);color:var(--text-3);margin-right:8px}.step p.d{margin:0 0 8px;color:var(--text-2)}
+.step.gap{border-style:dashed;background:transparent}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:3px 10px 3px 0;border-top:1px solid var(--border)}th{font:11px var(--mono);color:var(--text-3);text-transform:uppercase}
+.k{font:11px var(--mono);color:var(--text-3);text-transform:uppercase;letter-spacing:.06em}
+.act{border:2px solid var(--accent);border-radius:10px;padding:12px 16px}.act h2{margin:0 0 6px;font-size:16px}.act ul{margin:4px 0 0 18px;padding:0}
+.strip{font:12px var(--mono);color:var(--text-3)}.tag{font:11px var(--mono);border:1px solid var(--border-strong);border-radius:4px;padding:0 5px;margin-left:6px}
+</style></head><body><div class="wrap" id="root"></div>
+<script src="/static/app.js"></script>
+<script>
+const el=Jev.el,$=id=>document.getElementById(id);
+const STEPD={"Read":"The article arrives and is checked against stories already seen.","Understand":"Each field is answered by a model; the decider says whether to trust it.","Extract":"Names, places, amounts, dates and claims are pulled from the text.","Connect":"Names and claims are linked to the topic tree and to each other.","Knowledge":"What the whole window has learned so far.","World state":"Which world resources the story moves.","Decision":"What the system answered, what it held back, and what is still unknown."};
+const ORDER=["Read","Understand","Extract","Connect","Knowledge","World state","Decision"];
+const GAPN={NOT_ATTACHED:"a head exists but is not called in the fast chain",TOPIC_DISAGREE:"two topic readers disagree",RERANK_DISAGREE:"the re-ranker disagrees with the first answer",UNPLACED_HIGH:"no place found for a story that should have one",LANDING_LOW:"topic answer below the line"};
+let D,CUR=0;
+function stageRows(st){const t=el("table",{},el("tr",{},...["stage","gate","what happened (stories)","median ms"].map(h=>el("th",{text:h}))));
+ st.forEach(s=>t.append(el("tr",{},el("td",{text:s.name}),el("td",{text:s.gate||""}),el("td",{text:Object.entries(s.states).map(([k,v])=>v+" "+k.replace("_"," ")).join(", ")+(s.why?" ("+s.why.slice(0,70)+")":"")}),el("td",{text:s.p50_ms==null?"":String(s.p50_ms)}))));return t}
+function stepCard(n,i,x){const s=x.steps.find(s=>s.step===n);
+ if(!s){const m=x.missing[n];return el("div",{class:"step gap"},el("h2",{},el("span",{class:"no",text:String(i+1)}),n,el("span",{class:"tag",text:"NOT IN SAVED TRACE"})),el("p",{class:"d",text:STEPD[n]}),el("div",{text:m||"No saved output."}))}
+ const c=el("div",{class:"step"},el("h2",{},el("span",{class:"no",text:String(i+1)}),n),el("p",{class:"d",text:STEPD[n]}));
+ if(n==="Read"){const k=x.journal_kinds;c.append(el("div",{text:x.traced+" stories read; "+(k.first||0)+" new, "+(k.copy||0)+" copies of a story already seen; "+x.publishers+" publishers over "+x.days.length+" days."}))}
+ if(n==="Decision"){const t=el("table",{},el("tr",{},...["field","answered (provisional)","held back"].map(h=>el("th",{text:h}))));
+  Object.entries(x.decider).forEach(([f,c2])=>{let a=0,b=0;Object.entries(c2).forEach(([o,v])=>o.startsWith("ANSWER")?a+=v:b+=v);t.append(el("tr",{},el("td",{text:f}),el("td",{text:String(a)}),el("td",{text:String(b)})))});c.append(t)}
+ c.append(stageRows(s.stages));return c}
+function actBlock(x){const dd=x.decider,hold=Object.entries(dd).filter(([f,c])=>Object.keys(c).every(o=>o.startsWith("ABSTAIN"))).map(([f])=>f);
+ const topG=Object.entries(x.gaps).slice(0,4);
+ return el("div",{class:"act"},el("h2",{text:"What it means and what to watch"}),
+  el("div",{text:"Answers are provisional: the topic is answered for "+(dd.topic?Object.entries(dd.topic).filter(([o])=>o.startsWith("ANSWER")).reduce((a,[,v])=>a+v,0):0)+" of "+x.traced+" stories; the rest are held back below the confidence line."}),
+  el("ul",{},hold.length?el("li",{text:"Never answered in this example: "+hold.join(", ")+". Do not act on these."}):null,
+   ...topG.map(([g,n])=>el("li",{text:"Watch: "+g.toLowerCase().replace(/_/g," ")+" on "+n+" of "+x.traced+" stories ("+(GAPN[g]||"gap")+")."})),
+   el("li",{text:"Knowledge and World state are missing from this saved example, so no statement about what the story moves in the world is made here."})))}
+function draw(){const x=D.examples[CUR],r=$("root");r.replaceChildren(
+ el("h1",{text:"World news: two worked examples, seven stages"}),
+ el("p",{class:"lead",text:"Mock-up from the two saved examples. Counts and headlines only; nothing here is invented. Where the saved trace has no output the step says so."}),
+ el("div",{class:"tabs"},...D.examples.map((e,i)=>el("button",{class:i===CUR?"on":"",text:e.short,onclick:()=>{CUR=i;draw()}}))),
+ el("div",{class:"strip",text:x.label+" | "+x.stories+" stories | median "+x.total_p50_ms+" ms per story (budget p50 "+x.budget_ms.p50+" ms, "+x.over_budget+" over) | run "+x.run_id}),
+ el("div",{class:"strip",text:"Example headlines: "+x.sample_titles.join(" | ")}),
+ ...ORDER.map((n,i)=>stepCard(n,i,x)),actBlock(x))}
+fetch("world-news-original.data.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{D=d;draw()}).catch(e=>$("root").replaceChildren(el("p",{text:"data file missing: "+e.message})));
+</script></body></html>

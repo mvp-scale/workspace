@@ -328,6 +328,13 @@ export function serve(project, port = 18766) {
     const path = (req.url ?? '/').split('?')[0];
     if (req.method !== 'GET') { res.writeHead(405); return res.end('read only'); }
     if (path.endsWith('/history')) { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify(historyPage(project, Object.fromEntries(new URL(req.url, 'http://x').searchParams)))); }
+    if (path.startsWith('/sim/')) {   // read-only forwarder to the simulation console (World news walk-through); plain names only
+      const name = path.slice(5), q = (req.url ?? '').split('?')[1];
+      if (!/^[a-z_]{1,24}$/.test(name)) { res.writeHead(400, { 'content-type': 'application/json' }); return res.end('{"error":"bad name"}'); }
+      fetch(`http://127.0.0.1:8100/sim-api/raw/${name}${q ? '?' + q : ''}`).then(async (r) => { res.writeHead(r.status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(Buffer.from(await r.arrayBuffer())); })
+        .catch((e) => { res.writeHead(502, { 'content-type': 'application/json' }); res.end(JSON.stringify({ error: 'simulation console not reachable: ' + e.message })); });
+      return;
+    }
     if (path.endsWith('/ops')) {
       try { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify(opsData(project))); }
       catch (e) { res.writeHead(500, { 'content-type': 'text/plain' }); return res.end(String(e)); }
