@@ -342,24 +342,26 @@ function liveOld() {
 const runKind = (r) => (/^auto-/.test(r.job || '') ? 'automatic' : /^chain-window/.test(r.job || '') ? 'window run' : whereWords(r.where) || 'not recorded');
 const utc = (ts) => (ts ? `${String(ts).slice(5, 16).replace('T', ' ')} UTC` : '');
 /* liveFront(a, rows, total): Live in two seconds. Which jobs run, what each does, when it last reported, its last result and what it needs; then the most recent finished runs with their result. Rows come from D.live and the loaded history. */
+/* liveWords(t): shortens the starter's boilerplate; the full text stays on hover. */
+const liveWords = (t) => String(t || '').replace(/^Started without a heartbeat;.*?the truth\)\.?/, 'No description registered (started without a heartbeat).').replace(/ended; exit status unknown \(the starter never registered it, so this is not a failure signal; see its own outputs\)/, 'ended, exit status unknown (never registered, so not a failure signal)');
 function liveFront(a, rows, total) {
-  const late = a.filter((r) => r.stale), work = a.filter((r) => r.task), svc = a.filter((r) => !r.task);
+  const isTask = (r) => /^[TB]\d+$/.test(String(r.task || '')), late = a.filter((r) => r.stale), work = a.filter((r) => isTask(r) && !r.service), svc = a.filter((r) => !isTask(r) || r.service);
   const day = rows.filter((r) => r.state === 'failed' && r.ended && Date.now() - new Date(r.ended).getTime() < 86400000);
   const unret = day.filter((f) => !rows.some((r) => r.job === f.job && r.state === 'done' && new Date(r.ended) >= new Date(f.ended)));
   const hd = ['Job', 'What it does', 'Last reported', 'Result so far', 'Needs from you'];
-  const trow = (r) => h('tr', { class: r.stale ? 't-warn' : '' }, h('td', null, h('b', { text: r.job }), h('div', { class: 'mt', text: `${r.where || ''}${r.task ? ` ${r.task}` : ''}` })),
-    h('td', { text: String(r.why || 'no reason recorded').slice(0, 220) }), h('td', null, h('span', { text: ago(r.updated) }), r.stale ? h('span', { class: 'pill t-warn', style: 'margin-left:6px', text: 'late' }) : null),
+  const trow = (r) => h('tr', { class: r.stale ? 't-warn' : '' }, h('td', null, h('b', { text: r.job }), h('div', { class: 'mt' }, `${r.where || ''} `, r.task && T[r.task] ? h('button', { class: 'link', style: 'color:var(--accent)', text: r.task, onclick: () => open('task', r.task) }) : (/^[TB]\d+$/.test(String(r.task || '')) ? r.task : ''))),
+    h('td', { title: String(r.why || ''), text: liveWords(r.why || 'no reason recorded').slice(0, 220) }), h('td', null, h('span', { text: ago(r.updated) }), r.stale ? h('span', { class: 'pill t-warn', style: 'margin-left:6px', text: 'late' }) : null),
     h('td', { class: 'mt', text: String(r.progress || r.last || '').slice(0, 200) }), h('td', { class: 'mt', text: r.need && r.need !== 'Nothing' ? r.need : 'Nothing' }));
   const tbl = (title, why, rs) => h('div', { class: 'sec' }, h('h2', { text: `${title} (${rs.length})`, style: 'font-size:14px;margin:12px 0 2px' }), h('div', { class: 'mt', text: why }),
     rs.length ? h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tt' }, h('tr', null, hd.map((t) => h('th', { text: t }))), rs.map(trow))) : h('div', { class: 'mt', text: 'None running.' }));
-  const recent = rows.slice(0, 8), res = (r) => String(r.result || r.last || r.progress || r.why || '').slice(0, 140);
+  const recent = rows.slice(0, 8), res = (r) => String(r.result || r.last || r.why || 'no result recorded').slice(0, 140);
   return h('div', null, h('div', { class: 'sec' },
-    h('h2', { text: `${a.length} running: ${work.map((r) => r.job).join(', ') || 'no work job'} and ${svc.length} service${svc.length === 1 ? '' : 's'}. ${late.length ? `${late.length} late.` : 'All reporting on time.'} ${unret.length ? `${unret.length} failure${unret.length === 1 ? '' : 's'} in 24 h not retried.` : 'No unretried failures in 24 h.'}` }),
-    h('p', { class: 'sub', text: 'Late means more than 2.5 times the beat a job promises. Failures are counted over the finished runs loaded below.' })),
+    h('h2', { text: `${a.length} running: ${work.map((r) => r.job).join(', ') || 'no work job'} and ${svc.length} service${svc.length === 1 ? '' : 's'}. ${late.length ? `${late.length} late.` : 'All reporting on time.'} ${unret.length ? `${unret.length} failure${unret.length === 1 ? '' : 's'} in 24 h not retried.` : 'No unretried failures in 24 h.'}${(() => { const f = rows.find((r) => ['done', 'failed'].includes(r.state)); return f ? ` Last finished: ${f.job}, ${f.state} ${ago(f.ended)}.` : ' No finished run loaded.'; })()}` }),
+    h('p', { class: 'sub', text: 'Late means more than 2.5 times the beat a job promises (never under 10 minutes; services 15 minutes). Failures are counted over the finished runs loaded below.' })),
     tbl('Work being done', 'Jobs tied to a ledger task.', work), tbl('Services that keep the pages alive', 'No task; they run until someone stops them.', svc),
     h('div', { class: 'sec' }, h('h2', { text: `Last ${recent.length} finished runs of ${total}`, style: 'font-size:14px;margin:12px 0 2px' }),
       h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tt' }, h('tr', null, ['Job', 'State', 'Ended', 'What it was for', 'Result'].map((t) => h('th', { text: t }))),
-        recent.map((r) => h('tr', null, h('td', null, h('b', { text: r.job })), h('td', null, h('span', { class: `pill t-${r.state === 'done' ? 'good' : r.state === 'failed' ? 'stop' : 'quiet'}`, text: r.state })), h('td', { text: utc(r.ended) }), h('td', { class: 'mt', text: String(r.why || '').slice(0, 120) }), h('td', { class: 'mt', text: res(r) })))))));
+        recent.map((r) => h('tr', null, h('td', null, h('b', { text: r.job })), h('td', null, h('span', { class: `pill t-${r.state === 'done' ? 'good' : r.state === 'failed' ? 'stop' : 'quiet'}`, title: r.state === 'lost' ? 'Ended without reporting a result' : '', text: r.state })), h('td', { title: utc(r.ended), text: ago(r.ended) }), h('td', { class: 'mt', title: String(r.why || ''), text: liveWords(r.why || 'not recorded').slice(0, 120) }), h('td', { class: 'mt', title: res(r), text: liveWords(res(r)) })))))));
 }
 function liveView() {
   const a = activeRuns(), rows = LIVE.rows ?? D.history ?? [], total = LIVE.total ?? D.historyTotal ?? 0;
@@ -380,14 +382,14 @@ function liveView() {
       sub(`${day.length} failed in 24 hours; ${day.length - unretried.length} had a later done run of the same job.${unretried.length ? ` Not retried: ${unretried.map((r) => r.job).join(', ')}.` : ''}`),
       sub(`Read over the newest ${rows.length} finished runs loaded of ${total}.`))));
   const lbl = (t) => h('h2', { text: t, style: 'margin:18px 0 8px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--t3)' });
-  const svc = h('div', { style: 'padding:6px 0' }, a.length ? a.map((r) => h('div', { class: 'mt', style: 'padding:4px 0' }, h('b', { text: r.job }), `: ${r.why || 'no reason recorded'} Where: ${whereWords(r.where) || 'not recorded'}. Succeeds if: ${r.success || r.next || 'not recorded'}. State: ${r.state}${r.stale ? ' (late)' : ''}. Last beat: ${utc(r.updated)}, ${ago(r.updated)}. ${r.progress ? `Now: ${r.progress}.` : ''}`)) : h('div', { class: 'mt', text: 'Nothing is running.' }));
+  const svc = h('div', { style: 'padding:6px 0' }, a.length ? a.map((r) => h('div', { class: 'mt', style: 'padding:4px 0' }, h('b', { text: r.job }), `: ${r.why || 'no reason recorded'} Where: ${whereWords(r.where) || 'not recorded'}. Succeeds if: ${r.success || r.next || 'not recorded'}. State: ${r.state}${r.stale ? ' (late)' : ''}. Last beat: ${ago(r.updated)}. ${r.progress ? `Now: ${r.progress}.` : ''}`)) : h('div', { class: 'mt', text: 'Nothing is running.' }));
   const manual = rows.filter((r) => runKind(r) !== 'automatic'), auto = rows.length - manual.length, shown = manual.slice(0, 12);
   const groups = []; shown.forEach((r) => { const d = String(r.ended || '').slice(0, 10), g = groups[groups.length - 1]; if (g && g.d === d) g.rows.push(r); else groups.push({ d, rows: [r] }); });
   const retried = (r) => r.state === 'failed' && rows.some((o) => o.job === r.job && o.state === 'done' && new Date(o.ended) >= new Date(r.ended));
   const hist = h('div', null, h('p', { class: 'mt', text: `Newest ${shown.length} of the ${manual.length} started by a person or a task among the ${rows.length} loaded. ${auto} automatic rows are hidden here; ${Math.max(0, total - rows.length)} older runs are not loaded (use the filters and Load more in the older record below).` }),
     shown.length ? h('table', { class: 'tt' }, h('tr', null, ['Job', 'Kind', 'State', 'Ended', 'Why', 'Result'].map((t) => h('th', { text: t }))),
-      groups.flatMap((g) => [h('tr', null, h('td', { colspan: '6', class: 'mt', text: `${g.d} · ${g.rows.length} run${g.rows.length === 1 ? '' : 's'}` })),
-        ...g.rows.map((r) => h('tr', null, h('td', null, h('b', { text: r.job })), h('td', { text: runKind(r) }), h('td', { text: retried(r) ? `${r.state} (then retried and done)` : r.state }), h('td', { text: utc(r.ended) }), h('td', { text: String(r.why || 'not recorded').slice(0, 90) }), h('td', { text: String(r.last || '').slice(0, 90) })))])) : h('div', { class: 'mt', text: 'No finished runs match.' }));
+      groups.flatMap((g) => [h('tr', null, h('td', { colspan: '6', class: 'mt', text: `${g.rows.length} run${g.rows.length === 1 ? '' : 's'}, newest ${ago(g.rows[0].ended)}` })),
+        ...g.rows.map((r) => h('tr', null, h('td', null, h('b', { text: r.job })), h('td', { text: runKind(r) }), h('td', { text: retried(r) ? `${r.state} (then retried and done)` : r.state }), h('td', { title: utc(r.ended), text: ago(r.ended) }), h('td', { title: String(r.why || ''), text: liveWords(r.why || 'not recorded').slice(0, 90) }), h('td', { text: liveWords(r.last).slice(0, 90) })))])) : h('div', { class: 'mt', text: 'No finished runs match.' }));
   return [liveFront(a, rows, total), h('p', { class: 'sub', text: 'This page answers: is anything running, stuck or failing right now?' }),
     h('p', { class: 'mt', text: 'What the chain did with the news is on World news. Task state is on Work.' }),
     h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `Invite: ${a.length} thing${a.length === 1 ? ' is' : 's are'} running now (${a.map((r) => r.job).join(', ') || 'none'}). Open for what each does and when it last reported.` }), svc)),
@@ -507,6 +509,8 @@ function olderFold(title, node) {
 function glossary(title) {
   return fold(title || 'Glossary', h('div', { style: 'padding:6px 0' }, Object.entries(TERMS).map(([k, v]) => h('div', { class: 'mt', style: 'padding:3px 0' }, h('b', { text: `${k}: ` }), v))));
 }
+/* vts(t): when the result was recorded (latest verdict or done line), not the latest note. */
+const vts = (t) => { const e = (t.history || []).filter((x) => x.kind === 'verdict' || x.kind === 'done').pop(); return e ? e.ts : t.last; };
 /* stageRow(st, steps, onopen): one Story stage row (name, capabilities, live count, gate chips, gap line). */
 function stageRow(st, steps, onopen) {
   const id = st.id, liveState = (a) => Object.keys(a.states || {}).some((k) => ['ran', 'empty', 'abstain'].includes(k));
@@ -516,14 +520,14 @@ function stageRow(st, steps, onopen) {
   const tk = live(tasksIn('stage', id)), judged = tk.filter((t) => t.status === 'passed').length, fail = tk.filter((t) => t.status === 'failed').length;
   const gap = !sp.length ? 'No live step runs for this stage yet' : nonl.length ? `${nonl.length} of ${sp.length} steps not running (${nonl.map((a) => a.name).slice(0, 3).join(', ')}${nonl.length > 3 ? ', ...' : ''})` : (caps.length > sp.length ? `Its ${sp.length} step${sp.length === 1 ? '' : 's'} run, but the contract lists ${caps.length} capabilities` : 'All its steps run');
   const fails = ms.filter((g) => !g.last.pass && !UNSURE.has(g.id)), tone = !ms.length ? 'quiet' : fails.length ? 'stop' : okc === ms.length ? 'good' : 'warn';
-  const lastT = tk.filter((t) => ['passed', 'failed'].includes(t.status) && t.last).sort((x, y) => String(y.last).localeCompare(String(x.last)))[0];
-  const why = !sp.length ? 'No step runs yet' : nonl.length ? `${nonl.length} step${nonl.length === 1 ? '' : 's'} not running` : caps.length > sp.length ? `${caps.length - sp.length} capabilities not built` : '';
+  const lastT = tk.filter((t) => ['passed', 'failed'].includes(t.status)).sort((x, y) => String(vts(y)).localeCompare(String(vts(x))))[0];
+  const why = !sp.length ? 'No chain step tracked for this stage' : nonl.length ? `${nonl.length} step${nonl.length === 1 ? '' : 's'} not running` : caps.length > sp.length ? `Contract lists ${caps.length} capabilities; ${sp.length} chain step${sp.length === 1 ? '' : 's'} run${sp.length === 1 ? 's' : ''}` : '';
   const hover = gs.filter((g) => g.last).map((g) => `${g.id} ${g.last.pass ? 'pass' : 'fail'}: ${g.last.value || g.test} (measured against ${g.truth_source || 'not recorded'}, ${ago(g.last.ts)})`).join('\n');
   return h('button', { class: 'srow', onclick: onopen, title: hover, style: 'display:grid;grid-template-columns:120px 150px 90px 150px 1fr;gap:12px;align-items:center;width:100%;text-align:left;padding:12px;border-top:1px solid var(--hair)' },
     h('b', { text: st.name }),
-    h('span', null, h('span', { class: `t-${tone} dot`, style: 'display:inline-block;margin:0 4px 0 0' }), h('span', { text: ms.length ? ` ${okc} of ${ms.length} checks pass` : ' no check measured' })),
-    h('span', { text: sp.length ? `${lv} of ${sp.length} steps` : '0 steps' }),
-    h('span', { class: lastT && lastT.status === 'failed' ? 't-stop' : '', style: lastT && lastT.status === 'failed' ? 'color:var(--c)' : '', text: lastT ? `${lastT.status === 'failed' ? 'Failed' : 'Passed'} ${ago(lastT.last)}` : 'No result yet' }),
+    h('span', null, h('span', { class: `t-${tone} dot`, style: 'display:inline-block;margin:0 4px 0 0' }), h('span', { text: ms.length ? ` ${okc} of ${ms.length} checks pass${ms.filter((g) => UNSURE.has(g.id)).length ? ` (${ms.filter((g) => UNSURE.has(g.id)).length} unsure)` : ''}` : ' no check measured' })),
+    h('span', { text: sp.length ? `${lv} of ${sp.length} steps` : 'not tracked' }),
+    h('span', { class: lastT && lastT.status === 'failed' ? 't-stop' : '', style: lastT && lastT.status === 'failed' ? 'color:var(--c)' : '', text: lastT ? `${lastT.status === 'failed' ? 'Failed' : 'Passed'} ${ago(vts(lastT))}` : 'No result yet' }),
     h('span', { class: why ? 't-warn' : '', style: why ? 'color:var(--c)' : '', text: why || 'Nothing missing' }));
 }
 
@@ -535,22 +539,22 @@ function storyFront(steps, W) {
   const ok = per.filter((p) => p.ok).length, pr = per.find((p) => p.bad.length) || per.find((p) => p.nonl.length), g = pr && pr.bad[0];
   const ranN = steps.filter(liveState).length, tk = pr ? D.tasks.filter((t) => t.stage === pr.id && ['ready', 'live', 'need'].includes(grp(t))) : [];
   const cell = (lbl, ...kids) => h('div', { class: 'card', style: 'padding:10px 12px' }, h('div', { class: 'mt', style: 'font-size:11px;letter-spacing:.06em;text-transform:uppercase', text: lbl }), ...kids);
-  const fin = D.tasks.filter((t) => ['passed', 'failed'].includes(t.status) && t.last).sort((x, y) => String(y.last).localeCompare(String(x.last)));
-  const day = fin.filter((t) => Date.now() - new Date(t.last).getTime() < 864e5), dp = day.filter((t) => t.status === 'passed').length;
+  const fin = D.tasks.filter((t) => ['passed', 'failed'].includes(t.status)).sort((x, y) => String(vts(y)).localeCompare(String(vts(x))));
+  const day = fin.filter((t) => Date.now() - new Date(vts(t)).getTime() < 864e5), dp = day.filter((t) => t.status === 'passed').length;
   const cut = (x, n) => (String(x).length > n ? String(x).slice(0, n).replace(/\s+\S*$/, '') + '…' : String(x));
-  const nt = tk[0], bar = nt && (nt.acceptance || [])[0];
-  const verdict = ok === per.length ? 'Ready: every stage passes all its checks.' : `Not ready: ${ok} of ${per.length} stages pass every check. ${day.length ? `Last 24 hours: ${day.length} checks scored, ${dp} passed, ${day.length - dp} failed.` : `Nothing scored in the last 24 hours (last result ${fin[0] ? ago(fin[0].last) : 'never'}).`}`;
+  const nt = tk.filter((t) => t.status === 'in_progress').sort((x, y) => String(y.last).localeCompare(String(x.last)))[0] || tk[0], bar = nt && (nt.acceptance || [])[0];
+  const verdict = ok === per.length ? 'Ready: every stage passes all its checks.' : `Not ready: ${ok} of ${per.length} stages pass every check. ${day.length ? `Last 24 hours: ${day.length} tasks judged, ${dp} passed, ${day.length - dp} failed.` : `Nothing scored in the last 24 hours (last result ${fin[0] ? ago(vts(fin[0])) : 'never'}).`}`;
   return h('div', { class: 'sec' },
     h('h2', { text: verdict }),
     h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px' },
-      cell('Just happened', fin.slice(0, 3).map((t) => h('button', { class: 'item', onclick: () => open('task', t.id) }, h('span', { class: t.status === 'passed' ? 't-good dot' : 't-stop dot' }), h('span', null, h('div', { class: 'ti', text: cut(t.title, 52) }), h('div', { class: 'mt', text: `${t.status === 'passed' ? 'Passed' : 'Failed'} ${ago(t.last)}` }))))),
-      cell('Working on', pr ? h('button', { class: 'link', style: 'color:var(--accent);font-weight:700;font-size:18px', text: pr.st.name, onclick: () => open('stage', pr.id) }) : h('div', { text: 'None' }),
+      cell('Just happened', fin.slice(0, 3).map((t) => h('button', { class: 'item', onclick: () => open('task', t.id) }, h('span', { class: t.status === 'passed' ? 't-good dot' : 't-stop dot' }), h('span', null, h('div', { class: 'ti', text: cut(t.title, 52) }), h('div', { class: 'mt', text: `${t.status === 'passed' ? 'Passed' : 'Failed'} ${ago(vts(t))}` }))))),
+      cell(nt && nt.status === 'in_progress' ? 'Working on' : 'Ready to start', pr ? h('button', { class: 'link', style: 'color:var(--accent);font-weight:700;font-size:18px', text: pr.st.name, onclick: () => open('stage', pr.id) }) : h('div', { text: 'None' }),
         nt ? h('button', { class: 'item', onclick: () => open('task', nt.id) }, h('span', { class: 'ti', text: cut(nt.title, 60) })) : h('div', { class: 'mt', text: 'No task filed for this stage yet.' }),
         h('div', { class: 'mt', text: 'First stage with a failing check; later stages read its output.' })),
       cell('Value it should bring', nt ? h('div', { text: cut(nt.why || nt.title, 150) }) : h('div', { class: 'mt', text: 'Nothing filed, so no value is promised.' }),
-        g ? h('button', { class: 'link', style: 'color:var(--accent);margin-top:4px', text: `Now: ${cut(g.last.value, 90)}`, onclick: () => open('gate', g.id) }) : null),
-      cell('How it is measured', bar ? h('div', { text: cut(bar.replace(/^FAIL if /, 'Fails if '), 150) }) : h('div', { class: 'mt', text: 'No pass line written yet.' }),
-        g ? h('div', { class: 'mt', text: `Check ${g.id} measured against: ${g.truth_source || 'not recorded'}.` }) : null)));
+        g ? h('button', { class: 'link', style: 'color:var(--accent);margin-top:4px', text: `Failing check ${g.id} (read ${ago(g.last.ts)}): ${cut(g.last.value, 100)}`, onclick: () => open('gate', g.id) }) : null),
+      cell('How it is measured', bar ? h('div', { text: cut(`${nt.id} ${bar.replace(/^FAIL if /, 'fails if ')}`, 160) }) : h('div', { class: 'mt', text: 'No pass line written yet.' }),
+        g ? h('div', { class: 'mt', text: `That check (${g.id}) is measured against ${!g.truth_source || /^none/i.test(g.truth_source) ? 'nothing outside yet (provisional bar)' : g.truth_source}.` }) : null)));
 }
 
 function story() {
@@ -560,12 +564,12 @@ function story() {
   const stageRows = RUN7.map((id) => { const st = D.journey.find((j) => j.id === id); return st ? stageRow(st, steps, () => open('stage', id)) : null; }).filter(Boolean);
   const sure = RUN7.filter((id) => { const ms = D.gates.filter((g) => g.stage === id && g.last); return ms.length && ms.every((g) => g.last.pass && !UNSURE.has(g.id)); }).length;
   const head = W ? `Latest window ${W.window.replace('runs-e2e-', '')}: ${W.traced} items, median ${Math.round(W.p50)} ms, slowest tenth ${Math.round(W.p90)} ms (budget ${W.budget ? W.budget.p90 || 600 : 600}). ${steps.filter(liveState).length} of ${steps.length} chain steps ran. ${sure} of 7 stages have every measured gate passing.` : 'Loading the latest window.';
-  const table = h('div', { class: 'card', style: 'padding:0' }, h('div', { class: 'srow', style: 'display:grid;grid-template-columns:120px 150px 90px 150px 1fr;gap:12px;padding:8px 12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--t3)' }, ['Stage', 'Checks', 'Live', 'Last result', 'Missing'].map((t) => h('span', { text: t }))), stageRows);
+  const table = h('div', { class: 'card', style: 'padding:0' }, h('div', { class: 'srow', style: 'display:grid;grid-template-columns:120px 150px 90px 150px 1fr;gap:12px;padding:8px 12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--t3)' }, ['Stage', 'Checks', 'Live', 'Last task result', 'Missing'].map((t) => h('span', { text: t }))), stageRows);
   const build = D.journey.filter((j) => !RUN7.includes(j.id)).map((j) => { const c = counts(tasksIn('stage', j.id)); return `${j.name} ${c.good}/${c.total}`; }).join(' · ');
-  const need = (D.attention || []).filter((a) => !(a.rule && ['no-severity', 'no-blast', 'no-area', 'bug-no-evidence'].includes(a.rule)));
+  const need = D.attention || [];
   const nextT = D.next.map((id) => T[id]).filter(Boolean);
   const line = tile;
-  const needBody = need.length ? need.slice(0, 4).map((a) => h('button', { class: 'item', onclick: () => (a.id ? open('task', a.id) : a.rule ? open('rule', a.rule) : go('work')) }, h('span', { class: 't-warn dot' }), h('span', null, h('div', { class: 'ti', text: a.id && T[a.id] ? T[a.id].title.replace(/^NEEDS YOU: /, '') : a.id || a.rule }), h('div', { class: 'mt', text: a.id && T[a.id] ? T[a.id].why : a.why })))) : h('div', { class: 'mt', text: 'Nothing is waiting on you in the ledger.' });
+  const needBody = need.length ? need.slice(0, 4).map((a) => h('button', { class: 'item', onclick: () => (a.id ? open('task', a.id) : a.rule ? open('rule', a.rule) : go('work')) }, h('span', { class: 't-warn dot' }), h('span', null, h('div', { class: 'ti', text: a.id && T[a.id] ? T[a.id].title.replace(/^NEEDS YOU: /, '') : a.rule ? 'Decision: which warning rules to enforce' : a.id }), h('div', { class: 'mt', text: a.id && T[a.id] ? T[a.id].why : a.why })))) : h('div', { class: 'mt', text: 'Nothing is waiting on you in the ledger.' });
   const nextBody = nextT.length ? nextT.slice(0, 3).map((t) => h('button', { class: 'item', onclick: () => open('task', t.id) }, h('span', { class: 'id', text: t.id }), h('span', { class: 'ti sub', text: t.title }))) : h('div', { class: 'mt', text: 'Nothing is ready to start.' });
   return [storyFront(steps, W), h('div', { class: 'sec' }, h('h2', { text: 'The seven stages, as of the latest window' }), h('p', { class: 'sub', text: head }), table, h('div', { class: 'mt', style: 'padding:6px 2px', text: 'Hover a row for each check, its value and what it was measured against. Click to open the stage.' })),
     h('div', { class: 'sec grid3' }, h('div', null, line('Needs you', needBody)), h('div', null, line('Next up', nextBody))),
@@ -605,13 +609,15 @@ function mapFront() {
   const caps = J.flatMap((s) => s.domains.flatMap((d) => d.capabilities.map((c) => ({ s, d, c, st: state(c) })))), n = (k) => caps.filter((x) => x.st === k).length;
   const col = { conquered: 'var(--good)', explored: 'var(--warn)', none: 'var(--hair)' }, lbl = { conquered: 'conquered', explored: 'explored', none: 'untouched' };
   const rtU = caps.filter((x) => RUN7.includes(x.s.id) && x.st === 'none').length;
-  return h('div', { class: 'sec' }, h('h2', { text: `${n('conquered')} of ${caps.length} capabilities conquered, ${n('explored')} explored, ${n('none')} untouched.` }),
+  const lastV = (ts) => ts.filter((t) => ['passed', 'failed'].includes(t.status)).map(vts).sort().pop(), isNew = (ts) => { const v = lastV(ts); return !!v && Date.now() - new Date(v).getTime() < 864e5; };
+  const movedCaps = caps.filter((x) => isNew(liveOf(x.c.id))), newest = lastV(T0.filter((t) => mcat(t) !== 'drop'));
+  return h('div', { class: 'sec' }, h('h2', { text: `${n('conquered')} of ${caps.length} capabilities conquered, ${n('explored')} explored, ${n('none')} untouched. ${movedCaps.length ? `${movedCaps.length} had a result in the last 24 hours.` : `No result in the last 24 hours (newest ${newest ? ago(newest) : 'never'}).`}` }),
     h('p', { class: 'sub', text: `Conquered = every live task filed to it passed its own acceptance. Explored = at least one live task. ${rtU} of the capabilities in the seven chain stages have no task at all. Click a square for its tasks and gates.` }),
     h('div', { class: 'card', style: 'padding:6px 12px' }, J.map((s) => { const cs = caps.filter((x) => x.s.id === s.id), ex = cs.filter((x) => x.st !== 'none').length;
       return h('div', { style: 'display:grid;grid-template-columns:150px 1fr 120px;gap:12px;align-items:start;padding:8px 0;border-top:1px solid var(--hair)' }, h('div', null, h('b', { text: s.name }), h('div', { class: 'mt', text: RUN7.includes(s.id) ? 'chain stage' : 'build stage' })),
-        h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' }, cs.map((x) => h('button', { class: 'item', style: `border-left:4px solid ${col[x.st]};padding:4px 8px;width:auto`, title: `${x.d.name}: ${lbl[x.st]}, ${liveOf(x.c.id).length} live tasks`, onclick: () => open('cap', x.c.id) }, h('span', { text: x.c.name }), h('span', { class: 'mt', style: 'margin-left:6px', text: `${liveOf(x.c.id).filter((t) => mcat(t) === 'good').length}/${liveOf(x.c.id).length}` })))),
-        h('div', { class: 'mt', text: `${ex} of ${cs.length} explored` })); })),
-    h('div', { class: 'mt', style: 'margin-top:6px', text: 'Left bar colour: green conquered, amber explored, grey untouched. Number = passed of live tasks.' }));
+        h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' }, cs.map((x) => h('button', { class: 'item', style: `border-left:4px solid ${col[x.st]};padding:4px 8px;width:auto`, title: `${x.d.name}: ${lbl[x.st]}, ${liveOf(x.c.id).length} live tasks`, onclick: () => open('cap', x.c.id) }, h('span', { text: x.c.name }), h('span', { class: 'mt', style: 'margin-left:6px', text: `${liveOf(x.c.id).filter((t) => mcat(t) === 'good').length}/${liveOf(x.c.id).length}` }), isNew(liveOf(x.c.id)) ? h('span', { style: 'color:var(--accent);margin-left:5px', title: 'A task result was recorded here in the last 24 hours', text: '●' }) : null))),
+        h('div', { class: 'mt' }, `${ex} of ${cs.length} have tasks`, h('div', { text: (() => { const v = lastV(cs.flatMap((x) => liveOf(x.c.id))); return v ? `last result ${ago(v)}` : 'no result yet'; })() }))); })),
+    h('div', { class: 'mt', style: 'margin-top:6px', text: 'Left bar colour: green conquered, amber explored, grey untouched. Number = passed of live tasks. ● = a task result in the last 24 hours.' }));
 }
 function mapView() {
   const T0 = D.tasks, liveT = T0.filter((t) => mcat(t) !== 'drop'), CC = mcnt(T0), J = D.journey;
@@ -696,7 +702,7 @@ function work() {
       h('td', null, h('button', { class: 'link', style: 'color:var(--accent);font-weight:700', text: t.id, title: 'Open the task sheet', onclick: (e) => { e.stopPropagation(); open('task', t.id); } })),
       h('td', null, t.title, stuck.includes(t) ? h('span', { class: 'pill t-quiet', style: 'margin-left:6px', text: 'every step done, still open' }) : null, stale.includes(t) ? h('span', { class: 'pill t-stop', style: 'margin-left:6px', text: `no ledger line for ${Math.round(ageH(t) / 24)} d` }) : null),
       h('td', null, n ? h('span', { class: 'heatbar', style: 'display:inline-block;width:60px;vertical-align:middle;margin-right:6px' }, h('i', { style: `width:${pctOf(d, n)}%` })) : null, n ? `${d} of ${n}` : 'no steps written'),
-      h('td', { text: t.who || 'no holder recorded' }), h('td', { text: `${t.last ? String(t.last).slice(0, 16).replace('T', ' ') : 'none'} (${ageTxt(t)})` }), h('td', null, h('span', { class: `pill t-${c[0]}`, text: c[1] }))); };
+      h('td', { text: t.who || 'no holder recorded' }), h('td', { title: t.last ? String(t.last).slice(0, 16).replace('T', ' ') + ' UTC' : '', text: t.last ? ageTxt(t) : 'none' }), h('td', null, h('span', { class: `pill t-${c[0]}`, text: c[1] }))); };
   const table = (ts) => (ts.length ? h('table', { class: 'tt' }, th(['Task', 'Title', 'Steps done', 'Held by', 'Last activity', 'Acceptance']), ts.map(row)) : h('p', { class: 'mt', text: 'None.' }));
   const sfold = (name, ts, note, ord) => h('details', { class: 'det', name: 'more' }, h('summary', { style: 'display:grid;grid-template-columns:1.3fr 1fr 2.6fr;gap:10px;align-items:center' }, h('b', { text: name }), h('span', { class: 'mt', text: `${ts.length} tasks` }), h('span', { class: 'mt', text: note })), table((ord || byId)(ts)));
   const nW = G.quiet.filter((t) => t.status === 'waiting').length, nB = G.quiet.filter((t) => t.status === 'blocked').length;
@@ -719,18 +725,18 @@ function work() {
   const kcard = (t) => { const n = t.steps.length, d = t.steps.filter((x) => x.done).length;
     return h('button', { class: `tc t-${tone(t)}`, style: 'width:100%;text-align:left;margin-bottom:6px', onclick: () => open('task', t.id) },
       h('div', { class: 'ti', text: t.title }),
-      h('div', { class: 'mt', text: `${t.id} \u00b7 ${n ? `${d} of ${n} steps` : 'no steps written'}` })); };
+      h('div', { class: 'mt', text: `${t.id} \u00b7 ${n ? (stuck.includes(t) ? `all ${n} steps done, not closed` : `${d} of ${n} steps`) : 'no steps written'}${G.live.includes(t) ? ` \u00b7 last line ${ageTxt(t)}` : ''}` })); };
   const kcol = (lbl, ts, tone2, why) => { const sorted = [...ts].sort((a, b) => stageIx(a) - stageIx(b) || spaceOf(a).localeCompare(spaceOf(b)) || nid(a) - nid(b)), groups = new Map();
     for (const t of sorted) { const k = spaceOf(t); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); }
     return h('div', { class: `col t-${tone2}`, style: 'min-width:0' }, h('h3', null, h('i'), lbl, h('span', { class: 'num', text: ts.length })), h('div', { class: 'mt', style: 'margin:-4px 0 6px', text: why }),
       ts.length ? [...groups].map(([k, a]) => h('div', null, h('div', { class: 'mt', style: 'font-weight:700;margin:10px 0 4px', text: `${k} (${a.length})` }), a.map(kcard))) : h('div', { class: 'empty', text: 'None' })); };
   const board = h('div', { class: 'sec' },
     h('h2', { text: `${G.live.length} in progress, ${G.ready.length} ready, ${G.need.length} need you, ${G.quiet.length} waiting` }),
-    h('p', { class: 'sub', text: nxt ? `Next move: ${nxt.id} ${nxt.title}. Done when the Ready and In progress columns are empty and every finished task has met its acceptance line (${G.good.length} met so far, ${G.done.length} finished with no verdict yet).` : 'Nothing is ready or in progress.' }),
+    h('p', { class: 'sub', text: nxt ? `Next move: ${nxt.id} ${nxt.title}. Done when the Ready and In progress columns are empty and every finished task has met its acceptance line (${G.good.length} met so far, ${G.done.length} finished with no verdict yet). ${(() => { const r = T0.filter((t) => ['passed', 'failed'].includes(t.status) && Date.now() - new Date(vts(t)).getTime() < 864e5); return `Last 24 hours: ${r.length} judged, ${r.filter((t) => t.status === 'passed').length} passed, ${r.filter((t) => t.status === 'failed').length} failed.`; })()}` : 'Nothing is ready or in progress.' }),
     h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;align-items:start' },
-      kcol('Waiting', byId(G.quiet), 'quiet', 'waits on other tasks'), kcol('Ready', rdy, 'ready', 'can start now'), kcol('In progress', byNew(G.live), 'live', `started, not closed; ${flagged.length} look stuck`), kcol('Needs you', byId(G.need), 'warn', 'only the owner can move these')));
+      kcol('Waiting', byId(G.quiet), 'quiet', 'waits on other tasks'), kcol('Ready', rdy, 'ready', 'can start now'), kcol('In progress', byNew(G.live), 'live', `started, not closed; ${stuck.length} have every step done and wait to be closed, ${stale.length} idle over ${STALE_H} h`), kcol('Needs you', byId(G.need), 'warn', 'only the owner can move these')));
   return [board, h('p', { class: 'sub', text: 'This page answers: which tasks are moving, which wait on the owner, which stopped without passing, and which finished with their acceptance line met.' }),
-    h('p', { class: 'mt', text: `${LV.length} live tasks (data built ${String(D.built).slice(0, 16).replace('T', ' ')} UTC); ${DR.length} dropped are listed apart. In progress means started and not closed; it does not mean someone is working on it now. Click a task id or row to open its sheet.` }),
+    h('p', { class: 'mt', text: `${LV.length} live tasks (data built ${ago(D.built)}); ${DR.length} dropped are listed apart. In progress means started and not closed; it does not mean someone is working on it now. Click a task id or row to open its sheet.` }),
     secLbl('Focus: what is moving, what is stuck, what needs you?'), tiles, secLbl('Invite'), h('div', { class: 'sec' }, invite),
     secLbl(`All ${T0.length} tasks by state (open one)`),
     h('div', { class: 'sec' }, sfold('Needs you', G.need, `owner only; ${G.need.filter((t) => t.status === 'blocked').length} blocked until you act`), sfold('In progress', G.live, `started, not closed; ${stuck.length} every step done, ${stale.length} idle over ${STALE_H} h`),
@@ -1185,6 +1191,8 @@ function wnMount(steps) {
 
 /* ---------- Rules ---------- */
 let TR = null, trAt = 0;
+/* trAgo(x): 'x ago' when x is a timestamp, else the first 16 characters. */
+const trAgo = (x) => (x && !isNaN(new Date(x).getTime()) ? ago(x) : String(x || '').slice(0, 16));
 function trainingTR() {
   if (Date.now() - trAt > 60000) { trAt = Date.now(); fetch('./training', { cache: 'no-store' }).then((r) => r.json()).then((j) => { TR = j; if (view === 'training') draw(); }).catch(() => { if (!TR) { TR = { error: true }; if (view === 'training') draw(); } }); }
 }
@@ -1207,10 +1215,10 @@ function trainingFront() {
   const card = (r) => h('div', { class: 'card', style: 'padding:10px 12px;min-width:0' }, h('b', { text: r.label }),
     h('div', { class: 'mt', text: `${r.points.length} evaluations, chosen epoch ${r.points[r.best_index] ? r.points[r.best_index].epoch : '?'}. ${r.stop_reason}.` }),
     trCurve([r.points.map((q) => [q.epoch, q.topic]), r.points.map((q) => [q.epoch, q.story_type]), r.points.map((q) => [q.epoch, q.presence_f1])], Math.max(...r.points.map((q) => q.epoch)), r.points[r.best_index] ? r.points[r.best_index].epoch : null, bar),
-    h('table', { class: 'tt' }, h('tr', null, ['Field', 'Sealed score', `Bar ${pc(bar)}`, 'Bar first crossed'].map((t) => h('th', { text: t }))),
+    h('table', { class: 'tt' }, h('tr', null, ['Field', 'Sealed score', `Bar ${pc(bar)}`, 'Bar first crossed in training'].map((t) => h('th', { text: t }))),
       [['topic', 'topic', '#2b6cb0'], ['story_type', 'story type', '#2f855a'], ['presence_f1', 'condition presence', '#b7791f']].map(([k, n, c]) => h('tr', null, h('td', null, h('span', { style: `color:${c}`, text: '■ ' }), n), h('td', { class: 'num', text: pc(r.sealed[k]) }), h('td', null, h('span', { class: `pill t-${r.sealed[k] >= bar ? 'good' : 'stop'}`, text: r.sealed[k] >= bar ? 'clears' : 'below' })), h('td', { class: 'mt', text: cross(r, k) })))));
   return h('div', { class: 'sec' }, h('h2', { text: verdict }),
-    h('p', { class: 'sub', text: `${runs.length} encoder training runs, newest ${String((runs[runs.length - 1] || {}).updated || '').slice(0, 10)}. Dashed horizontal line = the bar; dotted vertical = the epoch kept. Agreement with Sonnet on a sealed set, not outside truth. Older sparse heads on the same set: topic ${pc(TR.baseline_sparse_sealed.topic)}, story type ${pc(TR.baseline_sparse_sealed.story_type)}, presence ${pc(TR.baseline_sparse_sealed.presence_f1)}.` }),
+    h('p', { class: 'sub', text: `${runs.length} encoder training runs, newest encoder run ${trAgo((runs[runs.length - 1] || {}).updated)}; ${(() => { const n = [TR.runs, TR.kinds_runs, TR.area_runs, TR.learning_curves].reduce((x, l) => x + l.filter((r) => r.active).length, 0); return n ? `${n} running now` : 'no run is flagged as running'; })()}. Dashed horizontal line = the bar; dotted vertical = the epoch kept. Agreement with Sonnet on a sealed set, not outside truth. Older sparse heads on the same set: topic ${pc(TR.baseline_sparse_sealed.topic)}, story type ${pc(TR.baseline_sparse_sealed.story_type)}, presence ${pc(TR.baseline_sparse_sealed.presence_f1)}.` }),
     h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px' }, runs.map(card)));
 }
 /* ---------- Training (T236): rewired from the accepted mock v4/training.html; every number is computed here from TR (= training/training.json). Scores are agreement with Sonnet labels on a sealed set, NOT outside truth. ---------- */
@@ -1231,7 +1239,7 @@ function trainingView() {
   const grp = (title, a, b, c, ...kids) => h('details', { class: 'det', name: 'more' }, h('summary', { style: 'display:grid;grid-template-columns:1.6fr 1fr 1fr 1.2fr;gap:10px;align-items:center' }, h('b', { text: title }), h('span', { class: 'mt', text: a }), h('span', { class: 'mt', text: b }), h('span', { class: 'mt', text: c })), ...kids);
   const tiles = h('div', { class: 'sec grid3', style: 'grid-template-columns:repeat(auto-fit,minmax(230px,1fr))' },
     tile('Teacher labels in the store', h('div', null, tBig(tot.toLocaleString('en-US'), 'warn'), tSub(`Across ${nT} teachers: ${labs.map((k) => `${k} ${LC[k].toLocaleString('en-US')}`).join(', ')}.`), tSub('Counts only. A label count says how much was labelled, not how right it is.'))),
-    tile('Training curves on record', h('div', null, tBig(`${ncur} curves, ${nact} running`, 'warn'), tSub(`Newest updated ${upd.slice(0, 10)}.`), tSub('Counts only. A finished run is a record, not a proof.'))),
+    tile('Training curves on record', h('div', null, tBig(`${ncur} curves, ${nact} running`, 'warn'), tSub(`Across all four record families (encoder, condition, area, answer-when-sure). Newest updated ${trAgo(upd)}.`), tSub('Counts only. A finished run is a record, not a proof.'))),
     tile('Best sealed score, encoder runs', h('div', null, tBig(`topic ${bt}, story type ${bs}`, 'warn'), tSub(`Old sparse heads on the same set: topic ${BS.topic}, story type ${BS.story_type}.`), tSub(`Measured against: agreement with Sonnet labels on the sealed set of ${sealedN} items. NOT outside truth. Noise across seeds about ${noise.topic} topic, ${noise.story_type} story type.`))),
     tile('Models at v1 (every proof step shown)', h('div', null, tBig(`${V1.ok} of ${V1.models}`, V1.ok ? 'good' : 'stop'), tSub(`${V1.part} partly there, ${V1.no} tried and failed, ${V1.none} not started.`), tSub('Measured against: the trust check grid (models by method steps). Counts the older model list, not the live chain.'))),
     tile('Result files, last 4 days', h('div', null, tBig(String(nrec), 'warn'), tSub('Files written by scored runs recently. Each file states what it was scored against.'))));
@@ -1251,16 +1259,16 @@ function trainingView() {
   const grid = (cs) => h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px' }, cs);
   const byNew = (a) => [...a].sort((p, q) => String(q.updated).localeCompare(String(p.updated)));
   const c1 = byNew(TR.runs).map((r) => { const xm = Math.max(r.planned_epochs, ...r.points.map((p) => p.epoch)), bi = r.points[r.best_index].epoch;
-    return cv(r.label, `${r.labels} labels, planned ${r.planned_epochs} epochs, updated ${String(r.updated).slice(0, 16)}`, trCurve(['topic', 'story_type', 'presence_f1'].map((k) => r.points.map((p) => [p.epoch, p[k]])), xm, bi), `blue topic, green story type, amber presence F1. Stop: ${r.stop_reason}. Chosen epoch ${bi}. Sealed: topic ${r.sealed.topic}, story type ${r.sealed.story_type}, presence F1 ${r.sealed.presence_f1} (old sparse heads ${BS.topic}, ${BS.story_type}, ${BS.presence_f1}). Agreement with Sonnet, not outside truth.`); });
-  const c2 = byNew(TR.kinds_runs).map((k) => cv(`Condition per kind, seed ${k.seed}`, `${k.task}, updated ${String(k.updated).slice(0, 16)}`, trCurve([k.points.map((p) => [p.epoch, p.dev])], Math.max(...k.points.map((p) => p.epoch)), k.points[k.best_index].epoch, k.dev_baseline_most_common_kind), `dev micro-F1, dashed = most-common-kind baseline ${k.dev_baseline_most_common_kind}. Stop: ${k.stop}. Best dev ${k.best_dev}. Sealed micro-F1 ${k.sealed.micro_f1} on ${k.sealed.n} items, agreement with Sonnet, not outside truth.`));
-  const c3 = byNew(TR.area_runs).map((k) => cv(`Area head, seed ${k.seed}`, `${k.task}, updated ${String(k.updated).slice(0, 16)}`, trCurve([k.points.map((p) => [p.epoch, p.dev])], Math.max(16, ...k.points.map((p) => p.epoch)), k.best_epoch), `dev agreement with its own pseudo-labels (not outside truth). Stop: ${k.stop}. Held-out MN-DS level 2 exact: fresh ${k.fresh.head} (mapping ${k.fresh.embedding}), fresh2 ${k.fresh2.head} (mapping ${k.fresh2.embedding}).`));
+    return cv(r.label, `${r.labels} labels, planned ${r.planned_epochs} epochs, updated ${trAgo(r.updated)}`, trCurve(['topic', 'story_type', 'presence_f1'].map((k) => r.points.map((p) => [p.epoch, p[k]])), xm, bi), `blue topic, green story type, amber presence F1. Stop: ${r.stop_reason}. Chosen epoch ${bi}. Sealed: topic ${r.sealed.topic}, story type ${r.sealed.story_type}, presence F1 ${r.sealed.presence_f1} (old sparse heads ${BS.topic}, ${BS.story_type}, ${BS.presence_f1}). Agreement with Sonnet, not outside truth.`); });
+  const c2 = byNew(TR.kinds_runs).map((k) => cv(`Condition per kind, seed ${k.seed}`, `${k.task}, updated ${trAgo(k.updated)}`, trCurve([k.points.map((p) => [p.epoch, p.dev])], Math.max(...k.points.map((p) => p.epoch)), k.points[k.best_index].epoch, k.dev_baseline_most_common_kind), `dev micro-F1, dashed = most-common-kind baseline ${k.dev_baseline_most_common_kind}. Stop: ${k.stop}. Best dev ${k.best_dev}. Sealed micro-F1 ${k.sealed.micro_f1} on ${k.sealed.n} items, agreement with Sonnet, not outside truth.`));
+  const c3 = byNew(TR.area_runs).map((k) => cv(`Area head, seed ${k.seed}`, `${k.task}, updated ${trAgo(k.updated)}`, trCurve([k.points.map((p) => [p.epoch, p.dev])], Math.max(16, ...k.points.map((p) => p.epoch)), k.best_epoch), `dev agreement with its own pseudo-labels (not outside truth). Stop: ${k.stop}. Held-out MN-DS level 2 exact: fresh ${k.fresh.head} (mapping ${k.fresh.embedding}), fresh2 ${k.fresh2.head} (mapping ${k.fresh2.embedding}).`));
   const c4 = TR.learning_curves.map((L) => { const P = L.points, last = P[P.length - 1];
     return cv(`${L.head}: share of reads the CPU answers`, `test: ${L.test}`, trCurve([P.map((p) => [p.rows / 1000, p.v6b.coverage]), P.map((p) => [p.rows / 1000, p.joined.coverage])], Math.round(last.rows / 1000)), `blue v6b embedding, green three encoders joined, x = thousand training rows. At ${last.rows.toLocaleString('en-US')} rows: v6b ${pc(last.v6b.coverage)}, joined ${pc(last.joined.coverage)}. File ${L.file}.`); });
   const fam = (n, cs) => [h('h3', { text: `${n} (${cs.length})`, style: 'margin:14px 0 6px;font-size:13px' }), grid(cs)];
   const nlive = (TR.live || []).length;
-  const gCurves = grp(`Training runs and curves (${ncur}, ${nact} running)`, `${ncur} curves`, `${nact} running`, `newest ${upd.slice(0, 10)}`,
+  const gCurves = grp(`Training runs and curves (${ncur}, ${nact} running)`, `${ncur} curves`, `${nact} running`, `newest ${trAgo(upd)}`,
     h('p', { class: 'mt', text: 'Every curve in the record, grouped by family. Scores are agreement with Sonnet labels, not outside truth.' }), fam('Encoder: topic, story type, presence', c1), fam('Condition per kind', c2), fam('Area', c3), fam('Answer when sure: coverage against training rows', c4),
-    nlive ? tbl(['Job', 'State', 'What', 'Updated'], TR.live.map((j) => [j.job, j.state, j.progress, String(j.updated || '').slice(11, 16)])) : h('p', { class: 'mt', text: `Nothing is running (${nlive} jobs in the training record). Jobs are also on the Live tab.` }));
+    nlive ? tbl(['Job', 'State', 'What', 'Updated'], TR.live.map((j) => [j.job, j.state, j.progress, trAgo(j.updated)])) : h('p', { class: 'mt', text: `Nothing is running (${nlive} jobs in the training record). Jobs are also on the Live tab.` }));
   const SV = TR.selective_vs_human;
   const gSel = grp(`Teacher and answer-when-sure record (${nsel} heads, ${nts} teacher scores)`, `${nsel} heads`, `${nts} teacher scores`, 'against the teacher label',
     h('p', { class: 'mt', text: 'The CPU student answers only when confident and sends the rest to the teacher. Coverage is the share of reads the CPU answers. Rule fixed in advance (typed from the record): at most 0.25% false positives and 5% misses against the teacher label. Measured against the teacher label, not human truth, except the CheckThat line.' }),
@@ -1281,9 +1289,9 @@ function trainingView() {
     h('table', { class: 'tt' }, h('tr', null, h('th', { text: 'Model' }), A.columns.map((c) => h('th', { text: c }))), A.rows.map((r) => h('tr', null, h('td', { text: r.model }), r.cells.map((c, i) => h('td', { style: 'text-align:center' }, h('span', { class: `t-${COL[c.s]}`, style: 'font-weight:700;color:var(--c)', title: `${WORD[c.s]}: ${c.t}${c.src ? ` [${c.src}]` : ''}`, text: SYM[c.s] })))))));
   const gNext = grp(`What is next, and recent result files (${nflow} steps, ${nrec} files)`, `${nflow} steps`, `${flowDone} done`, `${nrec} result files`,
     tbl(['#', 'Step', 'State', 'Why', 'Needs'], TR.next_flow.map((x) => [x.n, x.step, x.state, x.why, x.gate])),
-    tbl(['Result file (newest first)', 'Updated (UTC)', 'First values'], TR.recent_results.map((r) => [r.file, r.updated, r.summary])));
+    tbl(['Result file (newest first)', 'Updated', 'First values'], TR.recent_results.map((r) => [r.file, trAgo(r.updated), r.summary])));
   const hook = `${cant.length} of ${nts} teacher heads scored against public truth say the CPU reader cannot replace the teacher yet. See the scores and the teacher setup.`;
-  return [trainingFront(), job, h('p', { class: 'mt', text: `Every score here is agreement with Sonnet labels on a sealed set of ${sealedN} items, not outside truth, unless a line says it uses public data. Data built ${String(TR.built).slice(0, 16).replace('T', ' ')} UTC (source: training/training.json).` }),
+  return [trainingFront(), job, h('p', { class: 'mt', text: `Every score here is agreement with Sonnet labels on a sealed set of ${sealedN} items, not outside truth, unless a line says it uses public data. Data built ${trAgo(TR.built)} (source: training/training.json).` }),
     h('div', { class: 'sec' }, h('details', { class: 'det', name: 'more' }, h('summary', { text: `Invite: ${hook}` }), tbl(['Head', 'Latest result against public truth', 'Can the CPU reader replace the teacher?'], TR.teacher_scores.map((r) => [r.head, r.score, r.cpu_reader])),
       h('p', { class: 'mt', text: 'The CPU reader answers only when sure; the rest stays with the teacher. Agreement between our own models is not accuracy; public truth sets are.' }))),
     tiles, secLbl('Groups (open one)'), h('div', { class: 'sec' }, gMethod, gCurves, gSel, gStu, gTrust, gNext), older];
@@ -1396,15 +1404,17 @@ function rulesOld() {
 function rulesFront() {
   const W = D.warnings, R = D.rules, strict = [...R.dayOne, ...R.enforced], byRule = Object.fromEntries(W.map((w) => [w.rule, w])), total = W.reduce((a, w) => a + w.count, 0);
   const ready = W.filter((w) => w.ready && !KEEP_WARN.has(w.rule) && !(w.tasks.length && w.tasks.every((i) => /^B\d+$/.test(i))));
-  const rows = [...W].sort((a, b) => b.count - a.count);
+  const rows = [...W].sort((a, b) => b.count - a.count), warnOnly = W.filter((w) => !strict.includes(w.rule)), warnOnlyN = warnOnly.reduce((a, w) => a + w.count, 0);
+  const filedAt = (id) => { const t = T[id]; return t && t.history && t.history.length ? t.history[0].ts : null; };
+  const newestOf = (w) => w.tasks.filter((i) => filedAt(i)).sort((a, b) => String(filedAt(b)).localeCompare(String(filedAt(a))))[0];
   const trow = (w) => h('tr', { style: 'cursor:pointer', onclick: () => open('rule', w.rule) }, h('td', null, h('b', { text: w.rule })),
     h('td', null, h('span', { class: `pill t-${strict.includes(w.rule) ? 'good' : KEEP_WARN.has(w.rule) ? 'quiet' : 'warn'}`, text: strict.includes(w.rule) ? 'blocks' : 'warns only' })),
     h('td', { class: 'num', text: String(w.count) }), h('td', { class: 'mt', text: String(w.text || '').slice(0, 90) }), h('td', { class: 'mt', text: String(w.fix || '').slice(0, 110) }),
     h('td', null, w.ready && !KEEP_WARN.has(w.rule) ? h('span', { class: 'pill t-good', text: 'ready to enforce' }) : h('span', { class: 'mt', text: KEEP_WARN.has(w.rule) ? 'kept as warning by owner decision' : 'not yet' })),
-    h('td', { class: 'mt', text: w.tasks.slice(0, 4).join(', ') + (w.tasks.length > 4 ? ` +${w.tasks.length - 4}` : '') }));
-  return h('div', { class: 'sec' }, h('h2', { text: `${strict.length} rules block a bad ledger line. ${W.length} more are only warnings, tripped ${total} times; ${ready.length} are ready to become strict.` }),
-    h('p', { class: 'sub', text: `A rule is "used" when it blocks a write or trips a warning; the count below is how often it tripped. These rules govern how tasks are written, not the seven stages. No rule has an industry standard mapped to it in the record, so alignment is unmeasured. Click a row for the rule, its tasks and its fix.` }),
-    h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tt' }, h('tr', null, ['Rule', 'Mode', 'Times tripped', 'What went wrong (example)', 'Fix', 'Ready?', 'Tasks'].map((t) => h('th', { text: t }))), rows.map(trow))),
+    h('td', { class: 'mt', title: w.tasks.join(', '), text: (() => { const n = newestOf(w); return n ? `${w.tasks.length} task${w.tasks.length === 1 ? '' : 's'}; newest ${n}, filed ${ago(filedAt(n))}` : `${w.tasks.length} tasks`; })() }));
+  return h('div', { class: 'sec' }, h('h2', { text: `${strict.length} rules block a bad ledger line. ${warnOnly.length} others only warn, and tripped ${warnOnlyN} times; ${ready.length} of those are ready to become strict. (${total - warnOnlyN} more trips came from rules that block now.)` }),
+    h('p', { class: 'sub', text: `A rule is "used" when it blocks a write or trips a warning; the count below is how often it tripped (one task can trip a rule more than once, so trips can exceed tasks). These rules govern how tasks are written, not the seven stages. No rule has an industry standard mapped to it in the record, so alignment is unmeasured. Click a row for the rule, its tasks and its fix.` }),
+    h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tt' }, h('tr', null, ['Rule', 'Mode', 'Times tripped', 'What went wrong (example)', 'Fix', 'Ready?', 'Tasks and newest'].map((t) => h('th', { text: t }))), rows.map(trow))),
     h('details', { class: 'det', name: 'more' }, h('summary', { text: `The ${R.five.length} principles behind the rules, and the ${strict.length} strict rules by name` }), h('ol', null, R.five.map((x) => h('li', { text: x }))), h('div', { class: 'mt', text: `Strict: ${strict.join(', ')}.` })));
 }
 function rules() {
@@ -1590,6 +1600,8 @@ function modelMarks(m) {
   return [nz('data') && /\d[\d,]{2,}/.test(String(m.data || '')), nz('trainer'), nz('v1'), /human labels|outside truth/.test(String(m.v1 || '')), /^(adopted|live)/.test(String(m.status || '').toLowerCase())];
 }
 /* engineFront(steps): Engine in two seconds. Is any model ready to adopt? The trained-score table (field by version, agreement with the teacher, bar line), then models and tools apart. Every cell opens its gate sheet; the numbers are the latest reading per field and version in D.engine.measures. */
+/* stateText(states): plain words for step answer states. */
+const stateText = (st) => Object.entries(st || {}).map(([k, v]) => `${({ not_attached: 'not connected', deferred: 'run later', abstain: 'abstained' })[k] || k} ${v}`).join(', ');
 function engineFront(steps) {
   const bar = (D.engine.card && D.engine.card.bar) || 0.8, M = (D.engine.measures || []).filter((x) => x.field && x.agree != null);
   const vs = []; M.forEach((x) => { if (!vs.includes(x.version)) vs.push(x.version); });
@@ -1606,13 +1618,13 @@ function engineFront(steps) {
     return h('tr', null, h('td', null, h('b', { text: wnField(f) })),
       shown.map((v) => { const c = cell[`${f}|${v}`]; return h('td', null, c ? h('button', { class: 'link', title: `${c.value} Ledger ${c.line}.`, style: `color:${c.lo != null && c.lo >= bar ? 'var(--good)' : 'var(--stop)'}`, text: pct(c.agree), onclick: () => open('gate', c.gate) }) : h('span', { class: 'mt', text: '·' })); }),
       h('td', null, h('span', { class: `pill t-${ok ? 'good' : 'stop'}`, text: l.lo == null ? `no range, ${pct(l.agree)}` : `${pct(l.lo)} ${ok ? 'clears' : 'below'}` })),
-      h('td', { class: 'mt', text: prev ? `${l.agree - prev.agree >= 0 ? '+' : ''}${Math.round((l.agree - prev.agree) * 1000) / 10} points (${prev.version} to ${l.version})` : 'first reading, nothing to compare' })); });
+      h('td', { class: 'mt', text: `${prev ? `${l.agree - prev.agree >= 0 ? '+' : ''}${Math.round((l.agree - prev.agree) * 1000) / 10} points (${prev.version} to ${l.version})` : 'first reading, nothing to compare'}${prev && prev.n_in !== l.n_in ? ' *' : ''} · read ${ago(l.ts)}` })); });
   const kinds = { model: [], tool: [], pack: [] }; steps.forEach((a) => { (kinds[a.kind] || (kinds[a.kind] = [])).push(a); });
-  const srow = (a) => h('tr', { style: 'cursor:pointer', onclick: () => open('stage', STEP_STAGE[a.name] || 'read') }, h('td', null, h('b', { text: a.name })), h('td', { class: 'mt', text: STEP_STAGE[a.name] || '' }), h('td', { class: 'num', text: a.p50 == null ? 'not run' : `${Math.round(a.p50)} ms` }), h('td', { class: 'mt', text: Object.entries(a.states || {}).map(([k, v]) => `${k} ${v}`).join(', ') }));
+  const srow = (a) => h('tr', { style: 'cursor:pointer', onclick: () => open('stage', STEP_STAGE[a.name] || 'read') }, h('td', null, h('b', { text: a.name })), h('td', { class: 'mt', text: STEP_STAGE[a.name] || '' }), h('td', { class: 'num', text: a.p50 == null ? 'not run' : `${Math.round(a.p50)} ms` }), h('td', { class: 'mt', text: stateText(a.states) }));
   const stbl = (t, as, what) => h('div', { class: 'card', style: 'padding:10px 12px;min-width:0' }, h('b', { text: `${t} (${as.length})` }), h('div', { class: 'mt', text: what }), as.length ? h('table', { class: 'tt' }, h('tr', null, ['Step', 'Stage', 'Median', 'Answers last window'].map((x) => h('th', { text: x }))), as.map(srow)) : h('div', { class: 'mt', text: 'None in the live chain.' }));
   return h('div', { class: 'sec' },
-    h('h2', { text: `${adopted ? adopted : 'No'} model${adopted === 1 ? ' is' : 's are'} adopted. ${clear.length} of ${fields.length} measured fields clear the ${pct(bar)} bar on their low end.` }),
-    h('p', { class: 'sub', text: `${below.length ? `Below the bar: ${below.map((f) => wnField(f)).join(', ')}. ` : ''}Scores are agreement with the teacher model (Sonnet), not accuracy: there is no human truth set. Click any score to open its gate and the ledger line behind it.${vs.length > SHOW ? ` Showing the latest ${SHOW} of ${vs.length} versions; older readings stay on each gate.` : ''}` }),
+    h('h2', { text: `Engine card: current reader is ${(D.engine.card && D.engine.card.version) || 'not recorded'}. Training list: ${adopted} of ${ms.length} models have an adopted status. ${clear.length} of ${fields.length} measured fields clear the ${pct(bar)} bar on their low end. Newest score read ${ago(M.reduce((a, x) => (String(x.ts) > String(a) ? x.ts : a), ''))}.` }),
+    h('p', { class: 'sub', text: `${below.length ? `Below the bar: ${below.map((f) => wnField(f)).join(', ')}. ` : ''}Scores are agreement with the teacher model (Sonnet), not accuracy: there is no human truth set. Click any score to open its gate and the ledger line behind it. * = the two readings were taken on different test sets (different story counts), so that change is a rough guide.${vs.length > SHOW ? ` Showing the latest ${SHOW} of ${vs.length} versions; older readings stay on each gate.` : ''}` }),
     h('div', { class: 'wrapx' }, h('table', { class: 'tt', style: 'width:100%' }, head, rows)),
     h('h2', { text: 'What runs in the chain, models apart from tools', style: 'margin:16px 0 6px;font-size:14px' }),
     h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;align-items:start' },
@@ -1658,9 +1670,9 @@ function engineView() {
   /* seven stages */
   const NAMES = { read: 'Read', understand: 'Understand', extract: 'Extract', connect: 'Connect', knowledge: 'Knowledge', 'world-state': 'World state', decision: 'Decision' };
   const stageDet = RUN7.map((id) => { const st = D.journey.find((j) => j.id === id), sp = steps.filter((a) => STEP_STAGE[a.name] === id), ran = sp.filter((a) => a.states && a.states.ran).length, gs = rt.filter((g) => g.stage === id);
-    const head = sp.length ? `${ran} of ${sp.length} steps ran` : opsOk ? 'no chain step' : 'loading', gt = `${gs.filter(okg).length} of ${gs.length} gates pass${gs.some(unread) ? `, ${gs.filter(unread).length} never read` : ''}`;
+    const head = sp.length ? `${ran} of ${sp.length} steps ran` : opsOk ? 'not tracked' : 'loading', gt = `${gs.filter(okg).length} of ${gs.length} gates pass${gs.some(unread) ? `, ${gs.filter(unread).length} never read` : ''}`;
     const body = sp.length ? h('table', { class: 'tt' }, h('tr', null, ['Step', 'Kind', 'Answers on the latest window', 'Median ms', 'Gate'].map((t) => h('th', { text: t }))),
-      sp.map((a) => h('tr', null, h('td', null, h('b', { text: a.name })), h('td', { text: a.kind || '' }), h('td', { text: Object.entries(a.states || {}).map(([k, v]) => `${k} ${v}`).join(', ') }), h('td', { class: 'num', text: a.p50 == null ? 'not run' : String(Math.round(a.p50)) }), h('td', { text: a.gate || '' }))))
+      sp.map((a) => h('tr', null, h('td', null, h('b', { text: a.name })), h('td', { text: a.kind || '' }), h('td', { text: stateText(a.states) }), h('td', { class: 'num', text: a.p50 == null ? 'not run' : String(Math.round(a.p50)) }), h('td', { text: a.gate || '' }))))
       : h('p', { class: 'mt', text: 'No step in the live chain; the contract has gates for this stage but nothing runs it.' });
     return h('details', { class: 'det', name: 'more' }, h('summary', { style: 'display:grid;grid-template-columns:1.2fr 1.2fr 1.6fr;gap:10px;align-items:center' }, h('b', { text: NAMES[id] }), h('span', { class: 'mt', text: head }), h('span', { class: 'mt', text: gt })),
       body, st ? stageRow(st, steps, () => open('stage', id)) : null); });
@@ -1731,11 +1743,11 @@ function qualityFront() {
   const row = (g) => { const hs = g.history || [], l = g.last, pv = hs.length > 1 ? hs[hs.length - 2] : null, ch = !l ? 'never measured' : !pv ? 'one reading, nothing to compare' : pv.pass === l.pass ? `same as before (${l.pass ? 'pass' : 'fail'})` : `${pv.pass ? 'pass' : 'fail'} → ${l.pass ? 'pass' : 'fail'}`;
     return h('tr', { style: 'cursor:pointer', onclick: () => open('gate', g.id) }, h('td', null, h('b', { text: g.id }), g.last && g.last.thin ? h('span', { class: 'pill t-quiet', style: 'margin-left:4px', title: 'thin: a small or indirect reading', text: 'thin' }) : null),
       h('td', { text: String(g.test).slice(0, 120) }), h('td', { class: 'mt', text: String(g.threshold).slice(0, 40) }), h('td', null, pill(st(g))),
-      h('td', { class: 'mt', text: l ? String(l.value).slice(0, 150) : 'no reading yet' }), h('td', { class: 'num', text: String(g.runs || 0) }), h('td', { class: 'mt', text: ch }), h('td', { class: 'mt', text: l ? String(l.ts).slice(0, 10) : '' })); };
+      h('td', { class: 'mt', text: l ? String(l.value).slice(0, 150) : 'no reading yet' }), h('td', { class: 'num', text: String(g.runs || 0) }), h('td', { class: 'mt', text: ch }), h('td', { class: 'mt', title: l ? String(l.ts).slice(0, 16).replace('T', ' ') + ' UTC' : '', text: l ? ago(l.ts) : '' })); };
   const head = h('tr', null, ['Gate', 'What it checks', 'Bar', 'Result', 'Latest reading (measured on)', 'Readings', 'Change', 'Last read'].map((t) => h('th', { text: t })));
   return h('div', { class: 'sec' },
     h('h2', { text: `${cnt('pass')} of ${G.length} checks pass. ${cnt('fail')} fail, ${cnt('unsure')} unsure, ${cnt('never')} never read.` }),
-    h('p', { class: 'sub', text: `${rel ? `${rel} bar${rel === 1 ? '' : 's'} lowered. ` : 'No bar has been lowered. '}${worst ? `Most failures: ${NM[worst.id] || worst.id} (${worst.bad}). ` : ''}Click a row for its definition, its full history and the ledger line behind it. A pass is only as good as what it was measured on; "thin" marks a small or indirect reading.` }),
+    h('p', { class: 'sub', text: `Newest reading ${(() => { const t = G.filter((g) => g.last).map((g) => g.last.ts).sort().pop(); return t ? ago(t) : 'none'; })()}. ${G.filter((g) => st(g) === 'pass' && g.last.thin).length} of the ${cnt('pass')} passes are thin readings. ${rel ? `${rel} bar${rel === 1 ? '' : 's'} lowered. ` : 'No bar has been lowered. '}${worst ? `Most failures: ${NM[worst.id] || worst.id} (${worst.bad}). ` : ''}Click a row for its definition, its full history and the ledger line behind it. A pass is only as good as what it was measured on; "thin" marks a small or indirect reading.` }),
     stages.map((id) => { const gs = G.filter((g) => g.stage === id), c = (k) => gs.filter((g) => st(g) === k).length;
       return h('details', { class: 'det', name: 'more', open: gs.some((g) => st(g) === 'fail') && RUN7.includes(id) ? true : null }, h('summary', { style: 'display:grid;grid-template-columns:1.2fr 3fr;gap:10px;align-items:center' }, h('b', { text: NM[id] || id }), h('span', { class: 'mt', text: `${c('pass')} pass · ${c('fail')} fail · ${c('unsure')} unsure · ${c('never')} never read` })),
         h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tt' }, head, gs.map(row)))); }));
@@ -1749,7 +1761,7 @@ function quality() {
   const tiles = h('div', { class: 'sec grid3', style: 'grid-template-columns:repeat(auto-fit,minmax(220px,1fr))' },
     tile('Gates passing, of those measured', h('div', null, tBig(`${P.length} of ${M.length}`, 'warn'), tSub('Gates that have been read and met their bar. Measured against each gate\'s own bar.'), tSub(`${UN.length} unsure (${UN.map((g) => g.id).join(', ') || 'none'}, ledger L3629) is not counted as a clean pass. ${R.length} bar${R.length === 1 ? '' : 's'} lowered (counts relaxations of a frozen bar in the ratchet record).`))),
     tile('Gates never read', h('div', null, tBig(String(NR.length), NR.length ? 'warn' : 'good'), tSub('No result on record, so nothing to pass or fail.'), tSub(`Out of ${G.length} gates in the contract.`))),
-    tile('Outside-truth gates passing, of those read', h('div', null, tBig(`${oP.length} of ${oR.length}`, 'warn'), tSub('Compared with a trusted public dataset, not with our own models.'), tSub(`${outside.length - oR.length} of ${outside.length} outside-truth gates were never read.`))),
+    tile('Outside-truth gates passing, of those read', h('div', null, tBig(`${oP.length} of ${oR.length} read`, 'warn'), tSub('Compared with a trusted public dataset, not with our own models.'), tSub(`${outside.length - oR.length} of ${outside.length} outside-truth gates were never read.`))),
     tile('Run-time gates passing', h('div', null, tBig(`${rtP.length} of ${rt.length}`, 'warn'), tSub('Checks on what the chain does when it reads news (Q30 and up).'), tSub(W ? `Latest window ${W}.` : 'Latest window loading.'))));
   const rows = QSTAGES.map((id) => { const gs = G.filter((g) => g.stage === id).sort((a, b) => gnum(a) - gnum(b)), st = D.journey.find((j) => j.id === id), p = gs.filter(gpass).length, u = gs.filter((g) => !g.last).length, us = gs.filter((g) => g.last && UNSURE.has(g.id)).length;
     return h('details', { class: 'det', name: 'more' }, h('summary', { style: 'display:grid;grid-template-columns:1.2fr 1fr 1.2fr 1.2fr;gap:10px;align-items:center' }, h('b', { text: st ? st.name : id }), h('span', { class: 'mt', text: `${gs.length} gates` }),
@@ -1785,8 +1797,8 @@ function roadmap() {
 }
 
 function taskSheet(t) {
-  const path = [t.stage && STG[t.stage] && crumbBtn(STG[t.stage].name, 'stage', t.stage), t.domain && DOM[t.domain] && h('span', { text: '›' }), t.domain && DOM[t.domain] && h('span', { text: DOM[t.domain].name }),
-    t.capability && CAP[t.capability] && h('span', { text: '›' }), t.capability && CAP[t.capability] && crumbBtn(CAP[t.capability].name, 'cap', t.capability)];
+  const path = [t.stage && STG[t.stage] && h('span', { text: STG[t.stage].name }), t.domain && DOM[t.domain] && h('span', { text: '›' }), t.domain && DOM[t.domain] && h('span', { text: DOM[t.domain].name }),
+    t.capability && CAP[t.capability] && h('span', { text: '›' }), t.capability && CAP[t.capability] && h('span', { text: CAP[t.capability].name })];
   const ev = t.history.flatMap((e) => e.evidence || []);
   const done = t.steps.filter((s) => s.done).length;
   return [h('div', { class: 'crumb' }, path), h('h2', { text: t.title }),
@@ -1794,38 +1806,38 @@ function taskSheet(t) {
     PHT[t.id] ? kv(`Phase ${PHT[t.id].id}${PHT[t.id].card ? ' · budget card ' + PHT[t.id].card : ''}`, h('p', { text: PHT[t.id].why })) : null, ...(PHT[t.id] ? phBlock(PHT[t.id]) : []), t.detail ? h('p', { text: t.detail, style: 'margin-top:8px' }) : null, t.why ? kv('Why', h('p', { text: t.why })) : null,
     t.steps.length ? kv(`Steps ${done}/${t.steps.length}${done < t.steps.length && ['passed', 'completed'].includes(t.status) ? ' logged: closed before its steps were logged, see the task notes' : ''}`, h('ul', { class: 'steps' }, t.steps.map((s) => h('li', null, h('span', { class: `ck${s.done ? ' d' : ''}`, text: s.done ? '✓' : '' }), h('span', { class: s.done ? 'muted' : '', text: s.text }))))) : null,
     t.acceptance.length ? kv('Acceptance', h('ul', { class: 'steps' }, t.acceptance.map((a) => { const v = (t.verdictCriteria || []).find((c) => c.criterion === a); return h('li', null, h('span', { class: `ck${v && v.result === 'pass' ? ' d' : ''}`, text: v ? (v.result === 'pass' ? '✓' : '✕') : '' }), h('span', { text: a })); }))) : null,
-    t.needs.length ? kv('Needs', t.needs.map((n) => h('button', { class: 'item', onclick: () => open('task', n.id) }, h('span', { class: 'id', text: n.id }), h('span', { class: 'ti', text: n.title }), h('span', { class: 'tag', text: n.label })))) : null,
+    t.needs.length ? kv('Needs', t.needs.map((n) => h('div', { class: 'item' }, h('span', { class: 'id', text: n.id }), h('span', { class: 'ti', text: n.title }), h('span', { class: 'tag', text: n.label })))) : null,
     (t.files || []).length ? kv('Files used', h('ul', { class: 'steps' }, t.files.map((f) => h('li', null, h('span', { text: f }))))) : null,
     kv('Intake check', h('p', { text: t.intake ? `MM3 ${t.intake.run}: ${t.intake.result}` : 'not checked by MM3 yet' })),
     ev.length ? kv('Evidence', ev.map((e) => h('div', { class: 'ev', text: `${e.type}: ${e.ref}` }))) : null,
-    t.warnings.length ? kv('Warnings', h('div', { class: 'chips' }, t.warnings.map((w) => h('button', { class: 'tag', text: w, onclick: () => open('rule', w) })))) : null,
+    t.warnings.length ? kv('Warnings', h('div', { class: 'chips' }, t.warnings.map((w) => h('span', { class: 'tag', text: w })))) : null,
     t.history.length ? kv('History', h('ol', { class: 'tl' }, t.history.slice(-12).reverse().map((e) => h('li', null, h('b', { text: KIND[e.kind] || e.kind }), ' ', h('span', { class: 'mt', text: `${e.who || ''} · ${ago(e.ts)}` }), e.text ? h('div', { class: 'sub', text: e.text }) : null)))) : null];
 }
 function capSheet(c) {
-  const ts = tasksIn('capability', c.id);
-  return [h('div', { class: 'crumb' }, crumbBtn(STG[c.stage].name, 'stage', c.stage), h('span', { text: '›' }), h('span', { text: DOM[c.domain].name })), h('h2', { text: c.name }),
+  /* Final information in one click: tasks are plain rows with status and age, no link to another panel. */
+  const row = (t) => h('div', { style: 'padding:6px 0;border-top:1px solid var(--hair)' }, h('div', { style: 'display:flex;gap:8px;align-items:baseline' }, h('span', { class: `dot t-${tone(T[t])}`, style: 'flex:none;margin:0' }), h('b', { text: `${t}  ${T[t].title}` })), h('div', { class: 'mt', text: `${T[t].label}${['passed', 'failed'].includes(T[t].status) ? ` ${ago(vts(T[t]))}` : ''}` }));
+  return [h('div', { class: 'crumb' }, h('span', { text: STG[c.stage].name }), h('span', { text: '›' }), h('span', { text: DOM[c.domain].name })), h('h2', { text: c.name }),
     h('div', { class: 'chips' }, c.tier ? h('span', { class: 'tag', text: c.tier }) : null, h('span', { class: 'tag', text: c.confirmed ? 'confirmed' : 'not yet confirmed' })), h('p', { text: c.definition, style: 'margin-top:8px' }),
     c.goals.map((g) => [h('div', { class: 'k', text: 'Goal' }), h('b', { text: g.title }), g.why ? h('p', { text: g.why }) : null,
       g.acceptance.length ? h('ul', { class: 'steps' }, g.acceptance.map((a) => h('li', null, h('span', { class: 'ck' }), h('span', { text: a })))) : null,
-      g.tasks.length ? h('div', null, g.tasks.map((id) => T[id] && h('button', { class: 'item', onclick: () => open('task', id) }, h('span', { class: `dot t-${tone(T[id])}` }), h('span', { class: 'ti', text: `${id}  ${T[id].title}` })))) : h('p', { class: 'muted', text: 'No tasks yet.' })]),
-    ts.length ? null : null];
+      g.tasks.length ? h('div', null, g.tasks.filter((id) => T[id]).map(row)) : h('p', { class: 'muted', text: 'No tasks yet.' })])];
 }
 function stageSheet(s) {
   /* One click from the main page ends here: checks and tasks are plain text, no further panels to open. */
   const gs = D.gates.filter((g) => g.stage === s.id).sort((x, y) => String(x.id).localeCompare(String(y.id)));
-  const tk = live(tasksIn('stage', s.id)).slice().sort((x, y) => String(y.last || '').localeCompare(String(x.last || '')));
+  const tk = live(tasksIn('stage', s.id)).slice().sort((x, y) => String(vts(y) || '').localeCompare(String(vts(x) || '')));
   const cut = (x, n) => (String(x).length > n ? String(x).slice(0, n).replace(/\s+\S*$/, '') + '…' : String(x));
   const row = (cls, head, ...rest) => h('div', { style: 'padding:8px 0;border-top:1px solid var(--hair)' }, h('div', { style: 'display:flex;gap:8px;align-items:baseline' }, h('span', { class: `dot ${cls}`, style: 'flex:none;margin:0' }), h('b', { text: head })), ...rest);
   return [h('h2', { text: s.name }), h('p', { text: s.question }), h('p', { class: 'muted', text: s.goal }),
     h('div', { class: 'k', text: `Checks: ${gs.filter((g) => g.last && g.last.pass && !UNSURE.has(g.id)).length} of ${gs.filter((g) => g.last).length} pass` }),
     gs.length ? gs.map((g) => row(`t-${gtone(g)}`, `${g.id} ${g.test}`, h('div', { class: 'mt', text: g.last ? `${g.last.value || (g.last.pass ? 'pass' : 'fail')}` : 'Not measured yet' }), h('div', { class: 'mt', text: `Bar: ${g.threshold}${g.last ? ` · measured against ${g.truth_source || 'not recorded'} · ${ago(g.last.ts)}` : ''}` }))) : h('p', { class: 'muted', text: 'No checks for this stage.' }),
     h('div', { class: 'k', style: 'margin-top:14px', text: `Tasks: ${tk.filter((t) => t.status === 'passed').length} of ${tk.length} passed` }),
-    tk.length ? tk.map((t) => row(`t-${tone(t)}`, cut(t.title, 70), h('div', { class: 'mt', text: `${t.id} · ${t.label}${t.last ? ` · ${ago(t.last)}` : ''}` }), t.why ? h('div', { class: 'mt', text: cut(t.why, 160) }) : null)) : h('p', { class: 'muted', text: 'No task filed for this stage.' })];
+    tk.length ? tk.map((t) => row(`t-${tone(t)}`, cut(t.title, 70), h('div', { class: 'mt', text: `${t.id} · ${t.label}${['passed', 'failed'].includes(t.status) && vts(t) ? ` · ${ago(vts(t))}` : ''}` }), t.why ? h('div', { class: 'mt', text: cut(t.why, 160) }) : null)) : h('p', { class: 'muted', text: 'No task filed for this stage.' })];
 }
 function gateSheet(g) {
   const st = g.last ? (g.last.pass ? (g.last.thin ? 'Passing, thin margin' : 'Passing') : 'Failing') : 'Not measured yet';
   const rx = D.ratchet.relaxations.filter((r) => r.gate === g.id);
-  return [h('div', { class: 'crumb' }, STG[g.stage] ? crumbBtn(STG[g.stage].name, 'stage', g.stage) : null, h('span', { text: '›' }), h('span', { text: g.side === 'entry' ? 'going in' : 'coming out' })),
+  return [h('div', { class: 'crumb' }, STG[g.stage] ? h('span', { text: STG[g.stage].name }) : null, h('span', { text: '›' }), h('span', { text: g.side === 'entry' ? 'going in' : 'coming out' })),
     h('h2', { text: g.test }), h('div', { class: 'chips' }, h('span', { class: `pill t-${gtone(g)}`, text: st }), h('span', { class: 'tag', text: g.id }), h('span', { class: 'tag', text: g.dimension }), h('span', { class: 'tag', text: `applies to ${g.applies_to}` }),
       h('span', { class: 'tag', text: g.status === 'provisional' ? 'provisional bar' : 'bar from a rule' }), h('span', { class: 'tag', text: `truth: ${g.truth_source || 'not recorded'}` }), UNSURE.has(g.id) ? h('span', { class: 'tag', text: 'unsure (corrected L3629)' }) : null),
     kv('Bar', h('p', { text: g.threshold })), kv('Basis', h('p', { text: g.basis })), kv('Population', h('p', { text: g.population })),
@@ -1837,7 +1849,7 @@ function ruleSheet(r) {
   const w = D.warnings.find((x) => x.rule === r) || { rule: r, count: 0, tasks: [], text: '', fix: '' };
   return [h('h2', { text: w.rule }), h('div', { class: 'chips' }, h('span', { class: 'tag', text: `${w.count} warnings` }), w.ready && !KEEP_WARN.has(w.rule) && !w.tasks.every((id) => /^B\d+$/.test(id)) ? h('span', { class: 'pill t-good', text: 'ready to enforce' }) : null),
     w.text ? kv('What was wrong', h('p', { text: w.text })) : null, w.fix ? kv('Fix', h('p', { text: w.fix })) : null,
-    w.tasks.length ? kv('Tasks', w.tasks.map((id) => T[id] && h('button', { class: 'item', onclick: () => open('task', id) }, h('span', { class: 'id', text: id }), h('span', { class: 'ti', text: T[id].title })))) : null];
+    w.tasks.length ? kv(`Tasks (${w.tasks.length}), newest first`, w.tasks.filter((id) => T[id]).sort((a, b) => String((T[b].history[0] || {}).ts || '').localeCompare(String((T[a].history[0] || {}).ts || ''))).map((id) => h('div', { class: 'item' }, h('span', { class: 'id', text: id }), h('span', { class: 'ti', text: T[id].title }), h('span', { class: 'tag', text: `${T[id].label}${T[id].history[0] ? `, filed ${ago(T[id].history[0].ts)}` : ''}` })))) : null];
 }
 function starSheet() { return [h('h2', { text: D.northStar.name || 'North star' }), Object.entries(D.northStar).filter(([k]) => k !== 'name').map(([k, v]) => kv(k.replace(/_/g, ' '), h('p', { text: String(v) })))]; }
 
