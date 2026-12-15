@@ -170,6 +170,24 @@ function say(st, t, staleIds) {
 const measuresOf = (st) => [...st.lines.values()].filter((l) => Array.isArray(l.measures)).flatMap((l) => l.measures.filter((m) => m && m.gate).map((m) => ({ ...m, task: l.task ?? null, ts: l.ts, line: l.id })));
 const relaxations = (st) => [...st.lines.values()].filter((l) => l.kind === 'decision' && l.change === 'relax' && l.gate).map((l) => ({ gate: l.gate, from: l.from ?? '', to: l.to ?? '', text: l.text ?? '', ts: l.ts, line: l.id }));
 
+/** A card's stop (T345, owner L5012): the latest stop note not cleared by it, or a dead wait worked out from its needs; null when it is not stopped.
+ *  A recorded stop ends on `stop --clear` or on the card's next done, verdict or drop line (a step line does not clear it: step 2 can run while step 3 is held). A card waiting on a live card has no stop. */
+function stopOf(st, t) {
+  const mine = [...st.lines.values()].filter((l) => l.task === t.id);
+  let rec = null;
+  for (const l of mine) {
+    if (l.kind === 'note' && l.stop) rec = l.stop.cleared ? null : { ...l.stop, since: l.ts, line: l.id, who: l.who, recorded: true };
+    else if (rec && ['done', 'verdict', 'drop'].includes(l.kind)) rec = null;
+  }
+  if (rec) return rec;
+  const dead = (t.needs ?? []).map((n) => st.tasks[n]).filter(Boolean).filter((n) => ['failed', 'dropped'].includes(shown(st, n)));
+  if (!dead.length || shown(st, t) !== 'waiting') return null;
+  const d = dead[0], how = shown(st, d) === 'dropped' ? 'was dropped' : 'failed';
+  return { kind: 'barrier', dead: true, recorded: false, reason: `Needs ${d.id}, which ${how}: it will never pass, so this card cannot start as written.`,
+    clears: 'No person: a way around that the rules allow', next: `Refile this card without the need on ${d.id}, or retry ${d.id} after a fix; a fix is a new card.`,
+    around: 'Refile without that need: one card, no code', since: d.lastTs ?? t.lastTs };
+}
+
 /** What the viewer shows, computed fresh: the whole story (north star, journey, people, rules) and the work moving through it,
  *  with every task's detail and history so the page can drill in without asking again. */
 export function view(project, now = new Date().toISOString()) {
@@ -184,7 +202,7 @@ export function view(project, now = new Date().toISOString()) {
     stage: t.stage, domain: t.domain, capability: t.capability, goal: t.goal, steps: t.steps.map((x, i) => ({ text: x, done: i < t.step })),
     acceptance: t.acceptance, needs: t.needs.map((n) => ({ id: n, title: st.tasks[n].title, label: say(st, st.tasks[n], staleIds).label })),
     files: t.files, intake: t.intake, validator: t.validator, priority: t.priority, severity: t.severity, blast: t.blast, attempts: t.attempts, next: order.indexOf(t.id),
-    notes: t.notes, proof: t.proof, last: t.lastTs, history: history(t.id), verdictCriteria: ([...st.lines.values()].filter((l) => l.kind === 'verdict' && l.task === t.id).at(-1)?.criteria ?? []), warnings: st.warnings.filter((w) => w.task === t.id).map((w) => w.rule) });
+    notes: t.notes, proof: t.proof, last: t.lastTs, stop: stopOf(st, t), history: history(t.id), verdictCriteria: ([...st.lines.values()].filter((l) => l.kind === 'verdict' && l.task === t.id).at(-1)?.criteria ?? []), warnings: st.warnings.filter((w) => w.task === t.id).map((w) => w.rule) });
   const all = tasks.map(task);
   const byId = Object.fromEntries(all.map((t) => [t.id, t]));
   const x = c?.experience ?? {};
@@ -246,6 +264,23 @@ const LINE_VERBS = {
   done: ({ id, who, ev, text }) => ({ kind: 'done', who, task: id, text: text || `${id} completed`, evidence: ev }),
   engine: ({ id, who, flag }) => { const card = JSON.parse(flag('--card')[0] ?? '{}'); return { kind: 'note', who, task: id, text: `${id} engine card: ${card.name ?? '?'} ${card.version ?? ''}`.trim(), engine: card }; },
   measure: ({ id, who, flag }) => { const m = JSON.parse(flag('--measures')[0] ?? '[]'); return { kind: 'note', who, task: id, text: `${id} measured ${m.map((x) => x.gate).join(', ')}`, measures: m }; },
+  stop: ({ id, who, flag, text }) => {
+    // 2026-12-15 T345 (owner L5012): a stop is an ordinary note with a stop object; the page shows it only when there is one.
+    const one = (n) => (flag(n)[0] ?? '').trim();
+    if (flag('--clear').length) {
+      if (!one('--reason')) throw new Violation('stop', 'say why the stop is clear: add --reason "<why it is clear>"', 'add --reason');
+      return { kind: 'note', who, task: id, text: `${id} stop cleared: ${one('--reason')}`, stop: { cleared: true, reason: one('--reason') } };
+    }
+    const kind = one('--kind');
+    if (!['blocker', 'barrier', 'boulder'].includes(kind)) throw new Violation('stop', 'the kind must be one of three words: blocker, barrier or boulder', 'add --kind blocker|barrier|boulder');
+    if (!one('--reason')) throw new Violation('stop', 'a stop needs its reason in one sentence', 'add --reason "<one sentence>"');
+    if (!one('--next')) throw new Violation('stop', 'a stop needs the recommended next move and why', 'add --next "<next move and why>"');
+    const step = one('--step'), src = one('--source');
+    if (step && !/^\d+$/.test(step)) throw new Violation('stop', 'the step must be a number', 'use --step 3');
+    if (src && !/^L\d+$/.test(src)) throw new Violation('stop', 'the source must be a ledger line id like L4307', 'use --source L4307');
+    const s = { kind, reason: one('--reason'), clears: one('--clears'), next: one('--next'), ...(one('--around') ? { around: one('--around') } : {}), ...(step ? { step: Number(step) } : {}), ...(src ? { source: src } : {}) };
+    return { kind: 'note', who, task: id, text: `${id} stopped (${kind}): ${s.reason}`, stop: s };
+  },
   block: ({ id, who, text }) => ({ kind: 'block', who, task: id, text }),
   drop: ({ id, who, text }) => ({ kind: 'drop', who, task: id, text }),
   verdict: ({ id, who, ev, flag, st }) => { const result = flag('--result')[0]; return { kind: 'verdict', who, task: id, result, text: `${id} ${result}`, evidence: ev, criteria: (st.tasks[id]?.acceptance ?? []).map((criterion) => ({ criterion, result })) }; },
@@ -397,11 +432,13 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
     const ev = flag('--evidence').map((x) => { const at = x.indexOf(':'); return { type: x.slice(0, at), ref: x.slice(at + 1) }; });
     const words = rest.filter((a, i) => !a.startsWith('--') && !(i > 0 && rest[i - 1].startsWith('--')));
     const text = (cmd === 'focus' ? words : words.slice(1)).join(' ');   // focus names no task, so every word is its reason
-    const r = append(project, [LINE_VERBS[cmd]({ id: rest[0], who, ev, text, flag, st: state(project) })]);
+    let made;
+    try { made = LINE_VERBS[cmd]({ id: rest[0], who, ev, text, flag, st: state(project) }); } catch (e) { if (e instanceof Violation) fail(`${e.message}`, e.fix); throw e; }
+    const r = append(project, [made]);
     if (!r.ok) fail(r.why, r.fix);
     console.log(`${r.ids.join(', ')} appended${r.warnings.length ? `; warned: ${r.warnings.map((w) => `${w.rule} (${w.text}; fix: ${w.fix})`).join('; ')}` : ''}`);
   } else {
-    console.log('usage: node cp.mjs <verify|release|versions|check|ready|brief|readme|view|serve|lint|add|reword|start|step|note|measure|engine|done|block|drop|verdict|exception|focus|decision> ... [--project <dir>]');
+    console.log('usage: node cp.mjs <verify|release|versions|check|ready|brief|readme|view|serve|lint|add|reword|start|step|note|measure|engine|stop|done|block|drop|verdict|exception|focus|decision> ... [--project <dir>]');
     process.exit(2);
   }
 }
