@@ -515,14 +515,17 @@ function stageRow(st, steps, onopen) {
   const caps = st.domains.flatMap((d) => d.capabilities.map((c) => c.name));
   const tk = live(tasksIn('stage', id)), judged = tk.filter((t) => t.status === 'passed').length, fail = tk.filter((t) => t.status === 'failed').length;
   const gap = !sp.length ? 'No live step runs for this stage yet' : nonl.length ? `${nonl.length} of ${sp.length} steps not running (${nonl.map((a) => a.name).slice(0, 3).join(', ')}${nonl.length > 3 ? ', ...' : ''})` : (caps.length > sp.length ? `Its ${sp.length} step${sp.length === 1 ? '' : 's'} run, but the contract lists ${caps.length} capabilities` : 'All its steps run');
-  return h('button', { class: 'srow', onclick: onopen, style: 'display:grid;grid-template-columns:110px 1.4fr 90px 1.3fr 1.5fr;gap:12px;align-items:start;width:100%;text-align:left;padding:10px 12px;border-top:1px solid var(--hair)' },
-    h('div', null, h('b', { text: st.name }), h('div', { class: 'mt', text: st.question })),
-    h('div', { class: 'mt', text: caps.join(', ') || 'no capability yet' }),
-    h('div', null, h('div', { class: 'num', style: 'font-size:15px', text: sp.length ? `${lv} of ${sp.length}` : '0' }), h('div', { class: 'mt', text: 'steps running' })),
-    h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px' }, ms.length ? gs.filter((g) => g.last).map(chip) : h('span', { class: 'mt', text: 'no gate measured' }), h('div', { class: 'mt', style: 'flex-basis:100%', text: `${okc} of ${ms.length} gates pass · ${judged} of ${tk.length} tasks judged${fail ? ` · ${fail} failed` : ''}` })),
-    h('div', { class: sp.length && !nonl.length ? 'mt' : 't-warn', style: 'color:var(--c)', text: gap }));
+  const fails = ms.filter((g) => !g.last.pass && !UNSURE.has(g.id)), tone = !ms.length ? 'quiet' : fails.length ? 'stop' : okc === ms.length ? 'good' : 'warn';
+  const lastT = tk.filter((t) => ['passed', 'failed'].includes(t.status) && t.last).sort((x, y) => String(y.last).localeCompare(String(x.last)))[0];
+  const why = !sp.length ? 'No step runs yet' : nonl.length ? `${nonl.length} step${nonl.length === 1 ? '' : 's'} not running` : caps.length > sp.length ? `${caps.length - sp.length} capabilities not built` : '';
+  const hover = gs.filter((g) => g.last).map((g) => `${g.id} ${g.last.pass ? 'pass' : 'fail'}: ${g.last.value || g.test} (measured against ${g.truth_source || 'not recorded'}, ${ago(g.last.ts)})`).join('\n');
+  return h('button', { class: 'srow', onclick: onopen, title: hover, style: 'display:grid;grid-template-columns:120px 150px 90px 150px 1fr;gap:12px;align-items:center;width:100%;text-align:left;padding:12px;border-top:1px solid var(--hair)' },
+    h('b', { text: st.name }),
+    h('span', null, h('span', { class: `t-${tone} dot`, style: 'display:inline-block;margin:0 4px 0 0' }), h('span', { text: ms.length ? ` ${okc} of ${ms.length} checks pass` : ' no check measured' })),
+    h('span', { text: sp.length ? `${lv} of ${sp.length} steps` : '0 steps' }),
+    h('span', { class: lastT && lastT.status === 'failed' ? 't-stop' : '', style: lastT && lastT.status === 'failed' ? 'color:var(--c)' : '', text: lastT ? `${lastT.status === 'failed' ? 'Failed' : 'Passed'} ${ago(lastT.last)}` : 'No result yet' }),
+    h('span', { class: why ? 't-warn' : '', style: why ? 'color:var(--c)' : '', text: why || 'Nothing missing' }));
 }
-
 
 /* storyFront(steps, W): the two-second answer on Story. Verdict, priority with its rule, the failing check with its measured value, the next move from the ledger, and what done looks like. Every number is computed here from D.gates, D.journey and D.tasks. */
 function storyFront(steps, W) {
@@ -532,16 +535,22 @@ function storyFront(steps, W) {
   const ok = per.filter((p) => p.ok).length, pr = per.find((p) => p.bad.length) || per.find((p) => p.nonl.length), g = pr && pr.bad[0];
   const ranN = steps.filter(liveState).length, tk = pr ? D.tasks.filter((t) => t.stage === pr.id && ['ready', 'live', 'need'].includes(grp(t))) : [];
   const cell = (lbl, ...kids) => h('div', { class: 'card', style: 'padding:10px 12px' }, h('div', { class: 'mt', style: 'font-size:11px;letter-spacing:.06em;text-transform:uppercase', text: lbl }), ...kids);
-  const verdict = ok === per.length ? 'Ready: every stage passes all its checks.' : `Not ready: ${ok} of ${per.length} stages pass every check and run every step.`;
+  const fin = D.tasks.filter((t) => ['passed', 'failed'].includes(t.status) && t.last).sort((x, y) => String(y.last).localeCompare(String(x.last)));
+  const day = fin.filter((t) => Date.now() - new Date(t.last).getTime() < 864e5), dp = day.filter((t) => t.status === 'passed').length;
+  const cut = (x, n) => (String(x).length > n ? String(x).slice(0, n).replace(/\s+\S*$/, '') + '…' : String(x));
+  const nt = tk[0], bar = nt && (nt.acceptance || [])[0];
+  const verdict = ok === per.length ? 'Ready: every stage passes all its checks.' : `Not ready: ${ok} of ${per.length} stages pass every check. ${day.length ? `Last 24 hours: ${day.length} checks scored, ${dp} passed, ${day.length - dp} failed.` : `Nothing scored in the last 24 hours (last result ${fin[0] ? ago(fin[0].last) : 'never'}).`}`;
   return h('div', { class: 'sec' },
     h('h2', { text: verdict }),
     h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px' },
-      cell('Do this stage first', pr ? h('button', { class: 'link', style: 'color:var(--accent);font-weight:700;font-size:18px', text: pr.st.name, onclick: () => open('stage', pr.id) }) : h('div', { text: 'None' }),
-        h('div', { class: 'mt', text: 'Rule: the earliest stage in the chain with a failing check, because every later stage reads its output.' })),
-      cell('What blocks it', g ? [h('button', { class: 'link', style: 'color:var(--accent)', text: `${g.id}: ${g.test}`, onclick: () => open('gate', g.id) }), h('div', { class: 't-stop', style: 'color:var(--c);margin-top:4px', text: String(g.last.value).slice(0, 190) + (String(g.last.value).length > 190 ? '…' : '') }),
-        h('div', { class: 'mt', text: `Measured ${g.runs} time${g.runs === 1 ? '' : 's'}, last ${String(g.last.ts).slice(0, 10)}${g.runs < 2 ? '. No earlier reading to compare.' : '.'}` })] : h('div', { class: 'mt', text: pr ? `${pr.nonl.length} step${pr.nonl.length === 1 ? '' : 's'} not running.` : 'Nothing is failing.' })),
-      cell('Next move', tk.length ? tk.slice(0, 2).map((t) => h('button', { class: 'item', onclick: () => open('task', t.id) }, h('span', { class: 'id', text: t.id }), h('span', { class: 'ti', text: `${t.title} (${t.label})` }))) : h('div', { class: 'mt', text: 'No task is filed for this stage. That is a gap in the ledger, not a finished stage.' })),
-      cell('What success looks like', h('div', { text: `All ${per.length} stages: every check passing and every step running.` }), h('div', { class: 'mt', text: `Now ${ok} of ${per.length}. Q36 stays unsure, never a pass.` }))));
+      cell('Just happened', fin.slice(0, 3).map((t) => h('button', { class: 'item', onclick: () => open('task', t.id) }, h('span', { class: t.status === 'passed' ? 't-good dot' : 't-stop dot' }), h('span', null, h('div', { class: 'ti', text: cut(t.title, 52) }), h('div', { class: 'mt', text: `${t.status === 'passed' ? 'Passed' : 'Failed'} ${ago(t.last)}` }))))),
+      cell('Working on', pr ? h('button', { class: 'link', style: 'color:var(--accent);font-weight:700;font-size:18px', text: pr.st.name, onclick: () => open('stage', pr.id) }) : h('div', { text: 'None' }),
+        nt ? h('button', { class: 'item', onclick: () => open('task', nt.id) }, h('span', { class: 'ti', text: cut(nt.title, 60) })) : h('div', { class: 'mt', text: 'No task filed for this stage yet.' }),
+        h('div', { class: 'mt', text: 'First stage with a failing check; later stages read its output.' })),
+      cell('Value it should bring', nt ? h('div', { text: cut(nt.why || nt.title, 150) }) : h('div', { class: 'mt', text: 'Nothing filed, so no value is promised.' }),
+        g ? h('button', { class: 'link', style: 'color:var(--accent);margin-top:4px', text: `Now: ${cut(g.last.value, 90)}`, onclick: () => open('gate', g.id) }) : null),
+      cell('How it is measured', bar ? h('div', { text: cut(bar.replace(/^FAIL if /, 'Fails if '), 150) }) : h('div', { class: 'mt', text: 'No pass line written yet.' }),
+        g ? h('div', { class: 'mt', text: `Check ${g.id} measured against: ${g.truth_source || 'not recorded'}.` }) : null)));
 }
 
 function story() {
@@ -551,14 +560,14 @@ function story() {
   const stageRows = RUN7.map((id) => { const st = D.journey.find((j) => j.id === id); return st ? stageRow(st, steps, () => open('stage', id)) : null; }).filter(Boolean);
   const sure = RUN7.filter((id) => { const ms = D.gates.filter((g) => g.stage === id && g.last); return ms.length && ms.every((g) => g.last.pass && !UNSURE.has(g.id)); }).length;
   const head = W ? `Latest window ${W.window.replace('runs-e2e-', '')}: ${W.traced} items, median ${Math.round(W.p50)} ms, slowest tenth ${Math.round(W.p90)} ms (budget ${W.budget ? W.budget.p90 || 600 : 600}). ${steps.filter(liveState).length} of ${steps.length} chain steps ran. ${sure} of 7 stages have every measured gate passing.` : 'Loading the latest window.';
-  const table = h('div', { class: 'card', style: 'padding:0' }, h('div', { class: 'srow', style: 'display:grid;grid-template-columns:110px 1.4fr 90px 1.3fr 1.5fr;gap:12px;padding:8px 12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--t3)' }, ['Stage', 'What it does', 'Live', 'Quality checks (hover: value, measured against, age)', 'Gap'].map((t) => h('span', { text: t }))), stageRows);
+  const table = h('div', { class: 'card', style: 'padding:0' }, h('div', { class: 'srow', style: 'display:grid;grid-template-columns:120px 150px 90px 150px 1fr;gap:12px;padding:8px 12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--t3)' }, ['Stage', 'Checks', 'Live', 'Last result', 'Missing'].map((t) => h('span', { text: t }))), stageRows);
   const build = D.journey.filter((j) => !RUN7.includes(j.id)).map((j) => { const c = counts(tasksIn('stage', j.id)); return `${j.name} ${c.good}/${c.total}`; }).join(' · ');
   const need = (D.attention || []).filter((a) => !(a.rule && ['no-severity', 'no-blast', 'no-area', 'bug-no-evidence'].includes(a.rule)));
   const nextT = D.next.map((id) => T[id]).filter(Boolean);
   const line = tile;
   const needBody = need.length ? need.slice(0, 4).map((a) => h('button', { class: 'item', onclick: () => (a.id ? open('task', a.id) : a.rule ? open('rule', a.rule) : go('work')) }, h('span', { class: 't-warn dot' }), h('span', null, h('div', { class: 'ti', text: a.id && T[a.id] ? T[a.id].title.replace(/^NEEDS YOU: /, '') : a.id || a.rule }), h('div', { class: 'mt', text: a.id && T[a.id] ? T[a.id].why : a.why })))) : h('div', { class: 'mt', text: 'Nothing is waiting on you in the ledger.' });
   const nextBody = nextT.length ? nextT.slice(0, 3).map((t) => h('button', { class: 'item', onclick: () => open('task', t.id) }, h('span', { class: 'id', text: t.id }), h('span', { class: 'ti sub', text: t.title }))) : h('div', { class: 'mt', text: 'Nothing is ready to start.' });
-  return [storyFront(steps, W), h('div', { class: 'sec' }, h('h2', { text: 'The seven stages, as of the latest window' }), h('p', { class: 'sub', text: head }), table, h('div', { class: 'mt', style: 'padding:6px 2px', text: `Build stages (tasks passed of total): ${build}. A pass is only as good as what it was measured against: hover a check.` })),
+  return [storyFront(steps, W), h('div', { class: 'sec' }, h('h2', { text: 'The seven stages, as of the latest window' }), h('p', { class: 'sub', text: head }), table, h('div', { class: 'mt', style: 'padding:6px 2px', text: 'Hover a row for each check, its value and what it was measured against. Click to open the stage.' })),
     h('div', { class: 'sec grid3' }, h('div', null, line('Needs you', needBody)), h('div', null, line('Next up', nextBody))),
     h('div', { class: 'sec' }, h('details', { class: 'det' }, h('summary', { text: 'Older plan from October 2026 (history: 8 of 14 phases dropped, 4 passed, the rest finished but not judged)' }), roadmap())),
     truthStrip() ? h('div', { class: 'sec' }, h('details', { class: 'det' }, h('summary', { text: 'Older field method for the first engine (reference only, not the seven stages)' }), truthStrip())) : null,
@@ -1783,7 +1792,6 @@ function taskSheet(t) {
   return [h('div', { class: 'crumb' }, path), h('h2', { text: t.title }),
     h('div', { class: 'chips' }, pill(t), h('span', { class: 'tag', text: t.id }), t.wave ? h('span', { class: 'tag', text: `Phase ${t.wave}` }) : null, t.who ? h('span', { class: 'tag', text: t.who }) : null),
     PHT[t.id] ? kv(`Phase ${PHT[t.id].id}${PHT[t.id].card ? ' · budget card ' + PHT[t.id].card : ''}`, h('p', { text: PHT[t.id].why })) : null, ...(PHT[t.id] ? phBlock(PHT[t.id]) : []), t.detail ? h('p', { text: t.detail, style: 'margin-top:8px' }) : null, t.why ? kv('Why', h('p', { text: t.why })) : null,
-    t.why ? kv('Why', h('p', { text: t.why })) : null,
     t.steps.length ? kv(`Steps ${done}/${t.steps.length}${done < t.steps.length && ['passed', 'completed'].includes(t.status) ? ' logged: closed before its steps were logged, see the task notes' : ''}`, h('ul', { class: 'steps' }, t.steps.map((s) => h('li', null, h('span', { class: `ck${s.done ? ' d' : ''}`, text: s.done ? '✓' : '' }), h('span', { class: s.done ? 'muted' : '', text: s.text }))))) : null,
     t.acceptance.length ? kv('Acceptance', h('ul', { class: 'steps' }, t.acceptance.map((a) => { const v = (t.verdictCriteria || []).find((c) => c.criterion === a); return h('li', null, h('span', { class: `ck${v && v.result === 'pass' ? ' d' : ''}`, text: v ? (v.result === 'pass' ? '✓' : '✕') : '' }), h('span', { text: a })); }))) : null,
     t.needs.length ? kv('Needs', t.needs.map((n) => h('button', { class: 'item', onclick: () => open('task', n.id) }, h('span', { class: 'id', text: n.id }), h('span', { class: 'ti', text: n.title }), h('span', { class: 'tag', text: n.label })))) : null,
@@ -1803,9 +1811,16 @@ function capSheet(c) {
     ts.length ? null : null];
 }
 function stageSheet(s) {
+  /* One click from the main page ends here: checks and tasks are plain text, no further panels to open. */
+  const gs = D.gates.filter((g) => g.stage === s.id).sort((x, y) => String(x.id).localeCompare(String(y.id)));
+  const tk = live(tasksIn('stage', s.id)).slice().sort((x, y) => String(y.last || '').localeCompare(String(x.last || '')));
+  const cut = (x, n) => (String(x).length > n ? String(x).slice(0, n).replace(/\s+\S*$/, '') + '…' : String(x));
+  const row = (cls, head, ...rest) => h('div', { style: 'padding:8px 0;border-top:1px solid var(--hair)' }, h('div', { style: 'display:flex;gap:8px;align-items:baseline' }, h('span', { class: `dot ${cls}`, style: 'flex:none;margin:0' }), h('b', { text: head })), ...rest);
   return [h('h2', { text: s.name }), h('p', { text: s.question }), h('p', { class: 'muted', text: s.goal }),
-    s.domains.map((d) => [h('div', { class: 'k', text: d.name }), h('p', { text: d.goal }), d.capabilities.map((cp) => { const c = counts(tasksIn('capability', cp.id));
-      return h('button', { class: 'cap', style: 'grid-template-columns:1fr 80px 40px', onclick: () => open('cap', cp.id) }, h('span', { class: 'nm', text: cp.name }), seg(c), h('span', { class: 'num mt', text: c.total ? `${c.good}/${c.total}` : '—' })); })])];
+    h('div', { class: 'k', text: `Checks: ${gs.filter((g) => g.last && g.last.pass && !UNSURE.has(g.id)).length} of ${gs.filter((g) => g.last).length} pass` }),
+    gs.length ? gs.map((g) => row(`t-${gtone(g)}`, `${g.id} ${g.test}`, h('div', { class: 'mt', text: g.last ? `${g.last.value || (g.last.pass ? 'pass' : 'fail')}` : 'Not measured yet' }), h('div', { class: 'mt', text: `Bar: ${g.threshold}${g.last ? ` · measured against ${g.truth_source || 'not recorded'} · ${ago(g.last.ts)}` : ''}` }))) : h('p', { class: 'muted', text: 'No checks for this stage.' }),
+    h('div', { class: 'k', style: 'margin-top:14px', text: `Tasks: ${tk.filter((t) => t.status === 'passed').length} of ${tk.length} passed` }),
+    tk.length ? tk.map((t) => row(`t-${tone(t)}`, cut(t.title, 70), h('div', { class: 'mt', text: `${t.id} · ${t.label}${t.last ? ` · ${ago(t.last)}` : ''}` }), t.why ? h('div', { class: 'mt', text: cut(t.why, 160) }) : null)) : h('p', { class: 'muted', text: 'No task filed for this stage.' })];
 }
 function gateSheet(g) {
   const st = g.last ? (g.last.pass ? (g.last.thin ? 'Passing, thin margin' : 'Passing') : 'Failing') : 'Not measured yet';

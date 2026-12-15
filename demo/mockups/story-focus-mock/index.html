@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MOCK-UP: Story page, focus then value</title>
+<style>
+:root{--bg:#0e1013;--card:#161a1f;--line:#262c33;--t1:#e8ecef;--t2:#98a3ad;--good:#4cc38a;--warn:#e5a93c;--stop:#e5604d;--acc:#6fb7ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t1);font:14px/1.35 system-ui,sans-serif;padding:14px 22px}
+.tag{display:inline-block;font-size:11px;letter-spacing:.06em;color:var(--warn);border:1px solid var(--warn);border-radius:99px;padding:1px 8px;margin-right:8px}
+h1{font-size:19px;margin:0 0 2px;display:flex;align-items:center;gap:10px}.sub{color:var(--t2);font-size:12px;margin-bottom:10px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:10px}
+.hd{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--t2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+button{font:inherit;color:var(--acc);background:none;border:1px solid var(--line);border-radius:6px;padding:2px 9px;cursor:pointer}
+.chg{display:grid;grid-template-columns:18px 1fr auto;gap:10px;padding:5px 0;border-top:1px solid var(--line)}.chg:first-of-type{border-top:0}
+.dot{width:9px;height:9px;border-radius:50%;margin-top:5px}.ago{color:var(--t2);white-space:nowrap}
+.focus{font-size:16px;font-weight:600}.focus span{color:var(--t2);font-weight:400;font-size:13px}
+table{width:100%;border-collapse:collapse}th{font-size:11px;text-align:left;color:var(--t2);text-transform:uppercase;letter-spacing:.05em;padding:3px 8px}
+td{vertical-align:top;padding:7px 8px;border-top:1px solid var(--line);font-size:13px}td.st{font-weight:650;white-space:nowrap}td small{display:block;color:var(--t2);font-size:12px}
+.num{font-weight:650}.bad{color:var(--stop)}.ok{color:var(--good)}.mid{color:var(--warn)}.dim{color:var(--t2)}
+.ex{background:#10151b;border:1px dashed var(--line);border-radius:8px;padding:6px 9px;font-size:12px}.foot{color:var(--t2);font-size:11px;margin-top:6px}
+.w{color:var(--stop)}.r{color:var(--good)}
+</style></head><body>
+<h1><span class="tag">MOCK-UP</span><span id="t"></span></h1>
+<div class="sub" id="s"></div>
+<div class="box"><div class="hd"><span id="chh"></span><span><button id="tog"></button></span></div><div id="chg"></div></div>
+<div class="box"><div class="focus" id="foc"></div></div>
+<div class="box" style="padding:4px 6px"><table><thead><tr><th>Stage and what it adds</th><th>Latest measured value</th><th>Working on, and the value it should bring</th><th>Real example</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="foot" id="ft"></div>
+<script>
+const $=(i)=>document.getElementById(i);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const ago=(ts)=>{const s=(Date.now()-new Date(ts))/1000;return s<90?'just now':s<5400?Math.round(s/60)+' min ago':s<129600?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'};
+$('t').textContent='Story: where the pipeline stands, and what changed';
+$('s').textContent='Words first. Real numbers from our own records, nothing here is live. Layout only: say what is wrong with it.';
+const CH=[
+ {c:'var(--stop)',t:'Understand: only 20 of 100 sorted nouns landed under the story’s own subject (bar 50). Check failed.',ts:'2026-12-14T20:55:16Z'},
+ {c:'var(--good)',t:'8 checks scored: 6 passed, 2 failed (choosing claim sentences, counting story size).',ts:'2026-12-14T12:52:38Z'},
+ {c:'var(--good)',t:'Read: all 29 teaser-only stories have a stated cause.',ts:'2026-12-14T10:01:21Z'}];
+let quiet=false;
+function draw(){
+  const box=$('chg');box.replaceChildren();
+  $('chh').textContent=quiet?'Changed since your last visit':'Changed since your last visit (a day ago)';
+  $('tog').textContent=quiet?'show a day with news':'show a quiet day';
+  if(quiet){box.append(el('div','dim','Nothing new since your last visit. Nothing else on this page is shouting.'));}
+  else CH.forEach(x=>{const r=el('div','chg');const d=el('div','dot');d.style.background=x.c;r.append(d,el('div',null,x.t),el('div','ago',ago(x.ts)));box.append(r)});
+  $('foc').replaceChildren(el('span',null,'Focus: Understand '),el('span',null,'— the earliest stage that fails a test on outside data, and the one that has just moved. Everything after it reads its output.'));
+}
+$('tog').onclick=()=>{quiet=!quiet;draw()};draw();
+const exU=el('div','ex');
+exU.append(el('div','dim','“June Jobs Report: Upside Surprise” (editors: business)'));
+const l=el('div',null,'');[['job','economy','r'],['market','economy','r'],['wage','labour','r'],['labor','labour','r'],['one','religion','w'],['participation','health','w']].forEach(([a,b,k],i)=>{const s=el('span',k,(i?'  ':'')+a+' → '+b);l.append(s)});
+exU.append(l);exU.append(el('div','dim','2 of 6 under business, 2 more are close (labour), 2 plainly wrong. This is what 20 of 100 looks like.'));
+const NA=()=>el('div','dim','Example: not built yet. It would show here.');
+const R=[
+ ['Read','turns a feed item into clean text','text extraction score 96 of 100 (181 hand-marked pages)','ok','No card open. Next gap is a language check, low priority.',NA()],
+ ['Understand','says what a story is about','nouns filed under the right subject: 20 of 100 (bar 50)','bad','Why Tech and Science score 5 of 100. If it reaches 50, topic answers can be traced back to words.',exU],
+ ['Extract','pulls out who did what, amounts, names','unseen names typed right: 60 of 100 (bar 61)','mid','Choosing which sentences state a claim failed its bar. If fixed, claims fit the speed budget.',NA()],
+ ['Connect','links stories of one event, finds contradictions','same-event links: 51 of 100 right (F1 0.513)','bad','Found where 3.1 s per story goes: linking names is 43% of it. If cut, it can run live.',NA()],
+ ['Knowledge','keeps developments and ideas over days','developments 70 of 100 vs 78 for headline-only (fails)','bad','The store is about 40 times the size of the text. If compacted, it is cheap to keep.',NA()],
+ ['World state','tracks the state of tracked resources','no resource scores above chance','bad','Finding what limits the event-peak score. If found, resource readings become usable.',NA()],
+ ['Decision','answers, or abstains, and writes it up','slowest tenth 820 ms (budget 600); size answered 69 of 69, change 26 of 69','mid','A counting rule for size and change failed its bar. If fixed, change answers rise from 26 of 69.',NA()]];
+const tb=$('rows');R.forEach(([s,w,v,k,wk,ex])=>{const tr=el('tr');const a=el('td','st',s);a.append(el('small',null,w));
+ const b=el('td');b.append(el('span','num '+k,v));
+ const c=el('td',null,wk);const d=el('td');d.append(ex);tr.append(a,b,c,d);tb.append(tr)});
+$('ft').textContent='Where the numbers come from: ledger notes L4871 (Understand), the gap register and wave summary (L4853), T324 (Read). The arrow column and the live examples are not built: this mock-up shows only what we can say today.';
+</script></body></html>
