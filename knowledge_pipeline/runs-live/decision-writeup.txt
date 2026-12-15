@@ -1,0 +1,34 @@
+DECISIONS FOR THE OWNER (five open items, three independent voters each, 2026-12-15)
+
+Item 1. Warning rules to enforce. Recommendation: enforce only the no-intake rule (a card with no MM3 check at all is refused). Keep intake-not-passed as a warning. Vote 2 of 3 (one voter preferred enforcing none).
+Why: the card-intake skill step 4 says an unsure or failing MM3 check is a flag for a human look, not a block, and the card goes to the owner as written, naming the question; ledger line 4408 says enforcing intake-not-passed would refuse every card. No-intake only enforces the check the skill already requires.
+Source: .claude/skills/card-intake/SKILL.md step 4; ledger line 4408; cp.mjs decision verb with --rule and --mode; engine.mjs modeOf.
+Undo: append a decision line with the same rule in warn mode.
+Wrong if: a card must be filed while MM3 is down, so refusing it blocks real work.
+Needs the owner: yes, because turning a rule on is a decision line that carries the owner's number.
+
+Item 2. Rules page scope. Recommendation: show both, with a short contract-rules strip (bars lowered, the bar rule) above the existing ledger-writing table. Vote 3 of 3. Done already, viewer only.
+Source: data ratchet record (relaxations is an empty list, rule text recorded); CLAUDE.md "never move a bar after results".
+Undo: remove the strip block from the viewer.
+Wrong if: the owner wants only one of the two kinds of rule shown.
+
+Item 3. The one question the Quality page answers. Recommendation: "Can we trust each stage's output?", answered as pass or fail against outside truth, one row per stage, thin and unsure readings shown as not a pass. Vote 2 of 3 (one voter preferred ranking stages by the gap to their bar).
+Source: plan-pack LANES.md row quality; memory notes on decisive verdicts and not implying models work.
+Undo: reword the page question.
+Wrong if: many gates are yes or no with no numeric gap, or many stages have no outside-truth reading, so the answer is grey.
+Needs the owner: yes, because the lane board says the owner names this question.
+
+Item 4. Held topic test T295 (one run on never-used stories). Recommendation: release only after two preconditions: a fresh ledger prediction and pass line, and a check that the stories are still unspent (file checksum, no later ledger line scoring them). Vote 3 of 3. The run is CPU only with no hosted call, so no spend. The owner decided it stays held (ledger line 4307, D80), so the owner releases it.
+Source: ledger lines 4307 and 4404; scripts/t275-run/report.md line 2; seal-a.ids checksum.
+Undo: none after the run, because the set is spent. That is why the preconditions come first.
+Wrong if: a later ledger line shows the set was already scored, or the run script makes a network call.
+
+Item 5. Gate Q36 is recorded as a pass but ledger line 3629 says unsure. Recommendation: append a corrected reading for Q36 that is not a pass, and file a card to diagnose the 19 short lineage lines and re-measure; keep the viewer's fixed unsure list until that card closes. Vote 2 of 3 (one voter preferred only the diagnose card).
+Source: ledger lines 3617 and 3629; viewer.html unsure list; cp.mjs measure verb has no unsure value.
+Undo: append a later reading.
+Wrong if: the measure format cannot carry unsure, so a not-pass reading is read as a plain fail.
+
+Item 0 (dissolved). Is v6b-student adopted? Yes on the engine card (ledger line 771, scored once on the sealed set). The sentence "adoption is the owner's call" is about a newer encoder that did not beat it. No question exists.
+
+Fact check: a blind agent opened every cited file and ledger line (10 claims); 9 were true and 1 wording was wrong and is corrected above. One item was not checked: whether the decision verb applies a rule mode only on decision lines (engine.mjs line 379 was read in isolation); it needs a check before any rule is turned on.
+Every recommendation above is a provisional recommendation from three voters, marked as such; none has been acted on except item 2.
