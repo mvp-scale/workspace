@@ -378,6 +378,10 @@ export function serve(project, port = 18766) {
       try { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(readFileSync(join(resolve(project), '..', 'training', 'training.json'))); }
       catch (e) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('no training.json; run build_training.py'); }
     }
+    if (path.endsWith('/seen-concepts')) {
+      try { const body = readFileSync('/workspace/knowledge_pipeline/integration-2026-12-05/scripts/t346-seen/seen-concepts.json'); res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(body); }
+      catch (e) { res.writeHead(404, { 'content-type': 'application/json' }); return res.end('{"error":"no seen-concepts.json; run build.py"}'); }
+    }
     if (path.endsWith('/data')) {
       try { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify({ ...view(project), ...liveData(project) })); }
       catch (e) { res.writeHead(500, { 'content-type': 'text/plain' }); return res.end(e instanceof Violation ? `${e.rule}: ${e.message} (fix: ${e.fix})` : String(e)); }
