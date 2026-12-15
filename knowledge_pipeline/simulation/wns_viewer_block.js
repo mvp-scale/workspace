@@ -224,14 +224,124 @@ function wnPConnect(A) {
   setTimeout(() => setHi(null), 0);
   return [h('div', { style: 'display:flex;gap:10px;align-items:center;justify-content:space-between' }, h('div', { style: 'min-width:0', text: info }), more), leg, h('div', { id: 'wn-cdet', class: 'mt', role: 'status', 'aria-live': 'polite', style: 'min-height:30px;padding:5px 10px;border-left:3px solid var(--accent);background:var(--raised);border-radius:4px;color:var(--t1);font-size:13px', text: 'Hover or focus a name, topic or claim to light up what it connects to. Click, or press Enter, to keep it selected.' }), h('div', { style: 'overflow-x:auto;border:1px solid var(--line);border-radius:8px;padding:4px 8px' }, svg)];
 }
-async function wnKnow(key) { if (WN.kn[key]) return WN.kn[key]; const [k, d] = await Promise.all([wnApi('knowledge?src=' + encodeURIComponent(key)), wnApi('developments?src=' + encodeURIComponent(key))]); WN.kn[key] = { k: k.knowledge, d }; return WN.kn[key]; }
+async function wnKnow(key) { if (WN.kn[key]) return WN.kn[key]; const [k, d, cn] = await Promise.all([wnApi('knowledge?src=' + encodeURIComponent(key)), wnApi('developments?src=' + encodeURIComponent(key)), wnApi('concepts?src=' + encodeURIComponent(key)).catch(() => null)]); WN.kn[key] = { k: k.knowledge, d, art: k.articles || {}, cn }; return WN.kn[key]; }
+/* T337: what each article added (new / reinforced / joined / kept apart, each with a short why) and the evidence trail per concept, rebuilt in the page from the stored knowledge and concepts feeds (same rules as the old knowledge-raw page, knTL). h() and textContent only. */
+const wnNm1 = (x) => (x == null || x === '' ? '–' : String(x).replace(/^[a-z_]{2,12}:(?=\S)/, ''));
+const wnTrip = (e) => [e.subject, e.predicate, e.object].map(wnNm1).join(' — ');
+function wnTL(v) {
+  if (v._tl) return v._tl;
+  const K = v.k || {}, AR = v.art || {}, E = K.edges || {}, sq = (id) => { const a = AR[id]; return a && a.seq != null ? a.seq : -1; }, ev = {}, first = {}, add = (s, it) => { (ev[s] = ev[s] || []).push(it); };
+  const tk = (t) => new Set(String(t || '').toLowerCase().replace(/[a-z_]{2,12}:/g, ' ').split(/[^a-z0-9]+/).filter((w) => w.length > 2).map((w) => w.slice(0, 5)));
+  for (const id in E) {
+    const e = E[id], all = e.fragments || [], fr = all.filter((f) => sq(f.art) >= 0).map((f) => ({ f, s: sq(f.art) })).sort((a, b) => a.s - b.s);
+    if (!fr.length) continue;
+    first[id] = fr[0].s; add(fr[0].s, { kind: 'new', id, frag: fr[0].f });
+    const srcs = ((e.independent || {}).sources || []).map((s) => { const as = (s.arts || []).filter((a) => sq(a) >= 0).sort((a, b) => sq(a) - sq(b)); return { s, fa: as[0], fs: as.length ? sq(as[0]) : null }; }).filter((x) => x.fs != null).sort((a, b) => a.fs - b.fs);
+    const artSrc = {}; srcs.forEach((x) => (x.s.arts || []).forEach((a) => { artSrc[a] = x; }));
+    srcs.forEach((x, i) => { if (i > 0) add(x.fs, { kind: 'reinforced', id, was: i, now: i + 1, pub: x.s.pub, frag: all.find((f) => f.art === x.fa), prev: srcs.slice(0, i).map((y) => y.s.pub) }); });
+    const sc = new Set(); for (const { f, s } of fr) { const x = artSrc[f.art]; if (x && f.art !== x.fa && !sc.has(f.art)) { sc.add(f.art); add(s, { kind: 'copy', id, pub: f.pub, of: x.s.pub, frag: f, base: all.find((g) => g.art === x.fa) }); } }
+    const M = (e.slot || {}).members || [];
+    if (M.length > 1) {
+      const mt = M.map((m) => tk((m.predicate || '') + ' ' + (m.object || ''))), fm = {};
+      for (const x of fr) { const ft = tk(x.f.sent); let bj = 0, bs = -1; mt.forEach((t, j) => { let n = 0; t.forEach((w) => { if (ft.has(w)) n++; }); const s2 = n / (t.size || 1); if (s2 > bs) { bs = s2; bj = j; } }); if (!(bj in fm)) fm[bj] = x; }
+      const js = Object.keys(fm).map(Number).sort((a, b) => fm[a].s - fm[b].s || a - b); let A, B;
+      if (js.length >= 2) { A = { m: M[js[0]], x: fm[js[0]] }; B = { m: M[js[1]], x: fm[js[1]] }; if (B.x.s < A.x.s) { const t = A; A = B; B = t; } }
+      else { const f2 = fr.find((x) => x.f.art !== fr[0].f.art); if (f2) { A = { m: M[0], x: fr[0] }; B = { m: M[1], x: f2 }; } }
+      if (A && B) add(Math.max(A.x.s, B.x.s), { kind: 'joined', id, A, B, prob: (e.slot || {}).min_pair_prob, how: (e.slot || {}).merged_how });
+    }
+  }
+  for (const c of K.contested || []) { if (first[c.a] != null && first[c.b] != null) add(Math.max(first[c.a], first[c.b]), { kind: 'apart', id: c.a, c }); }
+  return (v._tl = { ev, first });
+}
+const WN_KINDS = [['new', 'New facts'], ['reinforced', 'Reinforced'], ['joined', 'Joined'], ['apart', 'Kept apart'], ['copy', 'Copies ignored']];
+function wnAddedCard(v, A) {
+  const K = v.k || {}, AR = v.art || {}, E = K.edges || {}, a = A && AR[A.id], tr = (id) => (E[id] ? wnTrip(E[id]) : String(id)), titleOf = (id) => { const x = AR[id]; return x ? `${x.publisher || ''}: ${wnCut(x.title, 70)}` : ''; };
+  if (!a) return wnCard('What this article added', h('div', { class: 'mt', text: 'This article is not part of the saved window, so there is no record of what it added.' }), 'grid-column:1/-1');
+  const items = (wnTL(v).ev[a.seq] || []), open = new Set(), det = h('div', { id: 'wn-kdet', role: 'status', 'aria-live': 'polite', style: 'min-width:0;overflow:auto;max-height:300px;padding:6px 10px;border-left:3px solid var(--accent);background:var(--raised);border-radius:4px;font-size:12.5px' }), list = h('div', { style: 'min-width:0' });
+  const frag = (f, lab) => h('div', { style: 'margin:6px 0' }, h('div', { class: 'mt', style: 'font-size:11px', text: `${lab ? lab + ' · ' : ''}${f ? (f.pub || '') + (AR[f.art] ? ' · ' + wnCut(AR[f.art].title, 70) : '') : 'no sentence recorded'}` }), f ? h('div', { style: 'color:var(--t1)', text: `“${f.sent}”` }) : null);
+  const show = (head, why, rows) => { det.replaceChildren(h('div', { style: 'font-weight:600', text: head }), h('div', { class: 'mt', style: 'margin-top:2px', text: why }), ...[].concat(rows)); };
+  const whyOf = (x) => ({ new: () => `First time this fact appears in the window; said by ${(x.frag && x.frag.pub) || 'one source'}.`, reinforced: () => `A new independent source (${x.pub}) said it; sources went from ${x.was} to ${x.now}.`, joined: () => `Two wordings counted as one fact (pair score ${x.prob == null ? '–' : (+x.prob).toFixed(2)}).`, apart: () => `Two sides kept separate: ${String(x.c.kind || 'contested').replace(/_/g, ' ')}${x.c.reversal ? ', a reversal' : ''}.`, copy: () => `Same wording as ${x.of}, so not counted as a second source.` }[x.kind])();
+  const head = (x) => (x.kind === 'apart' ? `${tr(x.c.a)}  versus  ${tr(x.c.b)}` : tr(x.id));
+  const detail = (x) => { const w = whyOf(x);
+    if (x.kind === 'joined') show(head(x), w, [frag(x.A.x.f, 'wording A'), frag(x.B.x.f, 'wording B')]);
+    else if (x.kind === 'apart') show(head(x), w + (x.c.note ? ' ' + x.c.note + '.' : ''), Object.values(x.c.sides || {}).map((s) => h('div', { style: 'margin:6px 0' }, h('div', { class: 'mt', style: 'font-size:11px', text: `${s.day || ''} · ${((s.speakers || [])[0] || {}).text || ''} said "${s.said || ''}"` }), h('div', { style: 'color:var(--t1)', text: `“${s.quote}”` }))));
+    else if (x.kind === 'copy') show(head(x), w, [frag(x.frag, 'copy'), frag(x.base, 'original')]);
+    else show(head(x), w, frag(x.frag, x.kind === 'new' ? 'first seen in' : 'new source')); };
+  const draw = () => {
+    const kids = [h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px' }, WN_KINDS.map(([k, nm]) => wnPill(`${nm} ${items.filter((x) => x.kind === k).length}`, k === 'new' ? 'good' : 'quiet')))];
+    for (const [k, nm] of WN_KINDS) {
+      const L = items.filter((x) => x.kind === k); if (!L.length) continue; const cap = open.has(k) ? L.length : 6;
+      kids.push(h('div', { class: 'mt', style: 'margin:8px 0 3px;font-weight:600;color:var(--t1)', text: `${nm} (${L.length})` }));
+      L.slice(0, cap).forEach((x) => kids.push(h('button', { class: 'tag', style: 'display:block;width:100%;text-align:left;border:0;cursor:pointer;margin:2px 0;white-space:normal', 'data-wn': 'kd-' + k + '-' + x.id, 'data-kind': k, onclick: () => detail(x) }, h('span', { style: 'color:var(--t1)', text: wnCut(head(x), 90) }), h('span', { class: 'mt', style: 'display:block;font-size:11px', text: whyOf(x) }))));
+      if (L.length > cap) kids.push(h('button', { class: 'tag', style: 'border:0;cursor:pointer', onclick: () => { open.add(k); draw(); }, text: `Show all ${L.length}` }));
+    }
+    if (!items.length) kids.push(h('div', { class: 'mt', text: 'Nothing new here: every sentence repeated what was already known.' }));
+    list.replaceChildren(...kids);
+  };
+  draw();
+  /* evidence trail: one click on a concept shows its source sentences and their articles */
+  const cs = ((v.cn || {}).concepts || []), byId = new Map();
+  cs.forEach((c) => { const fr = []; (c.edge_ids || []).forEach((id) => ((E[id] || {}).fragments || []).forEach((f) => fr.push({ f, id }))); byId.set(c.id, { c, fr, mine: fr.filter((x) => x.f.art === A.id) }); });
+  const mineC = [...byId.values()].filter((x) => x.mine.length).sort((p, q) => q.mine.length - p.mine.length);
+  const cbtn = mineC.slice(0, 14).map((x) => h('button', { class: 'tag', style: 'border:0;cursor:pointer', 'data-wn': 'kc-' + x.c.id, onclick: () => { const seen = new Set(), rows = [...x.mine, ...x.fr.filter((y) => y.f.art !== A.id)].filter((y) => { const q = y.f.art + '|' + y.f.sent; if (seen.has(q)) return false; seen.add(q); return true; });
+    show(`${x.c.label} (${x.c.kind || ''})`, `${x.fr.length} source sentences in ${new Set(x.fr.map((y) => y.f.art)).size} articles; ${x.mine.length} from this article. Showing the first ${Math.min(8, rows.length)}, this article first.`, rows.slice(0, 8).map((y) => frag(y.f, x.mine.includes(y) ? 'this article' : ''))); }, text: `${x.c.label} · ${x.mine.length}` }));
+  return h('div', { class: 'card', id: 'wn-kadd', 'data-article': A.id, style: 'padding:10px 12px;grid-column:1/-1;min-width:0' },
+    h('div', { class: 'mt', style: 'text-transform:uppercase;letter-spacing:.06em;font-size:11px', text: `What this article added (article ${a.seq + 1} of ${(K.growth || []).length})` }), h('div', { style: 'font-size:12.5px;margin:2px 0 6px', text: titleOf(A.id) }),
+    h('div', { style: 'display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px' }, list, h('div', { style: 'min-width:0' }, h('div', { class: 'mt', style: 'font-size:11px;margin-bottom:4px', text: 'Click a fact below, or a concept here, to read its source sentences.' }), cbtn.length ? h('div', { style: 'display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px' }, cbtn) : h('div', { class: 'mt', text: 'No concepts feed for this window.' }), det)));
+}
+
+/* T335: concept map and concept cards on the Knowledge stage, from the stored concepts, knowledge and developments feeds. One tile per stored concept (size = facts, colour = the feed's state field); one click opens the card in the same area (what it did, who opposes it, source articles, then the levels domain > area > concept > development > claim > fragment as far as the data goes). 'New since your mark': this page has no reader mark, so it lists concepts first seen in the latest article. h() and textContent only. */
+const WN_STATE = { settled: ['--good', 'seen by 3 or more owners, nothing new in the last day'], emerging: ['--accent', 'new or thinly supported'], active: ['--live', 'still changing'], contested: ['--warn', 'sources disagree'], gap: ['--mut', 'a part of the card cannot be filled yet'] };
+function wnConceptCard(v) {
+  const K = v.k || {}, AR = v.art || {}, E = K.edges || {}, cs = ((v.cn || {}).concepts || []), devs = ((v.d || {}).developments || []);
+  if (!cs.length) return wnCard('Concept map', h('div', { class: 'mt', text: 'There is no concepts feed for this window, so there is no map.' }), 'grid-column:1/-1');
+  const area = (WN_SRC.find((s) => s[0] === WN.src) || [0, (v.cn.source || {}).area_label || WN.src])[1], last = (K.growth || []).length - 1, byId = new Map(cs.map((c) => [c.id, c]));
+  const stc = (s) => `var(${(WN_STATE[s] || ['--mut'])[0]})`, trip = (e) => wnTrip(e);
+  const arts = (c) => { const m = new Map(); (c.edge_ids || []).forEach((id) => ((E[id] || {}).fragments || []).forEach((f) => { if (!m.has(f.art)) m.set(f.art, f); })); return m; };
+  const subj = {}; Object.keys(E).forEach((id) => { (subj[E[id].subject] = subj[E[id].subject] || []).push(id); });
+  const det = h('div', { id: 'wn-cdet', role: 'status', 'aria-live': 'polite', style: 'min-width:0;overflow:auto;max-height:430px;padding:8px 12px;border-left:3px solid var(--accent);background:var(--raised);border-radius:4px;font-size:12.5px' }, h('div', { class: 'mt', text: 'Click a concept on the map to read its card here.' }));
+  const sec = (t, ...kids) => h('div', { style: 'margin:8px 0 0' }, h('div', { class: 'mt', style: 'font-size:11px;text-transform:uppercase;letter-spacing:.06em', text: t }), ...kids);
+  const line = (t, c) => h('div', { style: `margin:2px 0;${c || ''}`, text: t });
+  const none = (t) => h('div', { class: 'mt', style: 'margin:2px 0;font-style:italic', text: t });
+  const tiles = new Map();
+  const open = (c) => {
+    tiles.forEach((b, id) => { b.style.outline = id === c.id ? '2px solid var(--t1)' : 'none'; });
+    const cd = c.card || {}, A = arts(c), did = cd.did || [], subs = (subj[c.id] || []).map((i) => E[i]);
+    const dids = did.length ? did.slice(0, 4).map((x) => line(`${x.verb} ${(x.objects || []).join(', ')}${x.days ? ', ' + x.days : ''} · ${x.outlets} outlet${x.outlets === 1 ? '' : 's'}`))
+      : (subs.length ? [h('div', { class: 'mt', text: 'No action verb was read; facts where it is the subject:' }), ...subs.slice(0, 3).map((e) => line(trip(e)))] : [none(did ? 'No action was read with this concept as the subject (the data holds an empty list).' : 'not in the data')]);
+    const op = cd.opponents, opp = op === undefined ? [none('not in the data')] : (op.length ? op.slice(0, 6).map((x) => line(`${x.label || x.concept} · ${x.n} fact${x.n === 1 ? '' : 's'}`)) : [none('none recorded (the data holds an explicit empty opposes list)')]);
+    const srcL = [...A.entries()].slice(0, 6).map(([id, f]) => line(`${f.pub || ''} · ${wnCut((AR[id] || {}).title || '', 80)}`)), srcs = srcL.length ? [...srcL, A.size > 6 ? none(`+ ${A.size - 6} more articles`) : null] : [none('not in the data: this concept has no fact in the saved knowledge feed')];
+    const dv = devs.filter((x) => (x.members || []).some((m) => A.has(m.id)));
+    const cl = (c.edge_ids || []).map((i) => [i, E[i]]).filter((x) => x[1]).slice(0, 5);
+    const lv = (n, t, kids, ind) => h('div', { style: `margin:3px 0 3px ${ind * 12}px;padding-left:8px;border-left:2px solid var(--line, #888)` }, h('div', { style: 'font-weight:600', text: `${n} · ${t}` }), ...[].concat(kids));
+    det.replaceChildren(
+      h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;align-items:center' }, h('b', { style: 'font-size:14px', text: c.label || c.id }), wnPill(c.kind || 'concept', 'quiet'), h('span', { class: 'pill', style: `background:${stc(c.state)};color:#000`, text: c.state || 'state not known' }), h('span', { class: 'mt', text: `${c.facts} facts · ${c.owners} owner${c.owners === 1 ? '' : 's'} · certainty ${c.certainty}` })),
+      sec('What it did', ...dids), sec('Who opposes it', ...opp), sec('Source articles', ...srcs),
+      sec('Go deeper (all levels, from the data)',
+        lv('Domain', 'not in the data (concepts carry no domain field)', [], 0), lv('Area', area, [], 1), lv('Concept', c.label || c.id, [], 2),
+        lv('Development', dv.length ? `${dv.length} of ${devs.length}` : 'none: this concept\'s articles sit in no named development', dv.slice(0, 3).map((x) => line(`${wnCut(x.title, 70)} · ${x.certainty_word || ''} · ${x.articles} articles`)), 3),
+        lv('Claim', cl.length ? `${cl.length} shown of ${(c.edge_ids || []).filter((i) => E[i]).length}` : 'not in the data', cl.map(([i, e]) => line(trip(e))), 4),
+        lv('Fragment', cl.length ? 'the sentence behind each claim' : 'not in the data', cl.map(([i, e]) => { const f = (e.fragments || [])[0]; return f ? line(`“${wnCut(f.sent, 160)}” (${f.pub || ''})`, 'color:var(--t1)') : none('no sentence recorded'); }), 5)));
+  };
+  const cnt = {}; cs.forEach((c) => { cnt[c.state] = (cnt[c.state] || 0) + 1; });
+  const sorted = cs.slice().sort((a, b) => (b.facts - a.facts) || String(a.label).localeCompare(String(b.label)));
+  const map = h('div', { id: 'wn-cmap', style: 'display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start;align-content:flex-start;max-height:430px;overflow:auto' }, sorted.map((c) => { const s = Math.round(34 + 4.5 * Math.sqrt(c.facts || 0)), b = h('button', { class: 'tag', 'data-wn': 'cm-' + c.id, 'data-state': c.state, title: `${c.label} · ${c.kind} · ${c.state} · ${c.facts} facts`, style: `width:${s}px;height:${s}px;padding:2px;border:0;cursor:pointer;overflow:hidden;font-size:${s > 60 ? 11 : 9}px;line-height:1.15;text-align:left;white-space:normal;word-break:break-word;color:var(--t1);background:color-mix(in srgb, ${stc(c.state)} 32%, var(--raised));border-left:4px solid ${stc(c.state)}`, onclick: () => open(c), text: wnCut(c.label, s > 60 ? 28 : 14) }); tiles.set(c.id, b); return b; }));
+  const fresh = cs.filter((c) => c.first_seq === last), freshB = fresh.map((c) => h('button', { class: 'tag', style: 'border:0;cursor:pointer', 'data-wn': 'cn-' + c.id, onclick: () => open(c), text: c.label }));
+  return h('div', { class: 'card', id: 'wn-cmapcard', style: 'padding:10px 12px;grid-column:1/-1;min-width:0' },
+    h('div', { class: 'mt', style: 'text-transform:uppercase;letter-spacing:.06em;font-size:11px', text: `Concept map: ${cs.length} concepts in ${area}` }),
+    h('div', { class: 'mt', style: 'font-size:11px;margin:2px 0 6px', text: 'One tile per stored concept. Size = number of facts. Colour = the concept\'s state field. Click a tile to open its card on the right.' }),
+    h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px' }, Object.keys(WN_STATE).filter((s) => cnt[s]).map((s) => h('span', { class: 'pill', title: WN_STATE[s][1], style: `background:color-mix(in srgb, ${stc(s)} 45%, var(--raised));border-left:4px solid ${stc(s)}`, text: `${s} ${cnt[s]}` }))),
+    h('div', { style: 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px' }, map, det),
+    h('div', { style: 'margin-top:8px' }, h('div', { class: 'mt', style: 'font-size:11px;text-transform:uppercase;letter-spacing:.06em', text: `New since your mark (${fresh.length})` }), h('div', { class: 'mt', style: 'font-size:11px;margin:2px 0 4px', text: `This page has no reader mark yet, so this lists concepts first seen in the latest article (article ${last + 1} of ${last + 1}).` }), fresh.length ? h('div', { style: 'display:flex;gap:5px;flex-wrap:wrap' }, freshB) : h('div', { class: 'mt', text: 'None: the latest article added no new concept.' })));
+}
 function wnPKnowledge(A) {
   if (WN.src === 'queue') return [h('div', { class: 'card', style: 'padding:10px 12px', text: 'Knowledge is built over a finished window of stories, so it is not available for live queue articles. This is itself a finding: live news reaches Connect, and Knowledge only forms after a window is consolidated.' })];
   const key = WN.src, box = h('div', { id: 'wn-kn', role: 'presentation' }, h('div', { class: 'wn-sk' }, [60, 90, 75].map((w) => h('i', { style: `width:${w}%` }))));
   wnKnow(key).then((v) => { const n = document.getElementById('wn-kn'); if (n && WN.stage === 'knowledge' && WN.src === key) n.replaceWith(wnKnBody(v, WN.A || A)); }).catch((e) => { const n = document.getElementById('wn-kn'); if (n) n.textContent = `Knowledge did not load: ${e.message}`; });
   return [box];
 }
-function wnKnBody({ k, d }, A) {
+function wnKnBody(v, A) {
+  const { k, d } = v;
   const f = k.funnel || {}, c = k.counters || {}, gr = k.growth || [], devs = d.developments || [];
   const W = 300, H = 70, mx = Math.max(1, ...gr.map((g) => g.assertions)), xx = (i) => 6 + ((W - 12) * i) / Math.max(1, gr.length - 1), yy = (v) => H - 6 - ((H - 12) * v) / mx;
   const spark = h('svg', { viewBox: `0 0 ${W} ${H}`, style: 'width:100%;max-width:340px;height:auto', role: 'img', 'aria-label': 'assertions known after each article' }, h('polyline', { fill: 'none', style: 'stroke:var(--live)', 'stroke-width': 2, points: gr.map((g, i) => `${xx(i).toFixed(1)},${yy(g.assertions).toFixed(1)}`).join(' ') }), h('polyline', { fill: 'none', style: 'stroke:var(--warn)', 'stroke-width': 2, points: gr.map((g, i) => `${xx(i).toFixed(1)},${yy(g.reinforced * 4).toFixed(1)}`).join(' ') }));
@@ -243,7 +353,8 @@ function wnKnBody({ k, d }, A) {
       wnCard('How it grew', [spark, h('div', { class: 'mt', style: 'font-size:11px', text: `Blue: assertions after each of ${gr.length} articles. Amber: reinforced (x4). PROVISIONAL.` })])),
     h('div', { style: 'display:flex;flex-direction:column;gap:8px;min-width:0' }, k.answer && (k.answer.statements || []).length ? wnCard('Sourced answer', h('div', { style: 'font-size:13px', text: wnCut(String(k.answer.statements[0].text).split(' [')[0], 150) })) : null,
       h('div', { style: 'font-weight:600;font-size:13px', text: mine ? `This article belongs to: "${wnCut(mine.title, 70)}"` : 'This article is not in a named development (thin, or a copy).' }),
-      h('table', { class: 'tt' }, h('tr', null, ['Development (what happened next)', 'Certainty', 'Articles'].map((t) => h('th', { text: t }))), shown.map((x) => h('tr', { style: x === mine ? 'font-weight:600' : '' }, h('td', { text: wnCut(x.title, 56) }), h('td', { text: x.certainty_word || '' }), h('td', { text: String(x.articles) })))), devs.length > shown.length ? h('div', { class: 'mt', text: `+ ${devs.length - shown.length} more developments` }) : null));
+      h('table', { class: 'tt' }, h('tr', null, ['Development (what happened next)', 'Certainty', 'Articles'].map((t) => h('th', { text: t }))), shown.map((x) => h('tr', { style: x === mine ? 'font-weight:600' : '' }, h('td', { text: wnCut(x.title, 56) }), h('td', { text: x.certainty_word || '' }), h('td', { text: String(x.articles) })))), devs.length > shown.length ? h('div', { class: 'mt', text: `+ ${devs.length - shown.length} more developments` }) : null),
+    wnConceptCard(v), wnAddedCard(v, A));
 }
 function wnPWorld(A) {
   const w = A.world || {}, res = w.resources || [], ev = new Map((w.events || []).map((e) => [e.name, e])), dir = (s) => (s > 0 ? 'up' : (s < 0 ? 'down' : 'no direction'));
