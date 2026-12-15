@@ -1922,7 +1922,7 @@ function stopWords(t) {
   const x = t.stop; if (!x || !STOPKIND[x.kind]) return null;
   const [name, plain, tone] = STOPKIND[x.kind];
   return { tone, head: `${name}${x.step ? ` at step ${x.step}` : ''}: ${plain}${x.dead ? ' (dead wait)' : ''}`, since: x.since ? `since ${String(x.since).slice(0, 10)}${x.source ? ` (${x.source})` : ''}` : '',
-    rows: [['Why', x.reason], ['Clears', x.clears], ['Next', x.next], ['Around', x.around]].filter((r) => r[1]), line: `${name} \u00b7 ${x.clears || x.reason}` };
+    rows: [['Why', x.reason], ['Clears', x.clears], ['Next', x.next], ['Around', x.around]].filter((r) => r[1]), line: `${name} \u00b7 Next: ${String(x.next || x.clears || x.reason).replace(/^(.{0,110})(\s.*)?$/s, (m, a, b) => (b ? a + '\u2026' : a))}` };
 }
 function stopBox(t) {
   const w = stopWords(t); if (!w) return null;
